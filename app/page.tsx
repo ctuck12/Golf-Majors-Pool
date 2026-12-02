@@ -225,7 +225,10 @@ export default function Page() {
   // Signed out on a phone: the sign-in screen fills exactly one screen (header at the top, "Powered by"
   // near the bottom), so nothing is cut off or needs scrolling.
   const signedOutFill = isMobile && !sessionUser;
-  const fillScreen = preCardShowing || reportAwaitingChoice || signedOutFill;
+  // My Entry is often just the short "Manage Entry" card: stretch the page to the screen so
+  // "Powered by" sits at the bottom, as on the pre-tournament card. Longer content just scrolls.
+  const myEntryFill = !!sessionUser && mainTab === 'My Entry';
+  const fillScreen = preCardShowing || reportAwaitingChoice || signedOutFill || myEntryFill;
   // Pages with the "Powered by" line at the bottom; the Standings leaderboard ends the page without one,
   // so on phones it stops just past the leaderboard box instead of leaving an empty band.
   const showFooter = !!sessionUser && (mainTab !== 'Standings' || p.showFutureTournamentView);

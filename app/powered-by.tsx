@@ -4,7 +4,7 @@ export function PoweredBy({ size = 1 }: { size?: number }) {
   return (
     <div
       aria-label="Powered by Tucker App Studio"
-      style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: s(10), color: '#6b7280', userSelect: 'none' }}
+      style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: s(10), color: '#111827', userSelect: 'none' }}
     >
       <span style={{ fontSize: s(15), fontWeight: 400, letterSpacing: '0.01em' }}>Powered by</span>
       <span style={{ display: 'inline-flex', alignItems: 'center', gap: s(8) }}>

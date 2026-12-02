@@ -44,8 +44,7 @@ export function PlayerInfoPopup({ p }: { p: PoolPage }) {
                   || pickHistoryPlayerPopup.fedexRank != null;
                 // Long names: the country code goes under the flag instead of beside it (same fit math as the other popup headers).
                 const popupCountry = getCountryLabel(pickHistoryPlayerPopup.player.name);
-                const stackAbbr = !!popupCountry && !!getPlayerFlag(pickHistoryPlayerPopup.player.name)
-                  && fitPopupHeader(pickHistoryPlayerPopup.player.name, popupCountry, 440, 32, 'masters', isMobile, false, 32).stacked;
+                const stackAbbr = false; // the country code always stays beside the flag
                 return (
               <div style={{ background: '#0f1720', borderRadius: '20px 20px 0 0', padding: '14px 16px 12px', display: 'flex', justifyContent: 'space-between', alignItems: hasBubbles ? 'flex-start' : 'center', gap: 12, flexShrink: 0 }}>
                 <div style={{ minWidth: 0, flex: 1 }}>

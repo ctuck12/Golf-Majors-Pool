@@ -619,10 +619,13 @@ export function HeaderNameFlag({ name, flagSrc, abbr, base, min, allowStack, ini
   const outerRef = useRef<HTMLSpanElement>(null);
   const flagRef = useRef<HTMLSpanElement>(null);
   const [size, setSize] = useState(base);
-  const [stacked, setStacked] = useState(initialStacked);
+  // The country code always stays on the line, right of the flag: hung under the flag it ran into
+  // the round / Previous Rounds row below. Long names shrink a little more instead.
+  void allowStack; void initialStacked;
+  const [stacked, setStacked] = useState(false);
   const [, setMeasureTick] = useState(0);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- restarts the fit-to-width measurement when the name changes
-  useLayoutEffect(() => { setSize(base); setStacked(initialStacked); }, [name, base, initialStacked]);
+  useLayoutEffect(() => { setSize(base); setStacked(false); }, [name, base]);
   // The row's width changes without a React render when the logo image finishes loading or the
   // screen rotates, and the name's font can load after the first fit — measure again then.
   useLayoutEffect(() => {
@@ -645,16 +648,11 @@ export function HeaderNameFlag({ name, flagSrc, abbr, base, min, allowStack, ini
     const avail = row.clientWidth;
     const need = outer.offsetWidth + flagW;
     if (avail <= 0 || need <= avail + 0.5) return;
-    const floorSize = stacked || !allowStack ? Math.max(11, min - 2) : min;
+    const floorSize = Math.max(11, min - 2);
     if (size > floorSize) {
       const nameRoom = Math.max(1, avail - flagW);
       const next = Math.max(floorSize, Math.floor(size * (nameRoom / outer.offsetWidth) * 2) / 2);
       setSize(next < size ? next : size - 0.5);
-    } else if (allowStack && !stacked && abbr) {
-      // Even the floor size can't fit beside the inline abbreviation: hang the
-      // abbreviation under the flag, which frees its width, and let the name grow back.
-      setStacked(true);
-      setSize(base);
     } else if (size > 9) {
       // A very long name: keep shrinking rather than cut it off.
       setSize(size - 0.5);

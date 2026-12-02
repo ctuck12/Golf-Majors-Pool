@@ -145,6 +145,10 @@ export function MyEntryScreen({ p }: { p: PoolPage }) {
                         // keep the row at the text line's height so the box never grows.
                         const lh = isMobile ? 12 : 17;
                         const hgt = (PICKS_HEADER_LOGO_H[entriesTournamentId] ?? [26, 32])[isMobile ? 0 : 1];
+                        if (pool?.id === FOUNDER_POOL_ID) {
+                          // Founder league only: the full tournament logo (golfer, seal, trophy, jug).
+                          return <img src={TOURNAMENT_TAB_LOGOS[entriesTournamentId]} alt={TOURNAMENT_PICKS_HEADER[entriesTournamentId] ?? `${entriesTournament.name} Picks`} style={{ height: hgt, margin: `${-(hgt - lh) / 2}px auto`, width: 'auto', maxWidth: 120, objectFit: 'contain', display: 'block' }} />;
+                        }
                         return <TournamentWordmark id={entriesTournamentId} alt={TOURNAMENT_PICKS_HEADER[entriesTournamentId] ?? `${entriesTournament.name} Picks`} width={isMobile ? 96 : 120} height={hgt} style={{ margin: `${-(Math.max(lh, wordmarkSize(entriesTournamentId, isMobile ? 96 : 120, hgt).height) - lh) / 2}px auto` }} />;
                       })()
                     ) : (
@@ -470,6 +474,14 @@ export function MyEntryScreen({ p }: { p: PoolPage }) {
                               return (
                                 <div style={{ height: 22, display: 'flex', alignItems: 'center', gap: 10 }}>
                                   <div style={{ fontSize: 16, fontWeight: 900, color: '#0f1720' }}>{PICK_HISTORY_NAMES[event.id] ?? event.name}</div>
+                                  {pool?.id === FOUNDER_POOL_ID && TOURNAMENT_TAB_LOGOS[event.id] ? (() => {
+                                    // Founder league only: the tournament's logo after its name. Per-logo heights even out
+                                    // the very different shapes; the logo overdraws into the card's padding so the 22px row
+                                    // (and the card) doesn't grow.
+                                    const logoH = ({ players: 40, masters: 25, pga: 42, 'us-open': 30, open: 30 } as Record<string, number>)[event.id] ?? 30;
+                                    const logoY = ({ masters: -5 } as Record<string, number>)[event.id] ?? 0;
+                                    return <img src={TOURNAMENT_TAB_LOGOS[event.id]} alt={event.name} style={{ height: logoH, width: 'auto', objectFit: 'contain', margin: `${(22 - logoH) / 2}px 0`, transform: logoY ? `translateY(${logoY}px)` : undefined, flexShrink: 0 }} />;
+                                  })() : null}
                                 </div>
                               );
                             })()}

@@ -10,7 +10,8 @@ const VIDEO = '/videos/how-to-play.mp4';
 const POSTER = '/videos/how-to-play-poster.jpg';
 const THUMB = '/videos/how-to-play-thumb.jpg';
 
-export function HowToVideoCard({ isMobile }: { isMobile: boolean }) {
+// `gold`: The Open's gold theme, matching the other Details cards.
+export function HowToVideoCard({ isMobile, gold = false }: { isMobile: boolean; gold?: boolean }) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     if (!open) return;
@@ -41,7 +42,7 @@ export function HowToVideoCard({ isMobile }: { isMobile: boolean }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        style={{ width: '100%', display: 'flex', alignItems: 'center', gap: isMobile ? 12 : 16, textAlign: 'left', cursor: 'pointer', borderRadius: 20, padding: isMobile ? '10px 12px' : '14px 16px', marginBottom: isMobile ? 10 : 16, background: 'linear-gradient(135deg, #ffffff 0%, #f2f6fb 100%)', border: '1px solid #d3dfec', borderTop: '3px solid #d4a63c', boxShadow: '0 14px 34px rgba(9,34,51,0.10), inset 0 1px 0 #fff', color: '#0f2a4a' }}
+        style={{ width: '100%', display: 'flex', alignItems: 'center', gap: isMobile ? 12 : 16, textAlign: 'left', cursor: 'pointer', borderRadius: 20, padding: isMobile ? '10px 12px' : '14px 16px', marginBottom: isMobile ? 10 : 16, background: gold ? '#F4BC41' : 'linear-gradient(135deg, #ffffff 0%, #f2f6fb 100%)', border: gold ? '1px solid #e0a92e' : '1px solid #d3dfec', borderTop: gold ? '3px solid #173b63' : '3px solid #d4a63c', boxShadow: gold ? '0 14px 34px rgba(9,34,51,0.12)' : '0 14px 34px rgba(9,34,51,0.10), inset 0 1px 0 #fff', color: '#0f2a4a' }}
       >
         <span style={{ position: 'relative', flexShrink: 0, width: Math.round(thumbH * 9 / 16), height: thumbH, borderRadius: 10, overflow: 'hidden', background: '#0b2340', boxShadow: '0 6px 14px rgba(9,34,51,0.28)', border: '2px solid #173b63' }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -53,9 +54,9 @@ export function HowToVideoCard({ isMobile }: { isMobile: boolean }) {
           </span>
         </span>
         <span style={{ minWidth: 0, flex: 1, overflow: 'hidden' }}>
-          <span style={{ display: 'block', fontSize: isMobile ? 10 : 11, fontWeight: 800, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#b07d1a' }}>New here? Start with this</span>
+          <span style={{ display: 'block', fontSize: isMobile ? 10 : 11, fontWeight: 800, letterSpacing: '0.1em', textTransform: 'uppercase', color: gold ? '#173b63' : '#b07d1a' }}>New here? Start with this</span>
           <span style={{ display: 'block', fontSize: isMobile ? 19 : 22, fontWeight: 900, lineHeight: 1.15, marginTop: 3, color: '#0f2a4a' }}>Watch the How-To Video</span>
-          <span ref={descRef} style={{ display: 'block', fontSize: descSize, color: '#4b5d70', fontWeight: 500, lineHeight: 1.3, marginTop: 4, whiteSpace: 'nowrap', overflow: 'hidden' }}>Picks, scoring, live leaderboards, reports and the hidden features</span>
+          <span ref={descRef} style={{ display: 'block', fontSize: descSize, color: gold ? '#1f2a37' : '#4b5d70', fontWeight: 500, lineHeight: 1.3, marginTop: 4, whiteSpace: 'nowrap', overflow: 'hidden' }}>Picks, scoring, live leaderboards, reports and the hidden features</span>
         </span>
       </button>
       {open && (

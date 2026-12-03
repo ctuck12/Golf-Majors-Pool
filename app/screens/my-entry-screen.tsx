@@ -145,7 +145,7 @@ export function MyEntryScreen({ p }: { p: PoolPage }) {
                           return <img src={TOURNAMENT_TAB_LOGOS[entriesTournamentId]} alt={TOURNAMENT_PICKS_HEADER[entriesTournamentId] ?? `${entriesTournament.name} Picks`} style={{ height: hgt, margin: `${-(hgt - lh) / 2}px auto`, width: 'auto', maxWidth: 120, objectFit: 'contain', display: 'block' }} />;
                         }
                         // Other leagues: the name as colored text, matching the Standings "Leaderboard" heading.
-                        const size = isMobile ? 18 : 22;
+                        const size = isMobile ? 14 : 17;
                         return <TournamentNameText id={entriesTournamentId} size={size} style={{ display: 'block', margin: `${-(size - lh) / 2}px auto` }} />;
                       })()
                     ) : (

@@ -7,7 +7,7 @@ import { currentTournamentMeta, effectiveLockTime } from '@/app/lib/tournament-c
 import { AlertCircle, ArrowLeft, Award, Layers, BookOpen, ChevronRight, Calendar, CircleUserRound, CheckCircle2, DollarSign, Eye, EyeOff, Lock, LogOut, MessageSquareText, Pencil, RefreshCw, Save, Search, Send, Trophy, Users } from 'lucide-react';
 import { SALARY_CAP, REQUIRED_GOLFERS, totalParFor, TOURNAMENTS, getFlagSrc, getCountryLabel, TOURNAMENT_TAB_LOGOS, TOURNAMENT_EVENT_LOGOS, eventLogoStyle, pgaPhoto, playerPhotoSrc, photoOnError, MOBILE_TWO_LINE_NAMES, MOBILE_CUSTOM_SPLITS, utcToCentralInput, shouldShowPreTournamentView, formatRefresh, fieldStyle, FOUNDER_POOL_ID } from '../pool-data';
 import type { PoolPage } from '../pool-page-state';
-import { TournamentWordmark } from '../tournament-wordmark';
+import { TournamentNameText, TournamentWordmark } from '../tournament-wordmark';
 import { GmpBadge } from '../gmp-badge';
 import { AdminSetupCard } from '../admin-setup-card';
 import { isNativeApp } from '../native-bridge';
@@ -451,9 +451,11 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
                 <div style={{ fontSize: 13, fontWeight: 800, textTransform: 'uppercase', color: '#5b6b79' }}>
                   Pick Submissions
                 </div>
-                {TOURNAMENT_TAB_LOGOS[tournament.id] && (
+                {TOURNAMENT_TAB_LOGOS[tournament.id] && (pool?.id === FOUNDER_POOL_ID ? (
                   <TournamentWordmark id={tournament.id} alt={tournament.name} width={isMobile ? 172 : 240} height={isMobile ? 40 : 52} />
-                )}
+                ) : (
+                  <TournamentNameText id={tournament.id} size={isMobile ? 21 : 25} />
+                ))}
               </div>
               <div
                 style={{

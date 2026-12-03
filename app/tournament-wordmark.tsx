@@ -49,3 +49,23 @@ export function TournamentWordmark({ id, white = false, width, height, scale = 1
     : id === 'masters' ? `translateY(${-Math.round(size.height * 0.1)}px)` : undefined;
   return <img src={src} alt={alt} width={size.width} height={size.height} style={{ display: 'block', flexShrink: 0, width: size.width, height: size.height, transform: nudge, ...style }} />;
 }
+
+// The tournament name as plain bold text in the app font, in each major's own color, for leagues
+// other than the founder league (which keeps the official lettering).
+const NAME_TEXT: Record<string, { parts: { text: string; color: string }[]; weight?: number }> = {
+  players: { parts: [{ text: 'The Players', color: '#1f3a5f' }] },
+  masters: { parts: [{ text: 'The Masters', color: '#006747' }] },
+  pga: { parts: [{ text: 'The PGA', color: '#b09858' }] },
+  'us-open': { parts: [{ text: 'US', color: '#d01828' }, { text: 'Open', color: '#083a5f' }] },
+  open: { parts: [{ text: 'The Open', color: '#181839' }] },
+};
+
+export function TournamentNameText({ id, size, style }: { id: string; size: number; style?: CSSProperties }) {
+  const name = NAME_TEXT[id];
+  if (!name) return null;
+  return (
+    <span style={{ fontSize: size, fontWeight: 900, lineHeight: 1, whiteSpace: 'nowrap', ...style }}>
+      {name.parts.map((p) => <span key={p.text} style={{ color: p.color }}>{p.text}</span>)}
+    </span>
+  );
+}

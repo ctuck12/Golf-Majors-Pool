@@ -8,7 +8,7 @@ import { Share2 } from 'lucide-react';
 import { EntryFeeStatus } from '../entry-fee-status';
 import { ShareImageModal } from '../share-image';
 import type { PoolPage } from '../pool-page-state';
-import { TournamentWordmark, wordmarkSize } from '../tournament-wordmark';
+import { TournamentNameText } from '../tournament-wordmark';
 
 // Moved out of app/page.tsx unchanged. `p` is the page's state (usePoolPage()).
 export function MyEntryScreen({ p }: { p: PoolPage }) {
@@ -149,7 +149,9 @@ export function MyEntryScreen({ p }: { p: PoolPage }) {
                           // Founder league only: the full tournament logo (golfer, seal, trophy, jug).
                           return <img src={TOURNAMENT_TAB_LOGOS[entriesTournamentId]} alt={TOURNAMENT_PICKS_HEADER[entriesTournamentId] ?? `${entriesTournament.name} Picks`} style={{ height: hgt, margin: `${-(hgt - lh) / 2}px auto`, width: 'auto', maxWidth: 120, objectFit: 'contain', display: 'block' }} />;
                         }
-                        return <TournamentWordmark id={entriesTournamentId} alt={TOURNAMENT_PICKS_HEADER[entriesTournamentId] ?? `${entriesTournament.name} Picks`} width={isMobile ? 96 : 120} height={hgt} style={{ margin: `${-(Math.max(lh, wordmarkSize(entriesTournamentId, isMobile ? 96 : 120, hgt).height) - lh) / 2}px auto` }} />;
+                        // Other leagues: the name as colored text, matching the Standings "Leaderboard" heading.
+                        const size = isMobile ? 18 : 22;
+                        return <TournamentNameText id={entriesTournamentId} size={size} style={{ display: 'block', margin: `${-(size - lh) / 2}px auto` }} />;
                       })()
                     ) : (
                       TOURNAMENT_PICKS_HEADER[entriesTournamentId] ?? `${entriesTournament.name} Picks`

@@ -135,9 +135,9 @@ export function DetailsScreen({ p }: { p: PoolPage }) {
               {/* ── Questions: below Scoring System ── */}
                 <section style={{ background: selectedTournament === 'open' ? '#F4BC41' : '#fff', borderRadius: 20, overflow: 'hidden', boxShadow: '0 18px 40px rgba(9,34,51,0.08)', borderTop: `3px solid ${headerSolid}`, gridColumn: isMobile ? undefined : '1 / -1', order: 4, padding: isMobile ? 14 : 22 }}>
                   {/* With Venmo on, the commissioner's Venmo sits beside the Questions box. */}
-                  <div style={{ display: 'grid', gridTemplateColumns: venmoOn ? 'repeat(2, minmax(0, 1fr))' : '1fr', gap: isMobile ? 6 : 10 }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: venmoOn ? 'minmax(0, 1.4fr) minmax(0, 1fr)' : '1fr', gap: isMobile ? 6 : 10 }}>
                     <div style={{ border: openTheme ? '1.5px solid #000000' : '1px solid #dce8f5', borderRadius: isMobile ? 10 : 12, padding: isMobile ? '8px 10px' : '10px 14px', background: openTheme ? '#F4BC41' : '#fff', minWidth: 0 }}>
-                      <div style={{ fontSize: 9, textTransform: 'uppercase', fontWeight: 800, color: openTheme ? headerSolid : '#5b6b79', letterSpacing: '0.07em' }}>{venmoOn ? 'Questions? Ask the Commish' : 'Questions? Ask your commissioner'}</div>
+                      <div style={{ fontSize: venmoOn && isMobile ? 8.5 : 9, textTransform: 'uppercase', fontWeight: 800, color: openTheme ? headerSolid : '#5b6b79', letterSpacing: venmoOn ? '0.04em' : '0.07em', whiteSpace: 'nowrap' }}>{venmoOn ? 'Questions? Ask the Commish' : 'Questions? Ask your commissioner'}</div>
                       {isFounderPool ? (
                         <div style={{ marginTop: 6 }}>
                           <div style={{ fontSize: isMobile ? 13 : 15, fontWeight: 800, color: '#173b63' }}>Clayton Tucker</div>
@@ -154,7 +154,6 @@ export function DetailsScreen({ p }: { p: PoolPage }) {
                       <div style={{ border: openTheme ? '1.5px solid #000000' : '1px solid #dce8f5', borderRadius: isMobile ? 10 : 12, padding: isMobile ? '8px 10px' : '10px 14px', background: openTheme ? '#F4BC41' : '#fff', minWidth: 0 }}>
                         <div style={{ height: 11, display: 'flex', alignItems: 'center' }}><VenmoMark tone="blue" height="11px" /></div>
                         <div style={{ marginTop: 6, fontSize: isMobile ? 13 : 15, fontWeight: 800, color: '#173b63', overflowWrap: 'anywhere' }}>{formatVenmo(pool.venmo.handle)}</div>
-                        <div style={{ fontSize: isMobile ? 12 : 13, color: openTheme ? headerSolid : '#5b6b79', fontWeight: 600 }}>Commissioner&rsquo;s Venmo</div>
                       </div>
                     ) : null}
                   </div>

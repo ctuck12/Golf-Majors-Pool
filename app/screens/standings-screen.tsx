@@ -551,7 +551,7 @@ export function StandingsScreen({ p }: { p: PoolPage }) {
                           // Founder league only: the full U.S. Open mark with the trophy left of "US".
                           <img src="/us-open-tab-logo.png" alt="U.S. Open" style={{ height: isMobile ? 38 : 40, objectFit: 'contain', flexShrink: 0, margin: isMobile ? '-6px 0 -4px' : '-6px 0' }} />
                         ) : (
-                          <TournamentWordmark id="us-open" alt="U.S. Open" width={isMobile ? 104 : 116} height={isMobile ? 19 : 21} onBaseline />
+                          <span style={{ fontSize: isMobile ? 24 : 25, fontWeight: 900, lineHeight: 1, whiteSpace: 'nowrap' }}><span style={{ color: '#d01828' }}>U.S.</span> <span style={{ color: '#083a5f' }}>Open</span></span>
                         )}
                         <span style={{ fontSize: isMobile ? 24 : 25, fontWeight: 900, color: '#173b63', lineHeight: 1, position: 'relative' }}>
                           Leaderboard
@@ -567,7 +567,7 @@ export function StandingsScreen({ p }: { p: PoolPage }) {
                           // Founder league only: the PGA seal left of "PGA".
                           <img src="/pga-tab-logo.png" alt="PGA" style={{ height: isMobile ? 50 : 58, objectFit: 'contain', flexShrink: 0, margin: isMobile ? '-11px 0' : '-14px 0' }} />
                         ) : (
-                          <TournamentWordmark id="pga" alt="PGA" width={isMobile ? 104 : 116} height={isMobile ? 26 : 30} onBaseline style={{ marginRight: 6 }} />
+                          <span style={{ fontSize: isMobile ? 21 : 25, fontWeight: 900, color: '#b09858', lineHeight: 1, whiteSpace: 'nowrap', marginRight: 4 }}>PGA</span>
                         )}
                         <span style={{ fontSize: isMobile ? 21 : 25, fontWeight: 900, color: '#173b63', lineHeight: 1, position: 'relative' }}>
                           Leaderboard
@@ -585,7 +585,7 @@ export function StandingsScreen({ p }: { p: PoolPage }) {
                           // margins keep the heading from getting taller.
                           <img src="/azalea.png" alt="" width={isMobile ? 48 : 52} height={isMobile ? 41 : 44} style={{ width: isMobile ? 48 : 52, height: isMobile ? 41 : 44, alignSelf: 'center', margin: isMobile ? '-11px -4px -11px 0' : '-12px -8px -12px 0', flexShrink: 0 }} />
                         ) : null}
-                        <TournamentWordmark id="masters" alt="Masters" width={isMobile ? 120 : 136} height={isMobile ? 26 : 30} onBaseline />
+                        {founderLb ? <TournamentWordmark id="masters" alt="Masters" width={isMobile ? 120 : 136} height={isMobile ? 26 : 30} onBaseline /> : <span style={{ fontSize: isMobile ? 21 : 25, fontWeight: 900, color: '#006747', lineHeight: 1, whiteSpace: 'nowrap' }}>Masters</span>}
                         <span style={{ fontSize: isMobile ? 21 : 25, fontWeight: 900, color: '#2c6449', lineHeight: 1, position: 'relative' }}>
                           Leaderboard
                           <span style={{ position: 'absolute', left: '100%', top: '50%', transform: 'translateY(-50%)', display: 'inline-flex', alignItems: 'center', paddingLeft: 3 }}>
@@ -595,12 +595,12 @@ export function StandingsScreen({ p }: { p: PoolPage }) {
                         </span>
                       </div>
                     ) : tournament.id === 'open' ? (
-                      <div data-lb-title="true" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: isMobile ? 7 : 10, width: '100%' }}>
+                      <div data-lb-title="true" style={{ display: 'flex', alignItems: founderLb ? 'center' : 'flex-end', justifyContent: 'center', gap: isMobile ? 7 : 10, width: '100%' }}>
                         {founderLb ? (
                           // Founder league only: the claret jug inside the "O".
                           <img src="/open-tab-logo.png" alt="The Open" style={{ height: isMobile ? 44 : 46, objectFit: 'contain', flexShrink: 0 }} />
                         ) : (
-                          <TournamentWordmark id="open" alt="The Open" width={isMobile ? 104 : 116} height={isMobile ? 38 : 42} />
+                          <span style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'center', color: '#181839', fontWeight: 900, lineHeight: 1, whiteSpace: 'nowrap' }}><span style={{ fontSize: isMobile ? 11 : 13, letterSpacing: '0.04em', marginBottom: 1 }}>The</span><span style={{ fontSize: isMobile ? 21 : 25 }}>Open</span></span>
                         )}
                         <span style={{ fontSize: isMobile ? 21 : 25, fontWeight: 900, color: '#0c1f3a', lineHeight: 1, position: 'relative' }}>
                           Leaderboard
@@ -617,7 +617,7 @@ export function StandingsScreen({ p }: { p: PoolPage }) {
                           // empty space above and below, so negative margins keep the heading its normal height.
                           <img src="/tpc.webp" alt="The Players" style={{ height: isMobile ? 106 : 116, objectFit: 'contain', flexShrink: 0, margin: isMobile ? '-38px 0' : '-42px 0' }} />
                         ) : (
-                          <TournamentWordmark id="players" alt="The Players" width={isMobile ? 158 : 190} height={isMobile ? 26 : 30} onBaseline />
+                          <span style={{ fontSize: isMobile ? 21 : 25, fontWeight: 400, color: '#1f3a5f', lineHeight: 1, whiteSpace: 'nowrap' }}>The Players</span>
                         )}
                         <span style={{ fontSize: isMobile ? 21 : 25, fontWeight: 900, color: '#173b63', lineHeight: 1, position: 'relative' }}>
                           Leaderboard

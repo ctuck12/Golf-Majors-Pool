@@ -872,9 +872,12 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
                 type="button"
                 onClick={() => void handleLogout()}
                 disabled={authBusy}
-                style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, width: '100%', maxWidth: 320, border: '1px solid #d7e0e8', borderRadius: 14, padding: '12px 16px', background: '#fff', color: '#0f1720', fontWeight: 800, fontSize: 15, cursor: authBusy ? 'wait' : 'pointer', opacity: authBusy ? 0.6 : 1, boxShadow: '0 6px 16px rgba(9, 34, 51, 0.06)' }}
+                style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 10, border: '1px solid #cfdbe7', borderRadius: 999, padding: '7px 22px 7px 7px', background: 'linear-gradient(180deg, #ffffff 0%, #f1f6fb 100%)', color: '#173b63', fontWeight: 900, fontSize: 15, cursor: authBusy ? 'wait' : 'pointer', opacity: authBusy ? 0.6 : 1, boxShadow: '0 8px 20px rgba(23, 59, 99, 0.14), inset 0 1px 0 #fff' }}
               >
-                <LogOut size={17} /> Sign out
+                <span style={{ width: 32, height: 32, borderRadius: 999, background: 'linear-gradient(135deg, #173b63 0%, #2f5f96 100%)', color: '#fff', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
+                  <LogOut size={15} />
+                </span>
+                Sign out
               </button>
             </div>
               </>

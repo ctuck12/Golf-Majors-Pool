@@ -595,12 +595,12 @@ export function StandingsScreen({ p }: { p: PoolPage }) {
                         </span>
                       </div>
                     ) : tournament.id === 'open' ? (
-                      <div data-lb-title="true" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: isMobile ? 7 : 10, width: '100%' }}>
+                      <div data-lb-title="true" style={{ display: 'flex', alignItems: founderLb ? 'center' : 'baseline', justifyContent: 'center', gap: isMobile ? 6 : 10, width: '100%' }}>
                         {founderLb ? (
                           // Founder league only: the claret jug inside the "O".
                           <img src="/open-tab-logo.png" alt="The Open" style={{ height: isMobile ? 44 : 46, objectFit: 'contain', flexShrink: 0 }} />
                         ) : (
-                          <span style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'center', color: '#181839', fontWeight: 900, lineHeight: 1, whiteSpace: 'nowrap' }}><span style={{ fontSize: isMobile ? 21 : 25, marginBottom: 1 }}>The</span><span style={{ fontSize: isMobile ? 21 : 25 }}>Open</span></span>
+                          <span style={{ fontSize: isMobile ? 21 : 25, fontWeight: 900, color: '#181839', lineHeight: 1, whiteSpace: 'nowrap' }}>The Open</span>
                         )}
                         <span style={{ fontSize: isMobile ? 21 : 25, fontWeight: 900, color: '#0c1f3a', lineHeight: 1, position: 'relative' }}>
                           Leaderboard

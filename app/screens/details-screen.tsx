@@ -71,7 +71,7 @@ export function DetailsScreen({ p }: { p: PoolPage }) {
               <div style={{ display: 'contents' }}>
 
                 {/* ── Card 1: How It Works ── */}
-                <section style={{ background: selectedTournament === 'open' ? '#F4BC41' : '#fff', borderRadius: 20, overflow: 'hidden', boxShadow: '0 18px 40px rgba(9,34,51,0.08)', borderTop: `3px solid ${headerSolid}`, gridColumn: isMobile ? undefined : '1', gridRow: isMobile ? undefined : '2', order: 2 }}>
+                <section style={{ background: selectedTournament === 'open' ? '#F4BC41' : '#fff', borderRadius: 20, overflow: 'hidden', boxShadow: '0 18px 40px rgba(9,34,51,0.08)', borderTop: `3px solid ${headerSolid}`, gridColumn: isMobile ? undefined : '1', gridRow: isMobile ? undefined : isFounderPool ? '2' : '1', order: 2 }}>
                   <div style={{ padding: isMobile ? 14 : 22 }}>
                     <div style={{ fontSize: isMobile ? 11 : 12, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em', color: headerSolid, marginBottom: isMobile ? 10 : 14 }}>How It Works</div>
                     <div style={{ display: 'grid', gap: 0 }}>
@@ -91,12 +91,12 @@ export function DetailsScreen({ p }: { p: PoolPage }) {
                   </div>
                 </section>
 
-                {/* ── Card 2: Entry & Contact ── */}
+                {/* ── Card 2: Entry & Contact (founder league only; other leagues get the Questions card below Scoring) ── */}
+                {isFounderPool && (
                 <section style={{ background: selectedTournament === 'open' ? '#F4BC41' : '#fff', borderRadius: 20, overflow: 'hidden', boxShadow: '0 18px 40px rgba(9,34,51,0.08)', borderTop: `3px solid ${headerSolid}`, gridColumn: isMobile ? undefined : '1', gridRow: isMobile ? undefined : '1', order: 1 }}>
                   <div style={{ padding: isMobile ? '12px 14px 0' : '16px 22px 0' }}>
                     <div style={{ fontSize: isMobile ? 11 : 12, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em', color: headerSolid, marginBottom: isMobile ? 10 : 14 }}>Join the Pool</div>
                   </div>
-                  {isFounderPool ? (
                   <div style={{ padding: isMobile ? '0 14px 14px' : '0 22px 22px', display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: isMobile ? 6 : 10 }}>
                     <div style={{ border: selectedTournament === 'open' ? '1.5px solid #000000' : '1px solid #dce8f5', borderRadius: isMobile ? 10 : 12, padding: isMobile ? '8px 8px' : '10px 14px', background: selectedTournament === 'open' ? '#F4BC41' : '#f0f6ff' }}>
                       <div style={{ fontSize: 9, textTransform: 'uppercase', fontWeight: 800, color: selectedTournament === 'open' ? headerSolid : '#5b6b79', letterSpacing: '0.07em' }}>Entry Fee</div>
@@ -116,41 +116,8 @@ export function DetailsScreen({ p }: { p: PoolPage }) {
                       </div>
                     </div>
                   </div>
-                  ) : (
-                  <div style={{ padding: isMobile ? '0 14px 14px' : '0 22px 22px', display: 'grid', gap: isMobile ? 6 : 10 }}>
-                    {fee > 0 ? (
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: isMobile ? 6 : 10 }}>
-                        <div style={{ border: '1px solid #dce8f5', borderRadius: isMobile ? 10 : 12, padding: isMobile ? '8px 10px' : '10px 14px', background: '#fff' }}>
-                          <div style={{ fontSize: 9, textTransform: 'uppercase', fontWeight: 800, color: '#5b6b79', letterSpacing: '0.07em' }}>Entry Fee</div>
-                          <div style={{ marginTop: 4, fontSize: isMobile ? 20 : 30, fontWeight: 900, color: '#173b63' }}>{pool?.entryFees?.[selectedTournament] ? formatMoney(pool.entryFees[selectedTournament]!) : '—'}</div>
-                        </div>
-                        <div style={{ border: '1px solid #dce8f5', borderRadius: isMobile ? 10 : 12, padding: isMobile ? '8px 10px' : '10px 14px', background: '#fff', minWidth: 0 }}>
-                          {pool?.venmoEnabled !== false && (pool?.venmo || !pool?.paymentNote) ? (
-                            <>
-                              <div style={{ fontSize: 9, textTransform: 'uppercase', fontWeight: 800, color: '#5b6b79', letterSpacing: '0.07em' }}><VenmoMark tone="blue" height="11px" /></div>
-                              <div style={{ marginTop: 4, fontSize: isMobile ? 13 : 16, fontWeight: 800, color: '#173b63', overflowWrap: 'anywhere' }}>{pool?.venmo ? formatVenmo(pool.venmo.handle) : '—'}</div>
-                            </>
-                          ) : (
-                            <>
-                              <div style={{ fontSize: 9, textTransform: 'uppercase', fontWeight: 800, color: '#5b6b79', letterSpacing: '0.07em' }}>How to pay</div>
-                              <div style={{ marginTop: 4, fontSize: isMobile ? 12 : 14, fontWeight: 700, color: '#173b63', overflowWrap: 'anywhere', lineHeight: 1.35 }}>{pool?.paymentNote || 'Ask your commissioner'}</div>
-                            </>
-                          )}
-                        </div>
-                      </div>
-                    ) : null}
-                    <div style={{ border: '1px solid #dce8f5', borderRadius: isMobile ? 10 : 12, padding: isMobile ? '8px 10px' : '10px 14px', background: '#fff' }}>
-                      <div style={{ fontSize: 9, textTransform: 'uppercase', fontWeight: 800, color: '#5b6b79', letterSpacing: '0.07em' }}>Questions? Ask your commissioner</div>
-                      {(pool?.commissioners ?? []).map((c) => (
-                        <div key={c.id} style={{ marginTop: 6 }}>
-                          <div style={{ fontSize: isMobile ? 13 : 15, fontWeight: 800, color: '#173b63' }}>{c.name}</div>
-                          <a href={`mailto:${c.email}`} style={{ fontSize: isMobile ? 12 : 13, color: '#3d95ce', textDecoration: 'none', fontWeight: 600 }}>{c.email}</a>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                  )}
                 </section>
+                )}
 
               </div>{/* end left column */}
 
@@ -172,7 +139,7 @@ export function DetailsScreen({ p }: { p: PoolPage }) {
                   </div>
                 );
                 return (
-                  <section style={{ background: isGoldTheme ? '#F4BC41' : '#fff', borderRadius: 20, overflow: 'hidden', boxShadow: '0 18px 40px rgba(9,34,51,0.08)', borderTop: `3px solid ${headerSolid}`, gridColumn: isMobile ? undefined : '2', gridRow: isMobile ? undefined : '1 / 3', order: 3 }}>
+                  <section style={{ background: isGoldTheme ? '#F4BC41' : '#fff', borderRadius: 20, overflow: 'hidden', boxShadow: '0 18px 40px rgba(9,34,51,0.08)', borderTop: `3px solid ${headerSolid}`, gridColumn: isMobile ? undefined : '2', gridRow: isMobile ? undefined : isFounderPool ? '1 / 3' : '1', order: 3 }}>
                     <div style={{ padding: isMobile ? '12px 14px 0' : '16px 22px 0' }}>
                       <div style={{ fontSize: isMobile ? 11 : 12, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em', color: headerSolid, marginBottom: isMobile ? 10 : 14 }}>Scoring System</div>
                     </div>
@@ -191,6 +158,21 @@ export function DetailsScreen({ p }: { p: PoolPage }) {
                   </section>
                 );
               })()}
+
+              {/* ── Questions: other leagues, below Scoring System ── */}
+              {!isFounderPool && (
+                <section style={{ background: selectedTournament === 'open' ? '#F4BC41' : '#fff', borderRadius: 20, overflow: 'hidden', boxShadow: '0 18px 40px rgba(9,34,51,0.08)', borderTop: `3px solid ${headerSolid}`, gridColumn: isMobile ? undefined : '1 / -1', order: 4, padding: isMobile ? 14 : 22 }}>
+                  <div style={{ border: '1px solid #dce8f5', borderRadius: isMobile ? 10 : 12, padding: isMobile ? '8px 10px' : '10px 14px', background: '#fff' }}>
+                    <div style={{ fontSize: 9, textTransform: 'uppercase', fontWeight: 800, color: '#5b6b79', letterSpacing: '0.07em' }}>Questions? Ask your commissioner</div>
+                    {(pool?.commissioners ?? []).map((c) => (
+                      <div key={c.id} style={{ marginTop: 6 }}>
+                        <div style={{ fontSize: isMobile ? 13 : 15, fontWeight: 800, color: '#173b63' }}>{c.name}</div>
+                        <a href={`mailto:${c.email}`} style={{ fontSize: isMobile ? 12 : 13, color: '#3d95ce', textDecoration: 'none', fontWeight: 600 }}>{c.email}</a>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
 
             </div>
           </main>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Play, X } from 'lucide-react';
 import { siteFileUrl } from './native-bridge';
 
@@ -9,7 +9,6 @@ import { siteFileUrl } from './native-bridge';
 const VIDEO = '/videos/how-to-play.mp4';
 const POSTER = '/videos/how-to-play-poster.jpg';
 const THUMB = '/videos/how-to-play-thumb.jpg';
-const LENGTH = '3:16';
 
 export function HowToVideoCard({ isMobile }: { isMobile: boolean }) {
   const [open, setOpen] = useState(false);
@@ -19,15 +18,32 @@ export function HowToVideoCard({ isMobile }: { isMobile: boolean }) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
-  const thumbH = isMobile ? 92 : 112;
+  const thumbH = isMobile ? 84 : 108;
+  // The description stays on one line: shrink its font until it fits the card (re-fit on resize).
+  const descRef = useRef<HTMLSpanElement>(null);
+  const maxDesc = isMobile ? 13 : 15;
+  const [descSize, setDescSize] = useState(maxDesc);
+  useLayoutEffect(() => {
+    const fit = () => {
+      const el = descRef.current;
+      if (!el) return;
+      let size = maxDesc;
+      el.style.fontSize = `${size}px`;
+      while (el.scrollWidth > el.clientWidth && size > 8) { size -= 0.5; el.style.fontSize = `${size}px`; }
+      setDescSize(size);
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, [maxDesc]);
   return (
     <>
       <button
         type="button"
         onClick={() => setOpen(true)}
-        style={{ width: '100%', display: 'flex', alignItems: 'center', gap: isMobile ? 12 : 16, textAlign: 'left', border: 'none', cursor: 'pointer', borderRadius: 20, padding: isMobile ? 12 : 16, marginBottom: isMobile ? 10 : 16, background: 'linear-gradient(135deg, #0b2340 0%, #173b63 60%, #1f4f82 100%)', boxShadow: '0 18px 40px rgba(9,34,51,0.18), inset 0 1px 0 rgba(255,255,255,0.08)', color: '#fff' }}
+        style={{ width: '100%', display: 'flex', alignItems: 'center', gap: isMobile ? 12 : 16, textAlign: 'left', cursor: 'pointer', borderRadius: 20, padding: isMobile ? '10px 12px' : '14px 16px', marginBottom: isMobile ? 10 : 16, background: 'linear-gradient(135deg, #ffffff 0%, #f2f6fb 100%)', border: '1px solid #d3dfec', borderTop: '3px solid #d4a63c', boxShadow: '0 14px 34px rgba(9,34,51,0.10), inset 0 1px 0 #fff', color: '#0f2a4a' }}
       >
-        <span style={{ position: 'relative', flexShrink: 0, width: Math.round(thumbH * 9 / 16), height: thumbH, borderRadius: 10, overflow: 'hidden', background: '#0b2340', boxShadow: '0 6px 16px rgba(0,0,0,0.35)', border: '1px solid rgba(255,255,255,0.18)' }}>
+        <span style={{ position: 'relative', flexShrink: 0, width: Math.round(thumbH * 9 / 16), height: thumbH, borderRadius: 10, overflow: 'hidden', background: '#0b2340', boxShadow: '0 6px 14px rgba(9,34,51,0.28)', border: '2px solid #173b63' }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={siteFileUrl(THUMB)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
           <span style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -36,10 +52,10 @@ export function HowToVideoCard({ isMobile }: { isMobile: boolean }) {
             </span>
           </span>
         </span>
-        <span style={{ minWidth: 0, flex: 1 }}>
-          <span style={{ display: 'block', fontSize: isMobile ? 10 : 11, fontWeight: 800, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#e9c46a' }}>New here? Start with this</span>
-          <span style={{ display: 'block', fontSize: isMobile ? 19 : 22, fontWeight: 900, lineHeight: 1.15, marginTop: 3 }}>Watch the How-To Video</span>
-          <span style={{ display: 'block', fontSize: isMobile ? 12 : 14, color: '#c4d6ea', lineHeight: 1.4, marginTop: 4 }}>Picks, scoring, live leaderboards, reports and the hidden features, in {LENGTH}.</span>
+        <span style={{ minWidth: 0, flex: 1, overflow: 'hidden' }}>
+          <span style={{ display: 'block', fontSize: isMobile ? 10 : 11, fontWeight: 800, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#b07d1a' }}>New here? Start with this</span>
+          <span style={{ display: 'block', fontSize: isMobile ? 19 : 22, fontWeight: 900, lineHeight: 1.15, marginTop: 3, color: '#0f2a4a' }}>Watch the How-To Video</span>
+          <span ref={descRef} style={{ display: 'block', fontSize: descSize, color: '#4b5d70', fontWeight: 500, lineHeight: 1.3, marginTop: 4, whiteSpace: 'nowrap', overflow: 'hidden' }}>Picks, scoring, live leaderboards, reports and the hidden features</span>
         </span>
       </button>
       {open && (

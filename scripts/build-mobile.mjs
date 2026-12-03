@@ -42,6 +42,8 @@ for (const name of readdirSync('public')) {
     // not in out/
   }
 }
+// Videos are big and stay on the website only; the app plays them from the live site (siteFileUrl).
+rmSync(join('out', 'videos'), { recursive: true, force: true });
 console.log(`Left ${pruned} unused images (${(prunedBytes / 1048576).toFixed(1)} MB) out of the app bundle.`);
 
 if (!process.argv.includes('--no-sync')) {

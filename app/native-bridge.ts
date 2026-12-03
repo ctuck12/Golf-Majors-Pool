@@ -13,6 +13,12 @@ const TOKEN_KEY = 'gmp-native-session-token';
 
 export const isNativeApp = typeof window !== 'undefined' && Capacitor.isNativePlatform();
 
+// A file that lives only on the website (kept out of the app bundle, like the how-to video): the
+// app loads it from the live site, the website from its own address.
+export function siteFileUrl(path: string) {
+  return isNativeApp ? `${API_ORIGIN}${path}` : path;
+}
+
 // iOS slides the page up to keep a focused text box above the keyboard, and inside an app it
 // doesn't always slide it back when the keyboard closes: the page is left shifted up (header
 // under the status bar). Call after a form is done (e.g. signed in): closes the keyboard, then

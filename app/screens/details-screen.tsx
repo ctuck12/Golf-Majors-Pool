@@ -5,6 +5,7 @@ import { formatMoney, formatVenmo } from '@/app/lib/venmo';
 import type { PoolPage } from '../pool-page-state';
 import { ordinal, type PayoutPlan } from '@/app/lib/payout-plan';
 import { REPORT_TOURNAMENTS } from '../pool-data';
+import { HowToVideoCard } from '../how-to-video';
 
 // A payout plan in plain words: "1st 67.5% of the pot, 2nd the rest, 3rd double their entry".
 function describePlan(plan: PayoutPlan, feeWord: string) {
@@ -64,6 +65,7 @@ export function DetailsScreen({ p }: { p: PoolPage }) {
   ].filter(Boolean);
   return (
     <main style={{ marginTop: isMobile ? 12 : 24 }}>
+            <HowToVideoCard isMobile={isMobile} />
             <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1.4fr', gap: isMobile ? 10 : 16, alignItems: isMobile ? 'start' : 'stretch' }}>
 
               <div style={{ display: 'contents' }}>

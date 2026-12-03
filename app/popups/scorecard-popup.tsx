@@ -58,7 +58,7 @@ export function ScorecardPopup({ p }: { p: PoolPage }) {
                           const prevRoundsBtn = (hasPrev: boolean) => hasPrev ? (
                             <button
                               onClick={(e) => { e.stopPropagation(); setShowPreviousRounds(true); }}
-                              style={{ background: selectedTournament === 'masters' ? '#F3E44D' : selectedTournament === 'players' ? '#E0AB43' : selectedTournament === 'open' ? '#c0392b' : '#1e3a5f', border: selectedTournament === 'masters' ? '1.5px solid #c8b800' : selectedTournament === 'players' ? '1.5px solid #a07010' : selectedTournament === 'open' ? '1.5px solid #7b1a13' : '1.5px solid #0f2448', borderRadius: 999, padding: isMobile ? '2.5px 7.5px' : '3px 8px', cursor: 'pointer', color: selectedTournament === 'masters' ? '#2c6449' : '#fff', fontWeight: 800, fontSize: isMobile ? 8 : 9, letterSpacing: '0.06em', boxShadow: selectedTournament === 'masters' ? '0 2px 8px rgba(180,150,0,0.45)' : selectedTournament === 'players' ? '0 2px 8px rgba(180,140,0,0.4)' : selectedTournament === 'open' ? '0 2px 8px rgba(160,40,30,0.4)' : '0 2px 8px rgba(14,45,100,0.4)', textTransform: 'uppercase' }}
+                              style={{ background: selectedTournament === 'masters' ? '#F3E44D' : selectedTournament === 'players' ? '#E0AB43' : selectedTournament === 'open' ? '#c0392b' : '#1e3a5f', border: selectedTournament === 'masters' ? '1.5px solid #c8b800' : selectedTournament === 'players' ? '1.5px solid #a07010' : selectedTournament === 'open' ? '1.5px solid #7b1a13' : '1.5px solid #0f2448', borderRadius: 999, padding: isMobile ? '2.5px 7.5px' : '3px 8px', cursor: 'pointer', color: selectedTournament === 'masters' ? '#2c6449' : '#fff', fontWeight: 800, fontSize: isMobile ? 8 : 9, letterSpacing: '0.06em', whiteSpace: 'nowrap', flexShrink: 0, boxShadow: selectedTournament === 'masters' ? '0 2px 8px rgba(180,150,0,0.45)' : selectedTournament === 'players' ? '0 2px 8px rgba(180,140,0,0.4)' : selectedTournament === 'open' ? '0 2px 8px rgba(160,40,30,0.4)' : '0 2px 8px rgba(14,45,100,0.4)', textTransform: 'uppercase' }}
                             >
                               Previous Rounds
                             </button>
@@ -67,9 +67,9 @@ export function ScorecardPopup({ p }: { p: PoolPage }) {
                             const roundNum = parseInt(currentRoundLabel.replace('Round ', '')) || 1;
                             const hasPrev = scorecardData?.rounds.some(r => r.round < roundNum && r.holes.length > 0) ?? false;
                             return (
-                              <div style={{ fontSize: isMobile ? 11 : 12, fontWeight: 800, color: roundColor, display: 'flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
+                              <div style={{ fontSize: isMobile ? 11 : 12, fontWeight: 800, color: roundColor, display: 'flex', alignItems: 'center', gap: isMobile ? 5 : 6, marginTop: 4, whiteSpace: 'nowrap', flexWrap: 'nowrap' }}>
                                 Round {roundNum}
-                                <span style={{ fontWeight: 400, color: teeTimeColor, fontSize: isMobile ? 10 : 11 }}>{formatTeeTime(scorecardGolferTeeTime)}</span>
+                                <span style={{ fontWeight: 400, color: teeTimeColor, fontSize: isMobile ? 10 : 11, whiteSpace: 'nowrap' }}>{formatTeeTime(scorecardGolferTeeTime)}</span>
                                 {prevRoundsBtn(hasPrev)}
                               </div>
                             );
@@ -80,9 +80,9 @@ export function ScorecardPopup({ p }: { p: PoolPage }) {
                             if (!rnd) return null;
                             if (rnd.score != null && rnd.score !== '') {
                               return (
-                                <div style={{ fontSize: isMobile ? 11 : 12, fontWeight: 800, color: roundColor, display: 'flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
+                                <div style={{ fontSize: isMobile ? 11 : 12, fontWeight: 800, color: roundColor, display: 'flex', alignItems: 'center', gap: isMobile ? 5 : 6, marginTop: 4, whiteSpace: 'nowrap', flexWrap: 'nowrap' }}>
                                   Round {rnd.round}
-                                  <span style={{ fontWeight: 600, color: '#fff', fontSize: isMobile ? 10 : 11 }}>Score: {rnd.score}{scorecardGolferBackNineStart && scorecardGolferThru !== '--' ? <sup style={{ fontSize: '0.9em', verticalAlign: '0.1em' }}>*</sup> : null}</span>
+                                  <span style={{ fontWeight: 600, color: '#fff', fontSize: isMobile ? 10 : 11, whiteSpace: 'nowrap' }}>Score: {rnd.score}{scorecardGolferBackNineStart && scorecardGolferThru !== '--' ? <sup style={{ fontSize: '0.9em', verticalAlign: '0.1em' }}>*</sup> : null}</span>
                                   {prevRoundsBtn(hasPrev)}
                                   {scorecardGolferName && (PGA_CLUB_PROFESSIONALS.has(scorecardGolferName) || clubProKeys.has(canonicalNameKey(scorecardGolferName))) && <img src="/pga-seal-gold.png" alt="PGA" style={{ height: 38, objectFit: 'contain', marginTop: -8, marginBottom: -8, flexShrink: 0 }} />}
                                 </div>
@@ -90,7 +90,7 @@ export function ScorecardPopup({ p }: { p: PoolPage }) {
                             }
                             if (hasPrev) {
                               return (
-                                <div style={{ fontSize: isMobile ? 11 : 12, fontWeight: 800, color: roundColor, display: 'flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
+                                <div style={{ fontSize: isMobile ? 11 : 12, fontWeight: 800, color: roundColor, display: 'flex', alignItems: 'center', gap: isMobile ? 5 : 6, marginTop: 4, whiteSpace: 'nowrap', flexWrap: 'nowrap' }}>
                                   Round {rnd.round}
                                   {prevRoundsBtn(true)}
                                   {scorecardGolferName && (PGA_CLUB_PROFESSIONALS.has(scorecardGolferName) || clubProKeys.has(canonicalNameKey(scorecardGolferName))) && <img src="/pga-seal-gold.png" alt="PGA" style={{ height: 38, objectFit: 'contain', marginTop: -8, marginBottom: -8, flexShrink: 0 }} />}

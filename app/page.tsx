@@ -1,7 +1,7 @@
 'use client';
 
 // Inside the iPhone app, sends this page's /api calls to the live site (no-op on the web).
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { settleViewAfterKeyboard } from './native-bridge';
 import { LeagueGate, LeagueModal } from './league-panel';
 import { PaywallModal } from './paywall';
@@ -232,6 +232,30 @@ export default function Page() {
   // Pages with the "Powered by" line at the bottom; the Standings leaderboard ends the page without one,
   // so on phones it stops just past the leaderboard box instead of leaving an empty band.
   const showFooter = !!sessionUser && (mainTab !== 'Standings' || p.showFutureTournamentView);
+  // Header tabs: commissioners see "Commish" (the founder league keeps "Admin"). On phones the tab
+  // text steps down until the whole row fits on one line with no sideways scrolling.
+  const hubTabLabel = isFounderPool ? 'Admin' : 'Commish';
+  const tabRowRef = useRef<HTMLDivElement>(null);
+  const [tabFont, setTabFont] = useState(13);
+  useLayoutEffect(() => {
+    if (!isMobile) return;
+    const row = tabRowRef.current;
+    if (!row) return;
+    const fit = () => {
+      let size = 13;
+      row.style.setProperty('--tab-fs', `${size}px`);
+      while (size > 10.5 && row.scrollWidth > row.clientWidth + 0.5) {
+        size -= 0.5;
+        row.style.setProperty('--tab-fs', `${size}px`);
+      }
+      setTabFont(size);
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(row);
+    void document.fonts?.ready.then(fit);
+    return () => ro.disconnect();
+  }, [isMobile, canManagePool, hubTabLabel, !!pool]);
   useEffect(() => {
     const root = document.documentElement;
     if (!preCardShowing) { root.classList.remove('no-page-scroll'); return; }
@@ -351,12 +375,14 @@ export default function Page() {
           {/* No tabs until the user is in a league (the join gate is all there is to do). */}
           {sessionUser && (pool || sessionLoading) ? (
             <div
+              ref={tabRowRef}
               style={{
+                ['--tab-fs' as string]: `${tabFont}px`,
                 marginTop: 0,
                 paddingTop: 2,
                 borderTop: '1px solid rgba(112, 202, 220, 0.18)',
                 display: 'flex',
-                justifyContent: (isMobile && canManagePool) ? 'flex-start' : 'center',
+                justifyContent: 'center',
                 gap: isMobile ? 0 : 4,
                 flexWrap: 'nowrap',
                 overflowX: 'auto',
@@ -387,8 +413,8 @@ export default function Page() {
                           borderBottom: active ? `3px solid ${headerTabActiveColor}` : '3px solid transparent',
                           background: 'transparent',
                           color: active ? headerTabActiveColor : '#ffffff',
-                          padding: isMobile ? '6px 10px 8px' : '7px 12px 9px',
-                          fontSize: isMobile ? 13 : 15,
+                          padding: isMobile ? (canManagePool ? '6px 8px 8px' : '6px 10px 8px') : '7px 12px 9px',
+                          fontSize: isMobile ? 'var(--tab-fs, 13px)' : 15,
                           fontWeight: 800,
                           cursor: 'pointer',
                           lineHeight: 1.1,
@@ -413,8 +439,8 @@ export default function Page() {
                         borderBottom: active ? `3px solid ${headerTabActiveColor}` : '3px solid transparent',
                         background: 'transparent',
                         color: active ? headerTabActiveColor : '#ffffff',
-                        padding: isMobile ? '6px 10px 8px' : '7px 12px 9px',
-                        fontSize: isMobile ? 13 : 15,
+                        padding: isMobile ? (canManagePool ? '6px 8px 8px' : '6px 10px 8px') : '7px 12px 9px',
+                        fontSize: isMobile ? 'var(--tab-fs, 13px)' : 15,
                         fontWeight: 800,
                         cursor: 'pointer',
                         lineHeight: 1.1,
@@ -422,7 +448,7 @@ export default function Page() {
                         flex: '0 0 auto',
                       }}
                     >
-                      {tab === 'My Entries' ? 'My Entry' : tab === 'Commissioner Hub' ? 'Admin' : tab}
+                      {tab === 'My Entries' ? 'My Entry' : tab === 'Commissioner Hub' ? hubTabLabel : tab}
                     </button>
                   );
                 })}

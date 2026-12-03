@@ -33,6 +33,7 @@ export function EntryFeeTracker<P>({
   commissionerId,
   entrants,
   payments,
+  methods,
   onPool,
   onOpenEntryFees,
   onClose,
@@ -44,6 +45,8 @@ export function EntryFeeTracker<P>({
   commissionerId: string;
   entrants: string[];
   payments: Record<string, 'reported' | 'confirmed'>;
+  // How each member says they paid ("Zelle"), when they told us.
+  methods?: Record<string, string>;
   onPool: (pool: P) => void;
   onOpenEntryFees: () => void;
   onClose: () => void;
@@ -117,7 +120,7 @@ export function EntryFeeTracker<P>({
       </div>
       <div style={{ fontSize: 13.5, color: '#3d4b58', lineHeight: 1.5 }}>
         {formatMoney(confirmed * fee)} confirmed of a {formatMoney(withPicks.length * fee)} pot ({withPicks.length} {withPicks.length === 1 ? 'entry' : 'entries'} × {formatMoney(fee)}).
-        &ldquo;Says paid&rdquo; means they paid through Submit &amp; Pay or tapped &ldquo;I already paid&rdquo;: check your Venmo, then confirm.
+        &ldquo;Says paid&rdquo; means they paid through Submit &amp; Pay or tapped &ldquo;I already paid&rdquo; and told us how: check that account, then confirm.
       </div>
 
       <div>
@@ -134,9 +137,9 @@ export function EntryFeeTracker<P>({
                     <div style={{ fontSize: 14, fontWeight: 800, color: '#0f1720', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.name}</div>
                     <div style={{ marginTop: 3 }}>
                       {status === 'confirmed' ? (
-                        <span style={chip('#e9f7ef', '#1f7a46')}><Check size={12} /> Paid</span>
+                        <span style={chip('#e9f7ef', '#1f7a46')}><Check size={12} /> Paid{methods?.[m.id] ? ` · ${methods[m.id]}` : ''}</span>
                       ) : status === 'reported' ? (
-                        <span style={chip('#eef4ff', '#2f5f96')}><Clock size={12} /> Says paid</span>
+                        <span style={chip('#eef4ff', '#2f5f96')}><Clock size={12} /> Says paid{methods?.[m.id] ? ` · ${methods[m.id]}` : ''}</span>
                       ) : (
                         <span style={chip('#fff1e0', '#a3540d')}>Not paid</span>
                       )}

@@ -1175,6 +1175,7 @@ export default function Page() {
             commissionerId={sessionUser.id}
             entrants={pool.payoutInfo?.[entriesTournamentId]?.entrants ?? []}
             payments={pool.entryPayments?.[entriesTournamentId] ?? {}}
+            methods={pool.entryPaymentMethods?.[entriesTournamentId] ?? {}}
             onPool={(next) => setPool((current) => (current ? { ...current, ...next } : next))}
             onOpenEntryFees={() => { setFeeTrackerOpen(false); setEntryFeesOpen(true); }}
             onClose={() => setFeeTrackerOpen(false)}

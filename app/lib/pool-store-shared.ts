@@ -79,6 +79,8 @@ export type PublicPool = {
   seasonPools?: Record<number, SeasonPool>;
   // Entry fee status per tournament (for the event on show), by member id. Members get only theirs.
   entryPayments?: Partial<Record<TournamentId, Record<string, PaymentStatus>>>;
+  // How each member says they paid, when they said (same scope as entryPayments).
+  entryPaymentMethods?: Partial<Record<TournamentId, Record<string, string>>>;
 };
 
 export type SeasonPool = { enabled: boolean; fee: number | null; plan: PayoutPlan | null };

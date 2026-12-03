@@ -60,6 +60,7 @@ export function MyEntryScreen({ p }: { p: PoolPage }) {
     salaryColor,
     showMyPaymentStatus,
     myPaymentStatus,
+    myPaymentMethod,
     entryFee,
     paysEntryFeeInApp,
     openEntryFeePayment,
@@ -244,6 +245,8 @@ export function MyEntryScreen({ p }: { p: PoolPage }) {
                           <EntryFeeStatus
                             fee={entryFee}
                             status={myPaymentStatus}
+                            method={myPaymentMethod}
+                            tournamentName={entriesTournament.fullName}
                             canPayInApp={paysEntryFeeInApp}
                             paymentNote={pool?.paymentNote ?? null}
                             onPay={openEntryFeePayment}

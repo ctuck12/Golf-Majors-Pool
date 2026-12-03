@@ -961,6 +961,8 @@ export type PoolInfo = {
   seasonPools?: Record<number, { enabled: boolean; fee: number | null; plan: PayoutPlan | null }>;
   // Entry fee status per tournament, by member id (members get only their own).
   entryPayments?: Partial<Record<TournamentId, Record<string, 'reported' | 'confirmed'>>>;
+  // How each member says they paid (same scope as entryPayments).
+  entryPaymentMethods?: Partial<Record<TournamentId, Record<string, string>>>;
   // Commissioners only: winners already paid this season.
   payoutsSent?: Partial<Record<TournamentId, { place: number; userId: string | null; amount: number; sentAt: string }[]>>;
 };

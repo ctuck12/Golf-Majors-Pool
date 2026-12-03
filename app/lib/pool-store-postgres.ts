@@ -179,8 +179,8 @@ async function loadPool(sql: AnySql, league: { id: string; name: string; join_co
     join league_members m on m.league_id = r.league_id and m.user_id = r.user_id
     where r.league_id = ${league.id} and r.golfer_ids is not null and cardinality(r.golfer_ids) > 0
   `;
-  const paymentRows = await sql<{ tournament_id: string; season: number; user_id: string; status: PaymentStatus }[]>`
-    select tournament_id, season, user_id, status from league_entry_payments where league_id = ${league.id}
+  const paymentRows = await sql<{ tournament_id: string; season: number; user_id: string; status: PaymentStatus; method: string | null }[]>`
+    select tournament_id, season, user_id, status, method from league_entry_payments where league_id = ${league.id}
   `;
 
   const pool: PublicPool = {
@@ -195,6 +195,7 @@ async function loadPool(sql: AnySql, league: { id: string; name: string; join_co
     payoutPlan,
     payoutInfo: {},
     entryPayments: {},
+    entryPaymentMethods: {},
     seasonFee: thisSeason?.enabled ? thisSeason.fee : null,
     seasonPayoutPlan: thisSeason?.enabled ? thisSeason.plan : null,
     poolSeason,
@@ -234,8 +235,14 @@ async function loadPool(sql: AnySql, league: { id: string; name: string; join_co
     const entrants = entrantRows.filter((r) => r.tournament_id === tid && r.season === season).map((r) => r.user_id);
     pool.payoutInfo![tid] = { season, entries, pot, manual, entrants };
     const payments: Record<string, PaymentStatus> = {};
-    for (const r of paymentRows) if (r.tournament_id === tid && r.season === season) payments[r.user_id] = r.status;
+    const methods: Record<string, string> = {};
+    for (const r of paymentRows) {
+      if (r.tournament_id !== tid || r.season !== season) continue;
+      payments[r.user_id] = r.status;
+      if (r.method) methods[r.user_id] = r.method;
+    }
     pool.entryPayments![tid] = payments;
+    pool.entryPaymentMethods![tid] = methods;
   }
 
   return pool;
@@ -588,6 +595,11 @@ export async function getSessionContext(token: string | undefined): Promise<Sess
         ? pool.entryPayments
         : Object.fromEntries(
             Object.entries(pool.entryPayments ?? {}).map(([tid, byUser]) => [tid, byUser[user.id] ? { [user.id]: byUser[user.id] } : {}]),
+          ),
+      entryPaymentMethods: isCommissioner
+        ? pool.entryPaymentMethods
+        : Object.fromEntries(
+            Object.entries(pool.entryPaymentMethods ?? {}).map(([tid, byUser]) => [tid, byUser[user.id] ? { [user.id]: byUser[user.id] } : {}]),
           ),
       entryFees: pool.entryFees,
       role: league.role,
@@ -1572,15 +1584,17 @@ export async function setPaymentNote(requestingUserId: string, note: string | nu
 }
 
 // A member says they paid (or takes it back). A confirmed payment stays confirmed.
-export async function reportEntryPayment(userId: string, tournamentId: TournamentId, paid: boolean) {
+// `method`: how they paid (one of PAYMENT_METHODS), when they said.
+export async function reportEntryPayment(userId: string, tournamentId: TournamentId, paid: boolean, method: string | null = null) {
   await db().begin(async (sql) => {
     const league = await requireActiveLeague(sql, userId);
     const season = await overrideSeason(sql, league.id, tournamentId);
     if (paid) {
       await sql`
-        insert into league_entry_payments (league_id, tournament_id, season, user_id, status)
-        values (${league.id}, ${tournamentId}, ${season}, ${userId}, 'reported')
-        on conflict do nothing
+        insert into league_entry_payments (league_id, tournament_id, season, user_id, status, method)
+        values (${league.id}, ${tournamentId}, ${season}, ${userId}, 'reported', ${method})
+        on conflict (league_id, tournament_id, season, user_id) do update set method = coalesce(excluded.method, league_entry_payments.method), updated_at = now()
+          where league_entry_payments.status = 'reported'
       `;
     } else {
       await sql`

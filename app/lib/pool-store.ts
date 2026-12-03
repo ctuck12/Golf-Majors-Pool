@@ -87,8 +87,8 @@ async function postgresOnly() {
   return postgresStore;
 }
 
-export const reportEntryPayment = async (userId: string, tournamentId: TournamentId, paid: boolean) =>
-  (await postgresOnly()).reportEntryPayment(userId, tournamentId, paid);
+export const reportEntryPayment = async (userId: string, tournamentId: TournamentId, paid: boolean, method: string | null = null) =>
+  (await postgresOnly()).reportEntryPayment(userId, tournamentId, paid, method);
 export const setEntryPaymentStatus = async (userId: string, tournamentId: TournamentId, memberId: string, status: PaymentStatus | null) =>
   (await postgresOnly()).setEntryPaymentStatus(userId, tournamentId, memberId, status);
 export const claimReminder = async (userId: string, tournamentId: TournamentId, kind: 'pay' | 'picks') =>

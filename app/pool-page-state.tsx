@@ -1941,9 +1941,10 @@ export function usePoolPage() {
   // The member's entry fee status for this event: null (not paid), 'reported' or 'confirmed'.
   const myPaymentStatus = sessionUser ? (pool?.entryPayments?.[entriesTournamentId]?.[sessionUser.id] ?? null) : null;
   const showMyPaymentStatus = hasSubmittedRoster && entryFee > 0 && pool?.role !== 'commissioner' && entryFeeVenmo?.userId !== sessionUser?.id;
-  const reportMyPayment = async (paid: boolean) => {
+  const myPaymentMethod = sessionUser ? (pool?.entryPaymentMethods?.[entriesTournamentId]?.[sessionUser.id] ?? null) : null;
+  const reportMyPayment = async (paid: boolean, method: string | null = null) => {
     try {
-      const res = await fetch('/api/entry-payments', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tournamentId: entriesTournamentId, paid }) });
+      const res = await fetch('/api/entry-payments', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tournamentId: entriesTournamentId, paid, method }) });
       const payload = (await res.json().catch(() => ({}))) as { pool?: PoolInfo };
       if (res.ok && payload.pool) setPool((current) => (current ? { ...current, ...payload.pool } : payload.pool!));
     } catch {
@@ -1954,7 +1955,7 @@ export function usePoolPage() {
     if (!entryFeeVenmo || entryFee <= 0) return;
     openVenmoPayment({ recipient: entryFeeVenmo.handle, amount: entryFee, note: ENTRY_FEE_NOTE }, setVenmoFallbackUrl);
     // Venmo opened with everything filled in: count it as "says paid" until the commissioner checks.
-    void reportMyPayment(true);
+    void reportMyPayment(true, 'Venmo');
   };
   const submittedEntries = poolEntries.filter((entry) => (entry.rosters[entriesTournamentId] ?? []).length === REQUIRED_GOLFERS);
   const otherSubmittedEntriesCount = sessionUser
@@ -3318,6 +3319,7 @@ export function usePoolPage() {
     entryFee,
     entryFeeVenmo,
     myPaymentStatus,
+    myPaymentMethod,
     showMyPaymentStatus,
     reportMyPayment,
     openTabFromPush,

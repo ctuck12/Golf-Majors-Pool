@@ -251,6 +251,8 @@ create table if not exists league_entry_payments (
   updated_at timestamptz not null default now(),
   primary key (league_id, tournament_id, season, user_id)
 );
+-- How the member says they paid (Venmo, Zelle, Cash...), when they told us.
+alter table league_entry_payments add column if not exists method text;
 -- Reminder emails a commissioner sent, so they can't be sent again within a few hours.
 create table if not exists league_reminders_sent (
   league_id text not null references leagues(id) on delete cascade,

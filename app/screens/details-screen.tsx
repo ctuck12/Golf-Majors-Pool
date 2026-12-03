@@ -66,7 +66,7 @@ export function DetailsScreen({ p }: { p: PoolPage }) {
   ].filter(Boolean);
   return (
     <main style={{ marginTop: isMobile ? 12 : 24 }}>
-            <HowToVideoCard isMobile={isMobile} gold={selectedTournament === 'open'} />
+            <HowToVideoCard isMobile={isMobile} gold={selectedTournament === 'open'} accent={headerSolid} />
             <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1.4fr', gap: isMobile ? 10 : 16, alignItems: isMobile ? 'start' : 'stretch' }}>
 
               <div style={{ display: 'contents' }}>
@@ -134,19 +134,29 @@ export function DetailsScreen({ p }: { p: PoolPage }) {
 
               {/* ── Questions: below Scoring System ── */}
                 <section style={{ background: selectedTournament === 'open' ? '#F4BC41' : '#fff', borderRadius: 20, overflow: 'hidden', boxShadow: '0 18px 40px rgba(9,34,51,0.08)', borderTop: `3px solid ${headerSolid}`, gridColumn: isMobile ? undefined : '1 / -1', order: 4, padding: isMobile ? 14 : 22 }}>
-                  <div style={{ border: openTheme ? '1.5px solid #000000' : '1px solid #dce8f5', borderRadius: isMobile ? 10 : 12, padding: isMobile ? '8px 10px' : '10px 14px', background: openTheme ? '#F4BC41' : '#fff' }}>
-                    <div style={{ fontSize: 9, textTransform: 'uppercase', fontWeight: 800, color: openTheme ? headerSolid : '#5b6b79', letterSpacing: '0.07em' }}>Questions? Ask your commissioner</div>
-                    {isFounderPool ? (
-                      <div style={{ marginTop: 6 }}>
-                        <div style={{ fontSize: isMobile ? 13 : 15, fontWeight: 800, color: '#173b63' }}>Clayton Tucker</div>
-                        <a href="tel:+13256658299" style={{ fontSize: isMobile ? 12 : 13, color: openTheme ? headerSolid : '#3d95ce', textDecoration: 'none', fontWeight: 600 }}>(325) 665-8299</a>
+                  {/* With Venmo on, the commissioner's Venmo sits beside the Questions box. */}
+                  <div style={{ display: 'grid', gridTemplateColumns: venmoOn ? 'repeat(2, minmax(0, 1fr))' : '1fr', gap: isMobile ? 6 : 10 }}>
+                    <div style={{ border: openTheme ? '1.5px solid #000000' : '1px solid #dce8f5', borderRadius: isMobile ? 10 : 12, padding: isMobile ? '8px 10px' : '10px 14px', background: openTheme ? '#F4BC41' : '#fff', minWidth: 0 }}>
+                      <div style={{ fontSize: 9, textTransform: 'uppercase', fontWeight: 800, color: openTheme ? headerSolid : '#5b6b79', letterSpacing: '0.07em' }}>{venmoOn ? 'Questions? Ask the Commish' : 'Questions? Ask your commissioner'}</div>
+                      {isFounderPool ? (
+                        <div style={{ marginTop: 6 }}>
+                          <div style={{ fontSize: isMobile ? 13 : 15, fontWeight: 800, color: '#173b63' }}>Clayton Tucker</div>
+                          <a href="tel:+13256658299" style={{ fontSize: isMobile ? 12 : 13, color: openTheme ? headerSolid : '#3d95ce', textDecoration: 'none', fontWeight: 600 }}>(325) 665-8299</a>
+                        </div>
+                      ) : (pool?.commissioners ?? []).map((c) => (
+                        <div key={c.id} style={{ marginTop: 6 }}>
+                          <div style={{ fontSize: isMobile ? 13 : 15, fontWeight: 800, color: '#173b63' }}>{c.name}</div>
+                          <a href={`mailto:${c.email}`} style={{ fontSize: isMobile ? 12 : 13, color: openTheme ? headerSolid : '#3d95ce', textDecoration: 'none', fontWeight: 600, overflowWrap: 'anywhere' }}>{c.email}</a>
+                        </div>
+                      ))}
+                    </div>
+                    {venmoOn && pool?.venmo ? (
+                      <div style={{ border: openTheme ? '1.5px solid #000000' : '1px solid #dce8f5', borderRadius: isMobile ? 10 : 12, padding: isMobile ? '8px 10px' : '10px 14px', background: openTheme ? '#F4BC41' : '#fff', minWidth: 0 }}>
+                        <div style={{ height: 11, display: 'flex', alignItems: 'center' }}><VenmoMark tone="blue" height="11px" /></div>
+                        <div style={{ marginTop: 6, fontSize: isMobile ? 13 : 15, fontWeight: 800, color: '#173b63', overflowWrap: 'anywhere' }}>{formatVenmo(pool.venmo.handle)}</div>
+                        <div style={{ fontSize: isMobile ? 12 : 13, color: openTheme ? headerSolid : '#5b6b79', fontWeight: 600 }}>Commissioner&rsquo;s Venmo</div>
                       </div>
-                    ) : (pool?.commissioners ?? []).map((c) => (
-                      <div key={c.id} style={{ marginTop: 6 }}>
-                        <div style={{ fontSize: isMobile ? 13 : 15, fontWeight: 800, color: '#173b63' }}>{c.name}</div>
-                        <a href={`mailto:${c.email}`} style={{ fontSize: isMobile ? 12 : 13, color: openTheme ? headerSolid : '#3d95ce', textDecoration: 'none', fontWeight: 600 }}>{c.email}</a>
-                      </div>
-                    ))}
+                    ) : null}
                   </div>
                 </section>
 

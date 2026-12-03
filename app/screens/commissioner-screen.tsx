@@ -186,26 +186,19 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
             {commissionerConsoleView === 'dashboard' ? (
               <>
               {pool ? (
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, flexWrap: 'wrap', fontSize: isMobile ? 13 : 14, color: '#5b6b79' }}>
-                  <span>Viewing league:</span>
-                  <span style={{ fontWeight: 900, color: '#173b63' }}>{pool.name}</span>
-                  <span aria-hidden="true">·</span>
-                  <button type="button" onClick={() => setLeagueModalOpen(true)} style={{ background: 'none', border: 'none', padding: 0, color: '#2f5f96', fontWeight: 800, fontSize: 'inherit', cursor: 'pointer' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? 10 : 12, background: '#fff', border: '1px solid #dbe5ef', borderRadius: 16, padding: isMobile ? '10px 10px 10px 12px' : '12px 14px', boxShadow: '0 6px 18px rgba(23,59,99,0.08)' }}>
+                  <div style={{ width: isMobile ? 36 : 40, height: isMobile ? 36 : 40, borderRadius: 11, background: 'linear-gradient(135deg, #e8f1fb 0%, #d6e6f7 100%)', color: '#173b63', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
+                    <Trophy size={isMobile ? 18 : 20} />
+                  </div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#7a8a99' }}>Viewing league</div>
+                    <div style={{ marginTop: 1, fontSize: isMobile ? 16 : 17, fontWeight: 900, color: '#173b63', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{pool.name}</div>
+                  </div>
+                  <button type="button" onClick={() => setLeagueModalOpen(true)} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0, background: '#173b63', color: '#fff', border: 'none', borderRadius: 999, padding: isMobile ? '8px 13px' : '9px 15px', fontWeight: 800, fontSize: isMobile ? 13 : 14, cursor: 'pointer', boxShadow: '0 4px 10px rgba(23,59,99,0.22)' }}>
+                    <Layers size={15} />
                     Switch
                   </button>
                 </div>
-              ) : null}
-              {isCommissioner && pool ? (
-                <AdminSetupCard
-                  pool={pool}
-                  isMobile={isMobile}
-                  onRenew={() => setPaywallMode({ kind: 'renew', leagueId: pool.id, leagueName: pool.name, memberCount: pool.memberCount ?? 0 })}
-                  onSeasonPool={() => setSeasonSettingsOpen(true)}
-                  onNoSeasonPool={answerNoSeasonPool}
-                  onEntryFees={() => setEntryFeesOpen(true)}
-                  onPayouts={() => setPayoutPlanOpen(true)}
-                  onInvite={() => setLeagueModalOpen(true)}
-                />
               ) : null}
               {pool?.role === 'commissioner' ? (
                 <button
@@ -225,6 +218,18 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
                   </div>
                   <ChevronRight size={18} style={{ flexShrink: 0, opacity: 0.8 }} />
                 </button>
+              ) : null}
+              {isCommissioner && pool ? (
+                <AdminSetupCard
+                  pool={pool}
+                  isMobile={isMobile}
+                  onRenew={() => setPaywallMode({ kind: 'renew', leagueId: pool.id, leagueName: pool.name, memberCount: pool.memberCount ?? 0 })}
+                  onSeasonPool={() => setSeasonSettingsOpen(true)}
+                  onNoSeasonPool={answerNoSeasonPool}
+                  onEntryFees={() => setEntryFeesOpen(true)}
+                  onPayouts={() => setPayoutPlanOpen(true)}
+                  onInvite={() => setLeagueModalOpen(true)}
+                />
               ) : null}
 
 

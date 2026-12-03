@@ -2854,8 +2854,17 @@ export function usePoolPage() {
     entriesTournamentId === 'pga' ? '#B09963' :
     '#173b63';
 
-  // Full display name for the pick-sheet header (The Open → The Open Championship).
+  // Full display name for the pick-sheet header, above "Tournament Field". Other leagues get the
+  // events' full names; the founder league keeps its shorter ones.
+  const FULL_NAMES: Record<string, string> = {
+    players: 'The Players Championship',
+    masters: 'The Masters Tournament',
+    pga: 'PGA Championship',
+    'us-open': 'U.S. Open Championship',
+    open: 'The Open Championship',
+  };
   const entriesTournamentDisplayName =
+    !isFounderPool && FULL_NAMES[entriesTournamentId] ? FULL_NAMES[entriesTournamentId] :
     entriesTournamentId === 'players' ? 'The Players' :
     entriesTournamentId === 'masters' ? 'The Masters' :
     entriesTournamentId === 'pga' ? 'PGA Championship' :

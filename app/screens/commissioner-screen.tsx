@@ -5,7 +5,7 @@ import { VenmoMark } from '../venmo-mark';
 import { formatVenmo } from '@/app/lib/venmo';
 import { currentTournamentMeta, effectiveLockTime } from '@/app/lib/tournament-config';
 import { AlertCircle, ArrowLeft, Award, Layers, BookOpen, ChevronRight, Calendar, CircleUserRound, CheckCircle2, DollarSign, Eye, EyeOff, Lock, LogOut, MessageSquareText, Pencil, RefreshCw, Save, Search, Send, Trophy, Users } from 'lucide-react';
-import { SALARY_CAP, REQUIRED_GOLFERS, totalParFor, TOURNAMENTS, getFlagSrc, getCountryLabel, TOURNAMENT_TAB_LOGOS, TOURNAMENT_EVENT_LOGOS, eventLogoStyle, pgaPhoto, playerPhotoSrc, photoOnError, MOBILE_TWO_LINE_NAMES, MOBILE_CUSTOM_SPLITS, utcToCentralInput, shouldShowPreTournamentView, formatRefresh, fieldStyle, FOUNDER_POOL_ID } from '../pool-data';
+import { SALARY_CAP, REQUIRED_GOLFERS, totalParFor, TOURNAMENTS, getFlagSrc, getCountryLabel, TOURNAMENT_TAB_LOGOS, TOURNAMENT_EVENT_LOGOS, eventLogoStyle, pgaPhoto, playerPhotoSrc, photoOnError, MOBILE_TWO_LINE_NAMES, MOBILE_CUSTOM_SPLITS, utcToCentralInput, shouldShowPreTournamentView, fieldStyle, FOUNDER_POOL_ID } from '../pool-data';
 import type { PoolPage } from '../pool-page-state';
 import { TournamentNameText, TournamentWordmark } from '../tournament-wordmark';
 import { GmpBadge } from '../gmp-badge';
@@ -16,7 +16,6 @@ import { isNativeApp } from '../native-bridge';
 export function CommissionerScreen({ p }: { p: PoolPage }) {
   const {
     selectedTournament,
-    feed,
     nowTick,
     lockTimeOverrides,
     preTournamentTick,
@@ -736,31 +735,9 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
                   display: 'grid',
                   gridTemplateColumns: isMobile ? 'repeat(2, minmax(0, 1fr))' : 'repeat(auto-fit, minmax(220px, 1fr))',
                   gap: isMobile ? 8 : 14,
-                  gridAutoRows: '1fr', // equal-height rows so all four status boxes match
+                  gridAutoRows: '1fr', // equal-height status boxes
                 }}
               >
-                {/* Where scores come from and when they last synced: the app admin's concern only. */}
-                {isAppAdmin ? (
-                <>
-                <div style={{ border: '1px solid #e6edf1', borderRadius: isMobile ? 12 : 18, padding: isMobile ? 10 : 16, background: '#f8fbfd', display: 'flex', flexDirection: 'column' }}>
-                  <div style={{ fontSize: 11, textTransform: 'uppercase', fontWeight: 800, color: '#5b6b79' }}>
-                    Data source
-                  </div>
-                  <div style={{ marginTop: isMobile ? 4 : 8, flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: isMobile ? 12 : 16 }}>
-                    {/* ESPN then PGA Tour just to its right, PGA sized bigger (near-square badge vs wide ESPN).
-                        Heights kept modest so this box doesn't drive the equal-height grid taller. */}
-                    <img src="/espn-logo.png" alt="ESPN" style={{ height: isMobile ? 26 : 34, maxHeight: '100%', width: 'auto', objectFit: 'contain', display: 'block' }} />
-                    <img src="/pga-tour-logo.png" alt="PGA Tour" style={{ height: isMobile ? 38 : 46, maxHeight: '100%', width: 'auto', objectFit: 'contain', display: 'block' }} />
-                  </div>
-                </div>
-                <div style={{ border: '1px solid #e6edf1', borderRadius: isMobile ? 12 : 18, padding: isMobile ? 10 : 16, background: '#f8fbfd' }}>
-                  <div style={{ fontSize: 11, textTransform: 'uppercase', fontWeight: 800, color: '#5b6b79' }}>
-                    Last sync
-                  </div>
-                  <div style={{ marginTop: isMobile ? 4 : 8, fontSize: isMobile ? 13 : 18, fontWeight: 800 }}>{formatRefresh(feed?.fetchedAt ?? null).replace(/^Updated /, '')}</div>
-                </div>
-                </>
-                ) : null}
                 <button
                   onClick={isAppAdmin ? handleToggleLineupLock : undefined}
                   disabled={!isAppAdmin || commissionerBusy}

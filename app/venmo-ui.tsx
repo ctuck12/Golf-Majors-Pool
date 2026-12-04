@@ -6,6 +6,7 @@ import { isNativeApp } from './native-bridge';
 import { VenmoMark } from './venmo-mark';
 import { GmpBadge } from './gmp-badge';
 import { FitTitle } from './fit-title';
+import { FounderPopupLogo } from './founder-popup-logo';
 import type { PayoutSent, TournamentId } from './lib/pool-store-shared';
 import {
   formatMoney,
@@ -175,10 +176,17 @@ export function Modal({
   subtitle,
   onBack,
   showLogo = true,
+  headerBg = navy,
+  logo,
+  logoHeight = 34,
 }: {
   title: ReactNode;
   onClose: () => void;
   children: ReactNode;
+  // The header color (a tournament's color), what shows in place of the GMP logo, and the logo size.
+  headerBg?: string;
+  logo?: ReactNode;
+  logoHeight?: number;
   zIndex?: number;
   compact?: boolean;
   subtitle?: ReactNode;
@@ -201,7 +209,7 @@ export function Modal({
           boxShadow: '0 24px 60px rgba(9,34,51,0.3)',
         }}
       >
-        <div style={{ background: navy, padding: '16px 20px', display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div style={{ background: headerBg, padding: '16px 20px', display: 'flex', alignItems: 'center', gap: 10 }}>
           {onBack ? (
             <button type="button" onClick={onBack} aria-label="Back" style={{ background: 'none', border: 'none', color: '#fff', padding: 0, margin: '0 -4px 0 -6px', cursor: 'pointer', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
               <ChevronLeft size={24} />
@@ -215,7 +223,7 @@ export function Modal({
           ) : (
             <FitTitle>{title}</FitTitle>
           )}
-          {showLogo ? <GmpBadge height={34} style={{ margin: '-4px 0', marginLeft: 'auto' }} /> : <span style={{ marginLeft: 'auto' }} />}
+          {logo ? <span style={{ marginLeft: 'auto', flexShrink: 0 }}>{logo}</span> : showLogo ? <GmpBadge height={logoHeight} style={{ margin: '-4px 0', marginLeft: 'auto' }} /> : <span style={{ marginLeft: 'auto' }} />}
           <button
             type="button"
             onClick={onClose}
@@ -615,8 +623,15 @@ export function PayWinnersModal<P>({
   onClose,
   onPool,
   venmoEnabled = true,
+  founder = false,
+  headerBg,
+  isMobile = true,
 }: {
   open: boolean;
+  // The founder league: its white tournament lettering in place of the name and GMP logo.
+  founder?: boolean;
+  headerBg?: string;
+  isMobile?: boolean;
   // Off: no Venmo buttons; the commissioner pays however they like and marks each winner paid.
   venmoEnabled?: boolean;
   currentUserId: string;
@@ -660,7 +675,15 @@ export function PayWinnersModal<P>({
   };
 
   return (
-    <Modal title={`Pay Winners · ${tournamentLabel}`} onClose={onClose}>
+    <Modal
+      onClose={onClose}
+      headerBg={headerBg}
+      {...(founder
+        ? { title: 'Pay Winners', logo: <FounderPopupLogo id={tournamentId} isMobile={isMobile} /> }
+        : tournamentId === 'open'
+          ? { title: `Pay Winners · ${tournamentLabel}` }
+          : { title: 'Pay Winners', subtitle: <span style={{ display: 'block', color: '#fff', fontSize: 15, fontWeight: 800, marginTop: 1 }}>{tournamentLabel}</span>, logoHeight: 44 })}
+    >
       {!isFinal ? (
         <div style={{ fontSize: 14, color: '#3d4b58', lineHeight: 1.5 }}>
           You can pay winners once {tournamentLabel} is final and the medals show on the standings.
@@ -703,11 +726,6 @@ export function PayWinnersModal<P>({
                       <Check size={16} /> Paid {new Date(row.sent.sentAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
                     </span>
                     <span style={{ flex: 1 }} />
-                    {venmoEnabled && row.userId !== currentUserId ? (
-                      <button type="button" onClick={() => pay(row)} style={{ ...secondaryButton, padding: '7px 12px', fontSize: 13 }}>
-                        Pay again
-                      </button>
-                    ) : null}
                     <button
                       type="button"
                       disabled={busyPlace === row.place}

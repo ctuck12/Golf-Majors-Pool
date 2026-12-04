@@ -1,13 +1,22 @@
 'use client';
 
 import { useState } from 'react';
-import { Trophy } from 'lucide-react';
-import { formatPointValue, TOURNAMENTS } from '../pool-data';
+import { FOUNDER_POOL_ID, formatPointValue, TOURNAMENTS } from '../pool-data';
+import { GmpBadge } from '../gmp-badge';
+import { FounderPopupLogo } from '../founder-popup-logo';
 import type { PoolPage } from '../pool-page-state';
 import { formatMoney } from '@/app/lib/venmo';
 import { VenmoMark } from '../venmo-mark';
 
 const MEDALS: Record<number, string> = { 1: '🥇', 2: '🥈', 3: '🥉' };
+
+// The full tournament names in this pop-up's header (leagues other than the founder league).
+function HeaderName({ id, fallback, size }: { id: string; fallback: string; size: number }) {
+  const style = { fontSize: size, fontWeight: 900, lineHeight: 1.15, color: '#fff', whiteSpace: 'nowrap' as const };
+  if (id === 'us-open') return <div style={style}><span style={{ color: '#0a2a5c' }}>US</span>Open</div>;
+  const names: Record<string, string> = { players: 'Players Championship', masters: 'Masters Tournament', pga: 'PGA Championship', open: 'The Open' };
+  return <div style={style}>{names[id] ?? fallback}</div>;
+}
 const LATER_MS = 12 * 60 * 60 * 1000;
 const laterKey = (poolId: string, tournamentId: string, year: string) => `gmp-results-later:${poolId}:${tournamentId}:${year}`;
 
@@ -23,7 +32,7 @@ function snoozedUntil(key: string) {
 // with who placed and a Pay Winners button. "Later" hides it for 12 hours; once every winner is paid
 // (from Pay Winners) it stops for good, along with the Pay Winners button under the tournament name.
 export function FinalResultsPopup({ p }: { p: PoolPage }) {
-  const { pool, selectedTournament, standings, standingsMeta, showPayWinnersPrompt, payWinnersOpen, setPayWinnersOpen, isMobile } = p;
+  const { pool, selectedTournament, standings, standingsMeta, showPayWinnersPrompt, payWinnersOpen, setPayWinnersOpen, isMobile, headerBg } = p;
   const payouts = p.selectedTournamentPayouts;
   const key = laterKey(pool?.id ?? '', selectedTournament, standingsMeta?.year ?? '');
   const [hiddenKeys, setHiddenKeys] = useState<Set<string>>(() => new Set());
@@ -60,14 +69,14 @@ export function FinalResultsPopup({ p }: { p: PoolPage }) {
         onClick={(e) => e.stopPropagation()}
         style={{ width: 'min(420px, 100%)', background: '#fff', borderRadius: 22, overflow: 'hidden', boxShadow: '0 24px 60px rgba(9,34,51,0.4)' }}
       >
-        <div style={{ background: 'linear-gradient(135deg, #173b63 0%, #2a5a8f 100%)', color: '#fff', padding: isMobile ? '18px 18px 16px' : '22px 22px 18px', display: 'flex', alignItems: 'center', gap: 12 }}>
-          <span style={{ width: 44, height: 44, borderRadius: 999, background: 'rgba(233,196,106,0.18)', border: '1.5px solid rgba(233,196,106,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            <Trophy size={22} color="#e9c46a" />
-          </span>
-          <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#9fd3f7' }}>Final results</div>
-            <div style={{ fontSize: isMobile ? 20 : 22, fontWeight: 900, lineHeight: 1.15 }}>{name}</div>
+        <div style={{ background: headerBg, color: '#fff', padding: isMobile ? '16px 16px 14px' : '20px 22px 18px', display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div style={{ flex: 1, minWidth: 0, display: 'grid', gap: 6, justifyItems: 'start' }}>
+            <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.85)' }}>Final results</div>
+            {pool.id === FOUNDER_POOL_ID
+              ? <FounderPopupLogo id={selectedTournament} isMobile={isMobile} align="left" />
+              : <HeaderName id={selectedTournament} fallback={name} size={isMobile ? (selectedTournament === 'open' || selectedTournament === 'us-open' ? 22 : 19) : 22} />}
           </div>
+          <GmpBadge height={isMobile ? 44 : 50} style={{ margin: '-6px 0' }} />
         </div>
         <div style={{ padding: isMobile ? 16 : 20, display: 'grid', gap: 10 }}>
           {placed.map((entry) => (

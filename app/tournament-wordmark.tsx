@@ -77,7 +77,7 @@ export function TournamentNameInline({ id, fallback }: { id: string; fallback: s
   if (!name) return <>{fallback}</>;
   return (
     <strong style={{ whiteSpace: 'nowrap' }}>
-      {id === 'us-open' ? <span style={{ color: '#111', fontWeight: 800 }}>the </span> : null}
+      {id === 'us-open' ? <span style={{ color: '#111', fontWeight: 400 }}>the </span> : null}
       {name.parts.map((p) => <span key={p.text} style={{ color: p.color, fontWeight: 800 }}>{p.text}</span>)}
     </strong>
   );

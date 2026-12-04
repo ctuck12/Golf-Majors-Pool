@@ -13,8 +13,7 @@ const MEDALS: Record<number, string> = { 1: '🥇', 2: '🥈', 3: '🥉' };
 // The full tournament names in this pop-up's header (leagues other than the founder league).
 function HeaderName({ id, fallback, size }: { id: string; fallback: string; size: number }) {
   const style = { fontSize: size, fontWeight: 900, lineHeight: 1.15, color: '#fff', whiteSpace: 'nowrap' as const };
-  if (id === 'us-open') return <div style={style}><span style={{ color: '#0a2a5c' }}>US</span>Open</div>;
-  const names: Record<string, string> = { players: 'Players Championship', masters: 'Masters Tournament', pga: 'PGA Championship', open: 'The Open' };
+  const names: Record<string, string> = { players: 'Players Championship', masters: 'Masters Tournament', pga: 'PGA Championship', 'us-open': 'USOpen Championship', open: 'The Open' };
   return <div style={style}>{names[id] ?? fallback}</div>;
 }
 const LATER_MS = 12 * 60 * 60 * 1000;
@@ -74,7 +73,7 @@ export function FinalResultsPopup({ p }: { p: PoolPage }) {
             <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.85)' }}>Final results</div>
             {pool.id === FOUNDER_POOL_ID
               ? <FounderPopupLogo id={selectedTournament} isMobile={isMobile} align="left" />
-              : <HeaderName id={selectedTournament} fallback={name} size={isMobile ? (selectedTournament === 'open' || selectedTournament === 'us-open' ? 22 : 19) : 22} />}
+              : <HeaderName id={selectedTournament} fallback={name} size={isMobile ? (selectedTournament === 'open' ? 22 : 19) : 22} />}
           </div>
           <GmpBadge height={isMobile ? 44 : 50} style={{ margin: '-6px 0' }} />
         </div>

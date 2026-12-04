@@ -484,64 +484,74 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
                   <TournamentNameText id={tournament.id} size={isMobile ? 21 : 25} />
                 ))}
               </div>
-              {(() => {
-                const chip: CSSProperties = { borderRadius: 999, padding: isMobile ? '5px 11px' : '7px 14px', fontWeight: 700, fontSize: isMobile ? 12.5 : 14, lineHeight: 1.3 };
-                const count = (n: number) => (
-                  <span style={{ marginLeft: 6, fontSize: 11.5, fontWeight: 800, color: '#fff', background: '#8a99a6', borderRadius: 999, padding: '1px 7px', verticalAlign: 'middle' }}>{n}</span>
-                );
-                return (
-                  <div style={{ display: 'grid', gap: isMobile ? 12 : 16 }}>
-                    <div style={{ display: 'grid', gap: 8 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                        <div style={{ fontSize: isMobile ? 13 : 15, fontWeight: 900, color: '#0f1720' }}>
-                          Submitted{count(submittedCommissionerMembers.length)}
-                        </div>
-                        {submittedCommissionerMembers.length > 1 ? (
-                          <button
-                            onClick={() => setCommissionerPicksSort((s) => (s === 'alpha' ? 'newest' : 'alpha'))}
-                            style={{ background: entriesTournamentSolid, border: 'none', borderRadius: 999, padding: isMobile ? '4px 10px' : '5px 12px', cursor: 'pointer', fontSize: isMobile ? 11 : 12, fontWeight: 800, color: '#fff', flexShrink: 0 }}
-                          >
-                            {commissionerPicksSort === 'alpha' ? 'A–Z' : 'Newest'}
-                          </button>
-                        ) : null}
-                      </div>
-                      {submittedCommissionerMembers.length > 0 ? (
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                          {submittedCommissionerMembers.map((member) => (
-                            <button
-                              key={`submitted-${member.id}`}
-                              onClick={() => setSubmittedRosterMemberId(member.id)}
-                              style={{ ...chip, background: '#f1f8f4', border: '1px solid #a8d3ba', color: '#14532d', cursor: 'pointer' }}
-                            >
-                              {member.displayName}
-                            </button>
-                          ))}
-                        </div>
-                      ) : (
-                        <div style={{ color: '#6b7b88', fontSize: isMobile ? 12 : 14 }}>No one has submitted picks yet.</div>
-                      )}
-                      {submittedCommissionerMembers.length > 0 ? <div style={{ fontSize: 11.5, color: '#8a99a6' }}>Tap a name to see their picks.</div> : null}
-                    </div>
-                    <div style={{ height: 1, background: '#edf1f5' }} />
-                    <div style={{ display: 'grid', gap: 8 }}>
-                      <div style={{ fontSize: isMobile ? 13 : 15, fontWeight: 900, color: '#0f1720' }}>
-                        Still need picks{count(pendingCommissionerMembers.length)}
-                      </div>
-                      {pendingCommissionerMembers.length > 0 ? (
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                          {pendingCommissionerMembers.map((member) => (
-                            <div key={`pending-${member.id}`} style={{ ...chip, background: '#f4f7fa', border: '1px solid #dfe6ed', color: '#0f1720' }}>
-                              {member.displayName}
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <div style={{ color: '#6b7b88', fontSize: isMobile ? 12 : 14 }}>Everyone with a registered account has submitted picks.</div>
-                      )}
-                    </div>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  gap: isMobile ? 10 : 20,
+                }}
+              >
+                <div
+                  style={{
+                    flex: '1 1 0',
+                    border: '1px solid #d7e0e8',
+                    borderRadius: isMobile ? 12 : 20,
+                    padding: isMobile ? 10 : 18,
+                    background: '#f8fbfd',
+                    display: 'grid',
+                    gap: isMobile ? 6 : 12,
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                    <div style={{ fontSize: isMobile ? 12 : 16, fontWeight: 900, color: '#0f1720' }}>Submitted Picks</div>
+                    <button
+                      onClick={() => setCommissionerPicksSort((s) => (s === 'alpha' ? 'newest' : 'alpha'))}
+                      style={{ background: entriesTournamentSolid, border: 'none', borderRadius: 999, padding: isMobile ? '4px 9px' : '5px 12px', cursor: 'pointer', fontSize: isMobile ? 10 : 12, fontWeight: 800, color: '#fff', flexShrink: 0 }}
+                    >
+                      {commissionerPicksSort === 'alpha' ? 'A–Z' : 'Newest'}
+                    </button>
                   </div>
-                );
-              })()}
+                  {submittedCommissionerMembers.length > 0 ? (
+                    submittedCommissionerMembers.map((member) => (
+                      <button
+                        key={`submitted-${member.id}`}
+                        onClick={() => setSubmittedRosterMemberId(member.id)}
+                        style={{ borderRadius: 10, background: '#fff', border: 'none', padding: isMobile ? '6px 8px' : '12px 14px', color: '#0f1720', fontWeight: 700, fontSize: isMobile ? 12 : 14, textAlign: 'left', cursor: 'pointer', width: '100%' }}
+                      >
+                        {member.displayName}
+                      </button>
+                    ))
+                  ) : (
+                    <div style={{ color: '#6b7b88', fontSize: isMobile ? 11 : 14 }}>No registered members have submitted picks yet.</div>
+                  )}
+                </div>
+
+                <div
+                  style={{
+                    flex: '1 1 0',
+                    border: '1px solid #d7e0e8',
+                    borderRadius: isMobile ? 12 : 20,
+                    padding: isMobile ? 10 : 18,
+                    background: '#f8fbfd',
+                    display: 'grid',
+                    gap: isMobile ? 6 : 12,
+                  }}
+                >
+                  <div style={{ fontSize: isMobile ? 12 : 16, fontWeight: 900, color: '#0f1720' }}>Still Need Picks</div>
+                  {pendingCommissionerMembers.length > 0 ? (
+                    pendingCommissionerMembers.map((member) => (
+                      <div
+                        key={`pending-${member.id}`}
+                        style={{ borderRadius: 10, background: '#fff', padding: isMobile ? '6px 8px' : '12px 14px', color: '#0f1720', fontWeight: 700, fontSize: isMobile ? 12 : 14 }}
+                      >
+                        {member.displayName}
+                      </div>
+                    ))
+                  ) : (
+                    <div style={{ color: '#6b7b88', fontSize: isMobile ? 11 : 14 }}>Everyone with a registered account has submitted picks.</div>
+                  )}
+                </div>
+              </div>
             </section>
 
             {/* ── Pick Popularity: how many teams picked each player ── */}

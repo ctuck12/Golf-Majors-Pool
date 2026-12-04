@@ -1,10 +1,10 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { db, type Sql, type TxSql } from './db';
 import { normalizeVenmoUsername } from './venmo';
-import { computePayouts, type PayoutPlan } from './payout-plan';
+import { computePayouts, seasonPassShares, type PayoutPlan } from './payout-plan';
 import type { PaymentStatus } from './pool-store-shared';
-import { latestStartedSeason, picksSeason } from './tournament-config';
-import { currentSeason, parsePassProduct, tierForLimit, tierInfo, type LeagueTier, type PassAction } from './league-passes';
+import { getTournamentMeta, latestStartedSeason, picksSeason } from './tournament-config';
+import { currentSeason, parsePassProduct, passPriceUsd, tierForLimit, tierInfo, type LeagueTier, type PassAction } from './league-passes';
 import { fetchPassPurchases } from './revenuecat';
 import {
   canCreateLeagues,
@@ -154,7 +154,7 @@ async function loadPool(sql: AnySql, league: { id: string; name: string; join_co
     select tournament_id, picks_open, lineup_locked, payout_first, payout_second, payout_third, winner_score, entry_fee, state_season, payouts_season
     from league_tournaments where league_id = ${league.id}
   `;
-  const [planRow] = await sql<{ payout_plan: PayoutPlan | null; payment_note: string | null }[]>`select payout_plan, payment_note from leagues where id = ${league.id}`;
+  const [planRow] = await sql<{ payout_plan: PayoutPlan | null; payment_note: string | null; plan: string | null }[]>`select payout_plan, payment_note, plan from leagues where id = ${league.id}`;
   const seasonRows = await sql<{ season: number; enabled: boolean; fee: number | null; plan: PayoutPlan | null }[]>`
     select season, enabled, fee, plan from league_season_pools where league_id = ${league.id}
   `;
@@ -214,8 +214,30 @@ async function loadPool(sql: AnySql, league: { id: string; name: string; join_co
     if (row.entry_fee !== null && row.entry_fee > 0) pool.entryFees![tid] = row.entry_fee;
   }
 
+  // The season pass the commissioner paid for comes back out of the pots (see seasonPassShares).
+  // Founder leagues are free, so nothing comes out of theirs.
+  const passRows = planRow?.plan === 'founder' ? [] : await sql<{ product_id: string; season: number | null; redeemed_at: Date }[]>`
+    select product_id, season, redeemed_at from league_purchases
+    where league_id = ${league.id} and redeemed_at is not null
+  `;
+  const sharesBySeason = new Map<number, number[]>();
+  const passShareFor = (tid: TournamentId, season: number) => {
+    if (!sharesBySeason.has(season)) {
+      // Upgrades saved before they recorded a season count toward the season they were bought in.
+      const passes = passRows
+        .filter((r) => (r.season ?? currentSeason(r.redeemed_at)) === season)
+        .map((r) => ({ usd: passPriceUsd(r.product_id), at: r.redeemed_at.getTime() }));
+      const events = TOURNAMENT_IDS.map((id) => {
+        const lock = getTournamentMeta(id, season)?.lockAtUtc;
+        return { lockAt: lock ? Date.parse(lock) : Infinity, pot: (pool.entryFees![id] ?? 0) * entriesFor(id, season) };
+      });
+      sharesBySeason.set(season, passes.length ? seasonPassShares(passes, events) : TOURNAMENT_IDS.map(() => 0));
+    }
+    return sharesBySeason.get(season)![TOURNAMENT_IDS.indexOf(tid)];
+  };
+
   // Payouts for each tournament's event on show: amounts the commissioner typed in for that event,
-  // else the league's plan applied to the pot (entry fee × entries).
+  // else the league's plan applied to the pot (entry fee × entries), less the season pass share.
   for (const tid of TOURNAMENT_IDS) {
     const row = rows.find((r) => r.tournament_id === tid);
     const season = payoutDisplaySeason(tid, (s) => entriesFor(tid, s));
@@ -228,12 +250,14 @@ async function loadPool(sql: AnySql, league: { id: string; name: string; join_co
       (row.payouts_season ?? 2026) === season;
     if (manual) {
       pool.payouts[tid] = { first: row.payout_first ?? 0, second: row.payout_second ?? 0, third: row.payout_third ?? 0 };
-    } else if (payoutPlan) {
-      const amounts = computePayouts(payoutPlan, pot, fee);
+    }
+    const passShare = passShareFor(tid, season);
+    if (!manual && payoutPlan) {
+      const amounts = computePayouts(payoutPlan, pot - passShare, fee);
       if (amounts.first + amounts.second + amounts.third > 0) pool.payouts[tid] = amounts;
     }
     const entrants = entrantRows.filter((r) => r.tournament_id === tid && r.season === season).map((r) => r.user_id);
-    pool.payoutInfo![tid] = { season, entries, pot, manual, entrants };
+    pool.payoutInfo![tid] = { season, entries, pot, manual, entrants, ...(passShare > 0 ? { passShare } : {}) };
     const payments: Record<string, PaymentStatus> = {};
     const methods: Record<string, string> = {};
     for (const r of paymentRows) {
@@ -1366,6 +1390,7 @@ export async function redeemPass(userId: string, productId: string, action: Pass
       season = plan.season;
     } else if (plan.kind === 'upgrade') {
       leagueId = plan.leagueId;
+      season = currentSeason();
       await sql`
         update leagues set plan = ${tierInfo(plan.tier).plan}, member_limit = ${plan.tier} where id = ${leagueId}
       `;

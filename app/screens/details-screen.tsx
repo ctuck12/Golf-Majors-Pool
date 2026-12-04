@@ -45,6 +45,7 @@ export function DetailsScreen({ p }: { p: PoolPage }) {
   const amounts = pool?.payouts?.[selectedTournament];
   const paid = amounts ? [amounts.first, amounts.second, amounts.third].filter((n) => n > 0) : [];
   const plan = pool?.payoutPlan ?? null;
+  const passShare = !pool?.payoutInfo?.[selectedTournament]?.manual ? pool?.payoutInfo?.[selectedTournament]?.passShare ?? 0 : 0;
   const venmoOn = pool?.venmoEnabled !== false && !!pool?.venmo;
   const season = pool?.poolSeason;
   const seasonPool = season ? pool?.seasonPools?.[season] : undefined;
@@ -53,7 +54,8 @@ export function DetailsScreen({ p }: { p: PoolPage }) {
       ? <>{fee > 0 ? <>Entry fee for <TournamentNameInline id={selectedTournament} fallback={tournamentName} />: <strong>{formatMoney(fee)}</strong>. </> : null}{plan && !pool?.payoutInfo?.[selectedTournament]?.manual
           ? <><strong>{plan.places.length === 1 ? 'Winner takes all' : `Top ${plan.places.length} paid`}</strong>: {describePlan(plan, 'entry fee')}.</>
           : paid.length ? <><strong>{paid.length === 1 ? 'Winner takes all' : `Top ${paid.length} paid`}.</strong></> : <>Your commissioner will set the payouts.</>}
-          {paid.length ? <> Right now: {paid.map((n, i) => `${ordinal(i + 1)} ${formatMoney(n)}`).join(', ')}{plan && !pool?.payoutInfo?.[selectedTournament]?.manual ? ' (grows as entries come in)' : ''}.</> : null}</>
+          {passShare > 0 ? <> <strong>{formatMoney(passShare)}</strong> from each pot pays your commissioner back for the league&apos;s season pass, split evenly across the 5 tournaments.</> : null}
+          </>
       : <>No entry fee for <TournamentNameInline id={selectedTournament} fallback={tournamentName} />: <strong>bragging rights only.</strong></>,
     fee > 0
       ? venmoOn

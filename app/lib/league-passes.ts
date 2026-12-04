@@ -62,6 +62,14 @@ export function upgradePriceUsd(from: LeagueTier, to: LeagueTier) {
   return Math.round((tierInfo(to).priceUsd - tierInfo(from).priceUsd) * 100) / 100;
 }
 
+// What a pass or upgrade costs, by product id (0 if it isn't one). Used to pay the commissioner
+// back out of the tournament pots.
+export function passPriceUsd(productId: string) {
+  const product = parsePassProduct(productId);
+  if (!product) return 0;
+  return product.kind === 'season' ? tierInfo(product.tier).priceUsd : upgradePriceUsd(product.from, product.to);
+}
+
 export const ALL_PASS_PRODUCT_IDS: string[] = [
   ...LEAGUE_TIERS.map((item) => seasonPassProductId(item.tier)),
   ...LEAGUE_TIERS.flatMap((from) =>

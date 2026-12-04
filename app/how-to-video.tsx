@@ -3,35 +3,39 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Play, X } from 'lucide-react';
 import { siteFileUrl } from './native-bridge';
-import { HOW_TO_STOPS } from './how-to-video-timeline';
+import { HOW_TO_STOPS, HOW_TO_STOPS_VENMO } from './how-to-video-timeline';
 
 // The "How to Play" video at the top of the Details tab: a tap-to-watch card that opens the video
 // full screen. The video lives on the website only (public/videos, left out of the app bundle).
+// Leagues that collect entry fees with Venmo get the version showing Submit & Pay opening Venmo.
 const VIDEO = '/videos/how-to-play.mp4';
+const VIDEO_VENMO = '/videos/how-to-play-venmo.mp4';
 const POSTER = '/videos/how-to-play-poster.jpg';
 const THUMB = '/videos/how-to-play-thumb.jpg';
 
 // Paused-video arrows step through the video's "stops": the start of every slide, plus the screen
 // inside a slide that shows where to tap, so the tap marker appears before moving to the next slide.
-function stepVideo(v: HTMLVideoElement | null, dir: 1 | -1) {
+function stepVideo(v: HTMLVideoElement | null, stops: number[], dir: 1 | -1) {
   if (!v) return;
-  const target = stopTarget(v.currentTime, dir);
+  const target = stopTarget(stops, v.currentTime, dir);
   if (target === null) return;
   v.pause();
   v.currentTime = target + 0.05;
 }
-function stopTarget(t: number, dir: 1 | -1): number | null {
+function stopTarget(stops: number[], t: number, dir: 1 | -1): number | null {
   if (dir === 1) {
-    const s = HOW_TO_STOPS.find((x) => x > t + 0.15);
+    const s = stops.find((x) => x > t + 0.15);
     return s === undefined ? null : s;
   }
-  for (let i = HOW_TO_STOPS.length - 1; i >= 0; i--) if (HOW_TO_STOPS[i] < t - 0.15) return HOW_TO_STOPS[i];
+  for (let i = stops.length - 1; i >= 0; i--) if (stops[i] < t - 0.15) return stops[i];
   return 0;
 }
 
 // `gold`: The Open's gold theme, matching the other Details cards.
 // `accent`: the top edge color, the same as the other Details cards.
-export function HowToVideoCard({ isMobile, gold = false, accent = '#173b63' }: { isMobile: boolean; gold?: boolean; accent?: string }) {
+// `venmo`: the league collects entry fees with Venmo.
+export function HowToVideoCard({ isMobile, gold = false, accent = '#173b63', venmo = false }: { isMobile: boolean; gold?: boolean; accent?: string; venmo?: boolean }) {
+  const stops = venmo ? HOW_TO_STOPS_VENMO : HOW_TO_STOPS;
   const [open, setOpen] = useState(false);
   const [paused, setPaused] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -39,11 +43,11 @@ export function HowToVideoCard({ isMobile, gold = false, accent = '#173b63' }: {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setOpen(false);
-      else if (videoRef.current?.paused && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); stepVideo(videoRef.current, e.key === 'ArrowRight' ? 1 : -1); }
+      else if (videoRef.current?.paused && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); stepVideo(videoRef.current, stops, e.key === 'ArrowRight' ? 1 : -1); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open]);
+  }, [open, stops]);
   const thumbH = isMobile ? 84 : 108;
   // The description stays on one line: shrink its font until it fits the card (re-fit on resize).
   const descRef = useRef<HTMLSpanElement>(null);
@@ -100,7 +104,7 @@ export function HowToVideoCard({ isMobile, gold = false, accent = '#173b63' }: {
           <div onClick={(e) => e.stopPropagation()} style={{ position: 'relative', height: '100%', maxWidth: '100%', aspectRatio: '9 / 16' }}>
             <video
               ref={videoRef}
-              src={siteFileUrl(VIDEO)}
+              src={siteFileUrl(venmo ? VIDEO_VENMO : VIDEO)}
               poster={siteFileUrl(POSTER)}
               controls
               autoPlay
@@ -115,7 +119,7 @@ export function HowToVideoCard({ isMobile, gold = false, accent = '#173b63' }: {
                 key={dir}
                 type="button"
                 aria-label={dir === 1 ? 'Next slide' : 'Previous slide'}
-                onClick={(e) => stepVideo(e.currentTarget.parentElement?.querySelector('video') ?? null, dir)}
+                onClick={(e) => stepVideo(e.currentTarget.parentElement?.querySelector('video') ?? null, stops, dir)}
                 style={{ position: 'absolute', top: '50%', [dir === 1 ? 'right' : 'left']: 8, transform: 'translateY(-50%)', width: 48, height: 48, borderRadius: 999, border: '2px solid rgba(233,196,106,0.9)', background: 'rgba(11,35,64,0.82)', color: '#e9c46a', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', boxShadow: '0 6px 18px rgba(0,0,0,0.45)', zIndex: 2 }}
               >
                 {dir === 1 ? <ChevronRight size={28} strokeWidth={2.6} /> : <ChevronLeft size={28} strokeWidth={2.6} />}

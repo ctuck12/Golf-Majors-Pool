@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
-import { Check, ExternalLink, X } from 'lucide-react';
+import { Check, ChevronLeft, ExternalLink, X } from 'lucide-react';
 import { isNativeApp } from './native-bridge';
 import { VenmoMark } from './venmo-mark';
 import { GmpBadge } from './gmp-badge';
@@ -166,7 +166,25 @@ export function VenmoFallbackNotice({ url, onClose }: { url: string | null; onCl
 // ── Shared modal frame ───────────────────────────────────────────────────────
 
 // `compact`: tighter padding and spacing, for popups that must fit on a phone screen without scrolling.
-export function Modal({ title, onClose, children, zIndex = 1050, compact = false }: { title: ReactNode; onClose: () => void; children: ReactNode; zIndex?: number; compact?: boolean }) {
+export function Modal({
+  title,
+  onClose,
+  children,
+  zIndex = 1050,
+  compact = false,
+  subtitle,
+  onBack,
+  showLogo = true,
+}: {
+  title: ReactNode;
+  onClose: () => void;
+  children: ReactNode;
+  zIndex?: number;
+  compact?: boolean;
+  subtitle?: ReactNode;
+  onBack?: () => void;
+  showLogo?: boolean;
+}) {
   return (
     <div
       onClick={onClose}
@@ -184,8 +202,20 @@ export function Modal({ title, onClose, children, zIndex = 1050, compact = false
         }}
       >
         <div style={{ background: navy, padding: '16px 20px', display: 'flex', alignItems: 'center', gap: 10 }}>
-          <FitTitle>{title}</FitTitle>
-          <GmpBadge height={34} style={{ margin: '-4px 0', marginLeft: 'auto' }} />
+          {onBack ? (
+            <button type="button" onClick={onBack} aria-label="Back" style={{ background: 'none', border: 'none', color: '#fff', padding: 0, margin: '0 -4px 0 -6px', cursor: 'pointer', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
+              <ChevronLeft size={24} />
+            </button>
+          ) : null}
+          {subtitle ? (
+            <div style={{ flex: 1, minWidth: 0, display: 'grid' }}>
+              <FitTitle>{title}</FitTitle>
+              <div style={{ color: '#c4d6ea', fontSize: 12, fontWeight: 700, marginTop: 1 }}>{subtitle}</div>
+            </div>
+          ) : (
+            <FitTitle>{title}</FitTitle>
+          )}
+          {showLogo ? <GmpBadge height={34} style={{ margin: '-4px 0', marginLeft: 'auto' }} /> : <span style={{ marginLeft: 'auto' }} />}
           <button
             type="button"
             onClick={onClose}

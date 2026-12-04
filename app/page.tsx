@@ -5,7 +5,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { settleViewAfterKeyboard } from './native-bridge';
 import { LeagueGate, LeagueModal } from './league-panel';
 import { PaywallModal } from './paywall';
-import { VenmoSetupStep, VerifyEmailGate } from './onboarding';
+import { formatPhoneInput } from './lib/phone';
+import { PhoneStep, VenmoSetupStep, VerifyEmailGate } from './onboarding';
 import { AdminLeaguesModal } from './admin-leagues';
 import { VenmoMark } from './venmo-mark';
 import { PoolMessageModal } from './pool-message';
@@ -182,6 +183,8 @@ export default function Page() {
     landscapeZoom,
     isAppAdmin,
     needsEmailCode,
+    needsPhone,
+    needsVenmo,
     canManagePool,
     isFounderPool,
     entriesTournamentId,
@@ -820,6 +823,17 @@ export default function Page() {
                   placeholder="Email"
                   style={fieldStyle()}
                 />
+                {authMode === 'register' ? (
+                  <input
+                    value={registerForm.phone}
+                    onChange={(event) => setRegisterForm({ ...registerForm, phone: formatPhoneInput(event.target.value) })}
+                    placeholder="Mobile number"
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    style={fieldStyle()}
+                  />
+                ) : null}
                 <div style={{ display: 'flex', alignItems: 'center', borderRadius: 14, border: '1px solid #d7e0e8', background: '#fff' }}>
                   <input
                     type={showAuthPassword ? 'text' : 'password'}
@@ -1081,14 +1095,23 @@ export default function Page() {
             onSignOut={() => void handleLogout()}
           />
         ) : null}
-        {sessionUser && !needsEmailCode && showVenmoSetup ? (
+        {sessionUser && needsPhone ? (
+          <PhoneStep<SessionPayload>
+            onSession={(payload) => { applySession(payload); settleViewAfterKeyboard(); }}
+            onSignOut={() => void handleLogout()}
+          />
+        ) : null}
+        {sessionUser && !needsEmailCode && !needsPhone && (showVenmoSetup || needsVenmo) ? (
           <VenmoSetupStep<SessionPayload>
+            required={needsVenmo}
+            leagueName={pool?.name}
+            onSignOut={() => void handleLogout()}
             onSession={applySession}
             onDone={() => { setShowVenmoSetup(false); settleViewAfterKeyboard(); }}
           />
         ) : null}
 
-        {sessionUser && !needsEmailCode && !showVenmoSetup && !pool && !sessionLoading ? (
+        {sessionUser && !needsEmailCode && !needsPhone && !showVenmoSetup && !pool && !sessionLoading ? (
           <LeagueGate<SessionPayload>
             displayName={sessionUser.displayName}
             canCreateLeague={sessionFlags.canCreateLeague}
@@ -1232,11 +1255,14 @@ export default function Page() {
             venmoHandle={pool.venmo?.handle ?? null}
             payoutPlan={pool.payoutPlan ?? null}
             payouts={pool.payouts ?? {}}
+            passShares={Object.fromEntries(Object.entries(pool.payoutInfo ?? {}).map(([id, info]) => [id, info?.manual ? 0 : info?.passShare ?? 0]))}
             paymentNote={pool.paymentNote ?? null}
             commissionerName={sessionUser?.displayName ?? null}
             signOff={sessionUser?.displayName?.split(' ')[0] ?? null}
             rosterSize={REQUIRED_GOLFERS}
             salaryCap={SALARY_CAP}
+            onSession={applySession}
+            showLogo={!isFounderPool}
             onClose={() => setPoolMessageOpen(false)}
           />
         ) : null}
@@ -1276,7 +1302,7 @@ export default function Page() {
           }}
         />
 
-        {sessionUser && pool && !needsEmailCode && !showVenmoSetup ? (
+        {sessionUser && pool && !needsEmailCode && !needsPhone && !needsVenmo && !showVenmoSetup ? (
         <>
         {/* A league whose season pass lapsed: members can't join or make picks until it's renewed. */}
         {/* On Admin, the commissioner's setup card carries the renewal (and Venmo) steps instead. */}

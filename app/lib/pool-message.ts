@@ -27,6 +27,8 @@ export type PoolMessageInput = {
   // How the pot is split (preferred), else the amounts typed in for this tournament.
   payoutPlan?: PayoutPlan | null;
   payouts?: { first: number; second: number; third: number } | null;
+  // What comes off the top of the pot to pay the commissioner back for the season pass.
+  passShare?: number | null;
   // How to pay when the commissioner has no Venmo, and who they are.
   paymentNote?: string | null;
   commissionerName?: string | null;
@@ -64,11 +66,12 @@ function describeForMembers(rule: PayoutRule, fixedPlaces: number[], fee: number
 function payoutLines(input: PoolMessageInput): string[] {
   const plan = input.payoutPlan;
   if (plan && plan.places.length) {
-    if (plan.places.length === 1) return ['🏆 Winner takes all: the whole pot'];
+    if (plan.places.length === 1) return [input.passShare && input.passShare > 0 ? `🏆 Winner takes all: the whole pot, after ${formatMoney(input.passShare)} for the league's season pass` : '🏆 Winner takes all: the whole pot'];
     const fixedPlaces = plan.places.map((rule, i) => (rule.mode === 'fixed' || rule.mode === 'fee' ? i + 1 : 0)).filter(Boolean);
     return [
       `🏆 Top ${plan.places.length} get paid:`,
       ...plan.places.map((rule, i) => `${['🥇', '🥈', '🥉'][i]} ${ordinal(i + 1)}: ${describeForMembers(rule, fixedPlaces, input.entryFee ?? 0)}`),
+      ...(input.passShare && input.passShare > 0 ? [`(${formatMoney(input.passShare)} comes off the top first to cover the league's season pass for the app.)`] : []),
       'The pot grows with every entry, and the app shows the amounts live on the leaderboard.',
     ];
   }
@@ -93,7 +96,7 @@ export function buildPoolMessage(input: PoolMessageInput) {
   if (input.entryFee && input.entryFee > 0) {
     const fee = formatMoney(input.entryFee);
     if (input.venmoHandle) {
-      lines.push(`💵 Entry fee: ${fee}. Once your ${input.rosterSize} golfers are set in the salary cap sheet, tap Submit & Pay: it submits your picks and opens Venmo with your ${fee} to ${formatVenmo(input.venmoHandle)} ready to send.`);
+      lines.push(`💵 Entry fee: ${fee}. Once your ${input.rosterSize} golfers are set in the salary cap sheet, tap Submit & Pay. It submits your picks, then Venmo opens automatically with the ${fee}, the note and ${formatVenmo(input.venmoHandle)} already filled in. Just tap Pay.`);
     } else if (input.paymentNote) {
       lines.push(`💵 Entry fee: ${fee}. Once your ${input.rosterSize} golfers are set in the salary cap sheet, tap Submit, then pay: ${input.paymentNote.trim().replace(/\.?$/, '.')}`);
     } else {

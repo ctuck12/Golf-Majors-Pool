@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { normalizeVenmoUsername } from './lib/venmo';
+import { formatPhoneInput, normalizePhone } from './lib/phone';
 import { VenmoMark } from './venmo-mark';
 
 // New-account steps after signing up: confirm the email with the emailed code, then add Venmo.
@@ -221,16 +222,81 @@ export function VerifyEmailGate<T>({
   );
 }
 
+// ── Add your mobile number ───────────────────────────────────────────────────
+
+// Required: the commissioner uses it to text the pool. Members who signed up before it was asked
+// for see this once, the next time they open the app.
+export function PhoneStep<T>({ onSession, onSignOut }: { onSession: (payload: T) => void; onSignOut: () => void }) {
+  const [value, setValue] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const save = async () => {
+    setError('');
+    try {
+      normalizePhone(value);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Check your number.');
+      return;
+    }
+    setBusy(true);
+    try {
+      onSession(await post<T>('/api/account/phone', { phone: value }, 'PATCH'));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to save your number.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section style={card}>
+      <div style={{ fontSize: 22, fontWeight: 900, color: '#0f1720' }}>Add your mobile number</div>
+      <div style={{ fontSize: 15, color: '#3d4b58', lineHeight: 1.55 }}>
+        Your commissioner uses it to text the pool when picks open. Only your commissioner can see it.
+      </div>
+      <form onSubmit={(event) => { event.preventDefault(); void save(); }} style={{ display: 'grid', gap: 12 }}>
+        <input
+          value={value}
+          onChange={(event) => setValue(formatPhoneInput(event.target.value))}
+          placeholder="(555) 123-4567"
+          aria-label="Mobile number"
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel"
+          style={input}
+        />
+        {error ? <div style={{ fontSize: 13, color: '#a61b1b' }}>{error}</div> : null}
+        <button type="submit" disabled={busy || !value.trim()} style={{ ...primary(busy), opacity: busy || !value.trim() ? 0.6 : 1 }}>
+          {busy ? 'Saving…' : 'Save'}
+        </button>
+      </form>
+      <button type="button" onClick={onSignOut} style={{ ...link, textAlign: 'center', fontSize: 13, color: '#6b7b88' }}>Sign out</button>
+    </section>
+  );
+}
+
+// Opens the Venmo app, where their username is under their name on the Me tab. (Venmo has no
+// public link straight to your own profile, so the card says where to tap.)
+function openVenmoApp() {
+  window.location.href = 'venmo://';
+}
+
 // ── Add your Venmo ───────────────────────────────────────────────────────────
 
 // Shown once, right after the email is confirmed. Skipping asks them to think again, since Venmo
 // is how winnings get paid; "I don't have Venmo" stops the app asking.
+// `required`: the league pays through Venmo, so there's no skipping it.
 export function VenmoSetupStep<T>({
   onSession,
   onDone,
+  required = false,
+  leagueName,
+  onSignOut,
 }: {
   onSession: (payload: T) => void;
   onDone: () => void;
+  required?: boolean;
+  leagueName?: string;
+  onSignOut?: () => void;
 }) {
   const [value, setValue] = useState('');
   const [busy, setBusy] = useState(false);
@@ -268,7 +334,7 @@ export function VenmoSetupStep<T>({
     }
   };
 
-  if (warning) {
+  if (warning && !required) {
     return (
       <section style={{ ...card, textAlign: 'center', justifyItems: 'center', gap: 16 }}>
         <div style={{ borderRadius: 18, background: venmoBlue, padding: '16px 22px', display: 'grid', placeItems: 'center' }}>
@@ -298,8 +364,16 @@ export function VenmoSetupStep<T>({
         This is how you get paid if you win: your commissioner sends your winnings to your <VenmoMark tone="blue" /> right from the app.
         It also lets you pay your entry fee in one tap when you submit your picks.
       </div>
-      <div style={{ background: '#f1f7ff', border: '1px solid #cfe3fb', borderRadius: 14, padding: '12px 14px', fontSize: 14, color: '#1d3a5c', lineHeight: 1.5 }}>
-        <b>Finding it:</b> open <VenmoMark tone="blue" />, tap <b>Me</b>, and your username is the <b>@name</b> under your photo.
+      {required ? (
+        <div style={{ fontSize: 14, color: '#3d4b58', lineHeight: 1.5 }}>
+          {leagueName ?? 'Your league'} uses <VenmoMark tone="blue" />{' '}for entry fees and winnings, so it&apos;s required.
+        </div>
+      ) : null}
+      <div style={{ background: '#f1f7ff', border: '1px solid #cfe3fb', borderRadius: 14, padding: '12px 14px', fontSize: 14, color: '#1d3a5c', lineHeight: 1.5, display: 'grid', gap: 10 }}>
+        <div><b>Don&apos;t know it?</b> Tap below to open <VenmoMark tone="blue" />, then tap <b>Me</b> (your photo, bottom right). Your username is the <b>@name</b> under your name. Come back here and type it in.</div>
+        <button type="button" onClick={openVenmoApp} style={{ border: `1.5px solid ${venmoBlue}`, borderRadius: 12, padding: '10px 14px', background: '#fff', color: venmoBlue, fontSize: 14.5, fontWeight: 800, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+          <span>Open my <VenmoMark tone="blue" /> to find it</span>
+        </button>
       </div>
       <form
         onSubmit={(event) => {
@@ -324,9 +398,13 @@ export function VenmoSetupStep<T>({
           {busy ? 'Saving…' : <span>Save <VenmoMark /></span>}
         </button>
       </form>
-      <button type="button" onClick={() => setWarning(true)} style={{ ...link, textAlign: 'center' }}>
-        Skip for now
-      </button>
+      {required ? (
+        onSignOut ? <button type="button" onClick={onSignOut} style={{ ...link, textAlign: 'center', fontSize: 13, color: '#6b7b88' }}>Sign out</button> : null
+      ) : (
+        <button type="button" onClick={() => setWarning(true)} style={{ ...link, textAlign: 'center' }}>
+          Skip for now
+        </button>
+      )}
     </section>
   );
 }

@@ -13,6 +13,7 @@
     "test:api": "node tests/api-smoke.mjs"
   },
   "dependencies": {
+    "@capacitor-community/contacts": "^8.0.0",
     "@capacitor/core": "^8.6.0",
     "@capacitor/ios": "^8.6.0",
     "@capacitor/push-notifications": "^8.1.3",

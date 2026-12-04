@@ -55,7 +55,7 @@ export function DetailsScreen({ p }: { p: PoolPage }) {
           ? <><strong>{plan.places.length === 1 ? 'Winner takes all' : `Top ${plan.places.length} paid`}</strong>: {describePlan(plan, 'entry fee')}.</>
           : paid.length ? <><strong>{paid.length === 1 ? 'Winner takes all' : `Top ${paid.length} paid`}.</strong></> : <>Your commissioner will set the payouts.</>}
           {passShare > 0 ? <> <strong>{formatMoney(passShare)}</strong> from each pot pays your commissioner back for the league&apos;s season pass, split evenly across the 5 tournaments.</> : null}
-          {paid.length ? <> Right now: {[amounts?.first ?? 0, amounts?.second ?? 0, amounts?.third ?? 0].map((n, i) => (n > 0 ? `${ordinal(i + 1)} ${formatMoney(n)}` : '')).filter(Boolean).join(', ')}{plan && !pool?.payoutInfo?.[selectedTournament]?.manual ? ' (grows as entries come in)' : ''}.</> : null}</>
+          </>
       : <>No entry fee for <TournamentNameInline id={selectedTournament} fallback={tournamentName} />: <strong>bragging rights only.</strong></>,
     fee > 0
       ? venmoOn

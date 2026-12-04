@@ -236,6 +236,8 @@ export function ErrorText({ children }: { children: ReactNode }) {
   return <div style={{ fontSize: 13, color: '#a61b1b', lineHeight: 1.4 }}>{children}</div>;
 }
 
+export const RECOMMENDED_ENTRY_FEE = 30;
+
 // ── Your Venmo ───────────────────────────────────────────────────────────────
 
 // Edit the signed-in user's own Venmo. onSession gets the refreshed { user, pool, entries }.
@@ -438,8 +440,10 @@ export function EntryFeesModal<P>({
   onPool: (pool: P) => void;
   onAddVenmo: () => void;
 }) {
+  // No fees set yet: start every tournament at the recommended $30 (they can change or clear any).
+  const firstTime = !tournaments.some((t) => entryFees[t.id]);
   const [fees, setFees] = useState<Record<string, string>>(() =>
-    Object.fromEntries(tournaments.map((t) => [t.id, entryFees[t.id] ? String(entryFees[t.id]) : ''])),
+    Object.fromEntries(tournaments.map((t) => [t.id, entryFees[t.id] ? String(entryFees[t.id]) : firstTime ? String(RECOMMENDED_ENTRY_FEE) : ''])),
   );
   const [note, setNote] = useState(paymentNote ?? '');
   const [busy, setBusy] = useState(false);
@@ -581,7 +585,7 @@ export function EntryFeesModal<P>({
           ))}
         </div>
         <div style={{ fontSize: 12, color: '#6b7b88', marginTop: 6, lineHeight: 1.35 }}>
-          Leave one blank for no fee that tournament.
+          {firstTime ? <><b>$30 is recommended</b> and filled in for you. Change any of them, or clear one for no fee that tournament.</> : 'Leave one blank for no fee that tournament.'}
         </div>
       </div>
 

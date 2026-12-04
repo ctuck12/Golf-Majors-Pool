@@ -19,11 +19,12 @@ const MODE_LABELS: Record<PayoutMode, string> = {
   rest: 'The rest',
 };
 
-// Starting points when the commissioner picks how many places pay.
+// Starting points when the commissioner picks how many places pay. Top 3 is the recommended
+// split: 3rd doubles their entry fee, then 1st gets 70% of what's left and 2nd the rest.
 const DEFAULT_PLACES: Record<number, PayoutRule[]> = {
   1: [{ mode: 'rest', value: 0 }],
   2: [{ mode: 'percent', value: 65 }, { mode: 'rest', value: 0 }],
-  3: [{ mode: 'percent', value: 50 }, { mode: 'percent', value: 30 }, { mode: 'rest', value: 0 }],
+  3: [{ mode: 'percent', value: 70 }, { mode: 'rest', value: 0 }, { mode: 'fee', value: 2 }],
 };
 
 const input: CSSProperties = {
@@ -145,6 +146,11 @@ export function PlanEditor({
 
   return (
     <div style={{ display: 'grid', gap: 10 }}>
+        {!initialPlan ? (
+          <div style={{ background: '#f1f7ff', border: '1px solid #cfe3fb', borderRadius: 12, padding: '9px 12px', fontSize: 13, color: '#1d3a5c', lineHeight: 1.45 }}>
+            <b>Recommended to start:</b> 3rd doubles their {feeWord}, then 1st gets 70% of what&apos;s left and 2nd gets the rest. Change anything you like.
+          </div>
+        ) : null}
         <Segmented
           options={[{ value: 1, label: 'Winner only' }, { value: 2, label: 'Top 2' }, { value: 3, label: 'Top 3' }]}
           value={paidPlaces}

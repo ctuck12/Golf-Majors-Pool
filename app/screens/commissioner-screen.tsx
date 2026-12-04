@@ -1,11 +1,11 @@
 'use client';
 
-import { type ReactNode } from 'react';
+import { type CSSProperties, type ReactNode } from 'react';
 import { VenmoMark } from '../venmo-mark';
 import { formatVenmo } from '@/app/lib/venmo';
 import { currentTournamentMeta, effectiveLockTime } from '@/app/lib/tournament-config';
-import { AlertCircle, ArrowLeft, Award, Layers, BookOpen, ChevronRight, Calendar, CircleUserRound, CheckCircle2, DollarSign, Eye, EyeOff, Lock, LogOut, MessageSquareText, Pencil, RefreshCw, Save, Search, Send, Trophy, Users } from 'lucide-react';
-import { SALARY_CAP, REQUIRED_GOLFERS, totalParFor, TOURNAMENTS, getFlagSrc, getCountryLabel, TOURNAMENT_TAB_LOGOS, TOURNAMENT_EVENT_LOGOS, eventLogoStyle, pgaPhoto, playerPhotoSrc, photoOnError, MOBILE_TWO_LINE_NAMES, MOBILE_CUSTOM_SPLITS, utcToCentralInput, shouldShowPreTournamentView, formatRefresh, fieldStyle, FOUNDER_POOL_ID } from '../pool-data';
+import { AlertCircle, ArrowLeft, Award, Layers, BookOpen, ChevronRight, Calendar, CircleUserRound, CheckCircle2, DollarSign, Eye, EyeOff, Lock, LogOut, MessageSquareText, Pencil, RefreshCw, Save, Search, Send, ShieldCheck, Trophy, Users } from 'lucide-react';
+import { SALARY_CAP, REQUIRED_GOLFERS, totalParFor, TOURNAMENTS, getFlagSrc, getCountryLabel, TOURNAMENT_TAB_LOGOS, TOURNAMENT_EVENT_LOGOS, eventLogoStyle, pgaPhoto, playerPhotoSrc, photoOnError, MOBILE_TWO_LINE_NAMES, MOBILE_CUSTOM_SPLITS, utcToCentralInput, shouldShowPreTournamentView, fieldStyle, FOUNDER_POOL_ID } from '../pool-data';
 import type { PoolPage } from '../pool-page-state';
 import { TournamentNameText, TournamentWordmark } from '../tournament-wordmark';
 import { GmpBadge } from '../gmp-badge';
@@ -16,7 +16,6 @@ import { isNativeApp } from '../native-bridge';
 export function CommissionerScreen({ p }: { p: PoolPage }) {
   const {
     selectedTournament,
-    feed,
     nowTick,
     lockTimeOverrides,
     preTournamentTick,
@@ -146,31 +145,55 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
   };
   const isCommissioner = pool?.role === 'commissioner';
   // One tool tile (same look for every group).
-  const toolTile = (t: { key: string; title: ReactNode; sub: ReactNode; Icon: typeof Trophy; open: () => void; href?: string }) => {
+  const sectionHeading: CSSProperties = { fontSize: 13, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em', color: '#5b6b79' };
+  // One tool: a tile on wider screens, a row in a tidy list on phones.
+  const toolTile = (t: { key: string; title: ReactNode; sub: ReactNode; Icon: typeof Trophy; open: () => void; href?: string }, index = 0) => {
     const Icon = t.Icon;
     const inner = (
       <>
-        <div style={{ width: isMobile ? 34 : 40, height: isMobile ? 34 : 40, borderRadius: 10, background: entriesTournamentBg, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-          <Icon size={isMobile ? 18 : 22} />
+        <div style={{ width: isMobile ? 32 : 40, height: isMobile ? 32 : 40, borderRadius: isMobile ? 9 : 10, background: entriesTournamentBg, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+          <Icon size={isMobile ? 17 : 22} />
         </div>
-        <div style={{ minWidth: 0 }}>
+        <div style={{ minWidth: 0, flex: 1 }}>
           <div style={{ fontSize: isMobile ? 14 : 15, fontWeight: 800, color: '#0f1720' }}>{t.title}</div>
-          <div style={{ marginTop: 2, fontSize: isMobile ? 11.5 : 12, color: '#5b6b79' }}>{t.sub}</div>
+          <div style={{ marginTop: 1, fontSize: isMobile ? 11.5 : 12, color: '#5b6b79', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: isMobile ? 'nowrap' : 'normal' }}>{t.sub}</div>
         </div>
+        {isMobile ? <ChevronRight size={17} color="#9aa9b6" style={{ flexShrink: 0 }} /> : null}
       </>
     );
-    const style = { textAlign: 'left' as const, textDecoration: 'none', border: '1px solid #e6edf1', borderRadius: 14, padding: isMobile ? '11px 13px' : '14px 16px', background: 'linear-gradient(180deg, #ffffff 0%, #f7fafc 100%)', boxShadow: '0 4px 12px rgba(9, 34, 51, 0.05)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: isMobile ? 11 : 13 };
+    const style: CSSProperties = isMobile
+      ? { textAlign: 'left', textDecoration: 'none', border: 'none', borderTop: index ? '1px solid #edf1f5' : 'none', borderRadius: 0, padding: '10px 4px', background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 12, width: '100%', color: 'inherit' }
+      : { textAlign: 'left', textDecoration: 'none', border: '1px solid #e6edf1', borderRadius: 14, padding: '14px 16px', background: 'linear-gradient(180deg, #ffffff 0%, #f7fafc 100%)', boxShadow: '0 4px 12px rgba(9, 34, 51, 0.05)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 13 };
     return t.href ? <a key={t.key} href={t.href} style={style}>{inner}</a> : <button key={t.key} type="button" onClick={t.open} style={style}>{inner}</button>;
   };
   const toolGroup = (title: string, tools: Parameters<typeof toolTile>[0][], note?: string) => (
-    <section key={title} style={{ background: '#fff', borderRadius: 20, padding: isMobile ? 14 : 20, boxShadow: '0 18px 40px rgba(9, 34, 51, 0.08)' }}>
-      <div style={{ fontSize: 13, fontWeight: 800, textTransform: 'uppercase', color: '#5b6b79', marginBottom: note ? 2 : 12 }}>{title}</div>
-      {note ? <div style={{ fontSize: 12, color: '#8a99a6', marginBottom: 12 }}>{note}</div> : null}
-      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(auto-fit, minmax(220px, 1fr))', gap: isMobile ? 8 : 12 }}>
-        {tools.map(toolTile)}
+    <section key={title} style={{ background: '#fff', borderRadius: 20, padding: isMobile ? '12px 14px 6px' : 20, boxShadow: '0 18px 40px rgba(9, 34, 51, 0.08)' }}>
+      <div style={sectionHeading}>{title}</div>
+      {note ? <div style={{ fontSize: 12, color: '#8a99a6', marginTop: 2 }}>{note}</div> : null}
+      <div style={{ marginTop: isMobile ? 4 : 12, display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(auto-fill, minmax(280px, 1fr))', gap: isMobile ? 0 : 12 }}>
+        {tools.map((t, index) => toolTile(t, index))}
       </div>
     </section>
   );
+  // The banner that starts each part of the app admin's page: their own league (navy), then the
+  // whole-app tools (dark with gold, inside a gold-tinted panel) so the two read as different places.
+  const partBanner = (kind: 'league' | 'app') => {
+    const app = kind === 'app';
+    const Icon = app ? ShieldCheck : Trophy;
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, borderRadius: 16, padding: isMobile ? '11px 14px' : '13px 18px', background: app ? 'linear-gradient(135deg, #23272e 0%, #3b414b 100%)' : 'linear-gradient(135deg, #173b63 0%, #2f5f96 100%)', boxShadow: app ? '0 10px 24px rgba(20,22,26,0.25)' : '0 10px 24px rgba(23,59,99,0.22)' }}>
+        <div style={{ width: isMobile ? 34 : 38, height: isMobile ? 34 : 38, borderRadius: 10, background: app ? 'rgba(242,201,76,0.18)' : 'rgba(255,255,255,0.16)', color: app ? '#f2c94c' : '#fff', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
+          <Icon size={isMobile ? 19 : 21} />
+        </div>
+        <div style={{ minWidth: 0, flex: 1 }}>
+          <div style={{ fontSize: isMobile ? 15 : 16, fontWeight: 900, letterSpacing: '0.06em', textTransform: 'uppercase', color: app ? '#f2c94c' : '#fff' }}>{app ? 'App admin' : 'Your league'}</div>
+          <div style={{ fontSize: isMobile ? 12 : 13, fontWeight: 600, color: 'rgba(255,255,255,0.78)', marginTop: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {app ? 'Affects every league · only you see this' : 'Settings for just this league'}
+          </div>
+        </div>
+      </div>
+    );
+  };
   const openMembers = () => { setCommissionerRosterMemberId(null); setCommissionerMemberSearch(''); setShowAddMemberForm(false); setCommissionerConsoleView('members'); };
   const openPoolTool = (key: 'tiebreak' | 'roundLeader' | 'markStatus') => { setPoolToolConfirm(null); setPoolToolModal(key); };
   const openPoolLock = () => {
@@ -185,6 +208,7 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
     <main style={{ marginTop: isMobile ? 12 : 24, display: 'grid', gap: isMobile ? 12 : 20 }}>
             {commissionerConsoleView === 'dashboard' ? (
               <>
+              {isAppAdmin ? partBanner('league') : null}
               {pool ? (
                 <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? 10 : 12, background: '#fff', border: '1px solid #dbe5ef', borderRadius: 16, padding: isMobile ? '10px 10px 10px 12px' : '12px 14px', boxShadow: '0 6px 18px rgba(23,59,99,0.08)' }}>
                   <div style={{ width: isMobile ? 36 : 40, height: isMobile ? 36 : 40, borderRadius: 11, background: 'linear-gradient(135deg, #e8f1fb 0%, #d6e6f7 100%)', color: '#173b63', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
@@ -200,7 +224,7 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
                   </button>
                 </div>
               ) : null}
-              {pool?.role === 'commissioner' ? (
+              {pool?.role === 'commissioner' && !isAppAdmin ? (
                 <button
                   type="button"
                   onClick={() => setGuideOpen(true)}
@@ -219,7 +243,7 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
                   <ChevronRight size={18} style={{ flexShrink: 0, opacity: 0.8 }} />
                 </button>
               ) : null}
-              {isCommissioner && pool ? (
+              {isCommissioner && pool && !isAppAdmin ? (
                 <AdminSetupCard
                   pool={pool}
                   isMobile={isMobile}
@@ -448,7 +472,7 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? 8 : 12, flexWrap: 'wrap', marginBottom: isMobile ? 10 : 18 }}>
-                <div style={{ fontSize: 13, fontWeight: 800, textTransform: 'uppercase', color: '#5b6b79' }}>
+                <div style={sectionHeading}>
                   Pick Submissions
                 </div>
                 {TOURNAMENT_TAB_LOGOS[tournament.id] && (pool?.id === FOUNDER_POOL_ID ? (
@@ -457,74 +481,64 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
                   <TournamentNameText id={tournament.id} size={isMobile ? 21 : 25} />
                 ))}
               </div>
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'flex-start',
-                  gap: isMobile ? 10 : 20,
-                }}
-              >
-                <div
-                  style={{
-                    flex: '1 1 0',
-                    border: '1px solid #d7e0e8',
-                    borderRadius: isMobile ? 12 : 20,
-                    padding: isMobile ? 10 : 18,
-                    background: '#f8fbfd',
-                    display: 'grid',
-                    gap: isMobile ? 6 : 12,
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                    <div style={{ fontSize: isMobile ? 12 : 16, fontWeight: 900, color: '#0f1720' }}>Submitted Picks</div>
-                    <button
-                      onClick={() => setCommissionerPicksSort((s) => (s === 'alpha' ? 'newest' : 'alpha'))}
-                      style={{ background: entriesTournamentSolid, border: 'none', borderRadius: 999, padding: isMobile ? '4px 9px' : '5px 12px', cursor: 'pointer', fontSize: isMobile ? 10 : 12, fontWeight: 800, color: '#fff', flexShrink: 0 }}
-                    >
-                      {commissionerPicksSort === 'alpha' ? 'A–Z' : 'Newest'}
-                    </button>
-                  </div>
-                  {submittedCommissionerMembers.length > 0 ? (
-                    submittedCommissionerMembers.map((member) => (
-                      <button
-                        key={`submitted-${member.id}`}
-                        onClick={() => setSubmittedRosterMemberId(member.id)}
-                        style={{ borderRadius: 10, background: '#fff', border: 'none', padding: isMobile ? '6px 8px' : '12px 14px', color: '#0f1720', fontWeight: 700, fontSize: isMobile ? 12 : 14, textAlign: 'left', cursor: 'pointer', width: '100%' }}
-                      >
-                        {member.displayName}
-                      </button>
-                    ))
-                  ) : (
-                    <div style={{ color: '#6b7b88', fontSize: isMobile ? 11 : 14 }}>No registered members have submitted picks yet.</div>
-                  )}
-                </div>
-
-                <div
-                  style={{
-                    flex: '1 1 0',
-                    border: '1px solid #d7e0e8',
-                    borderRadius: isMobile ? 12 : 20,
-                    padding: isMobile ? 10 : 18,
-                    background: '#f8fbfd',
-                    display: 'grid',
-                    gap: isMobile ? 6 : 12,
-                  }}
-                >
-                  <div style={{ fontSize: isMobile ? 12 : 16, fontWeight: 900, color: '#0f1720' }}>Still Need Picks</div>
-                  {pendingCommissionerMembers.length > 0 ? (
-                    pendingCommissionerMembers.map((member) => (
-                      <div
-                        key={`pending-${member.id}`}
-                        style={{ borderRadius: 10, background: '#fff', padding: isMobile ? '6px 8px' : '12px 14px', color: '#0f1720', fontWeight: 700, fontSize: isMobile ? 12 : 14 }}
-                      >
-                        {member.displayName}
+              {(() => {
+                const chip: CSSProperties = { borderRadius: 999, padding: isMobile ? '5px 11px' : '7px 14px', fontWeight: 700, fontSize: isMobile ? 12.5 : 14, lineHeight: 1.3 };
+                const count = (n: number) => (
+                  <span style={{ marginLeft: 6, fontSize: 11.5, fontWeight: 800, color: '#fff', background: '#8a99a6', borderRadius: 999, padding: '1px 7px', verticalAlign: 'middle' }}>{n}</span>
+                );
+                return (
+                  <div style={{ display: 'grid', gap: isMobile ? 12 : 16 }}>
+                    <div style={{ display: 'grid', gap: 8 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                        <div style={{ fontSize: isMobile ? 13 : 15, fontWeight: 900, color: '#0f1720' }}>
+                          Submitted{count(submittedCommissionerMembers.length)}
+                        </div>
+                        {submittedCommissionerMembers.length > 1 ? (
+                          <button
+                            onClick={() => setCommissionerPicksSort((s) => (s === 'alpha' ? 'newest' : 'alpha'))}
+                            style={{ background: entriesTournamentSolid, border: 'none', borderRadius: 999, padding: isMobile ? '4px 10px' : '5px 12px', cursor: 'pointer', fontSize: isMobile ? 11 : 12, fontWeight: 800, color: '#fff', flexShrink: 0 }}
+                          >
+                            {commissionerPicksSort === 'alpha' ? 'A–Z' : 'Newest'}
+                          </button>
+                        ) : null}
                       </div>
-                    ))
-                  ) : (
-                    <div style={{ color: '#6b7b88', fontSize: isMobile ? 11 : 14 }}>Everyone with a registered account has submitted picks.</div>
-                  )}
-                </div>
-              </div>
+                      {submittedCommissionerMembers.length > 0 ? (
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                          {submittedCommissionerMembers.map((member) => (
+                            <button
+                              key={`submitted-${member.id}`}
+                              onClick={() => setSubmittedRosterMemberId(member.id)}
+                              style={{ ...chip, background: '#f1f8f4', border: '1px solid #a8d3ba', color: '#14532d', cursor: 'pointer' }}
+                            >
+                              {member.displayName}
+                            </button>
+                          ))}
+                        </div>
+                      ) : (
+                        <div style={{ color: '#6b7b88', fontSize: isMobile ? 12 : 14 }}>No one has submitted picks yet.</div>
+                      )}
+                      {submittedCommissionerMembers.length > 0 ? <div style={{ fontSize: 11.5, color: '#8a99a6' }}>Tap a name to see their picks.</div> : null}
+                    </div>
+                    <div style={{ height: 1, background: '#edf1f5' }} />
+                    <div style={{ display: 'grid', gap: 8 }}>
+                      <div style={{ fontSize: isMobile ? 13 : 15, fontWeight: 900, color: '#0f1720' }}>
+                        Still need picks{count(pendingCommissionerMembers.length)}
+                      </div>
+                      {pendingCommissionerMembers.length > 0 ? (
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                          {pendingCommissionerMembers.map((member) => (
+                            <div key={`pending-${member.id}`} style={{ ...chip, background: '#f4f7fa', border: '1px solid #dfe6ed', color: '#0f1720' }}>
+                              {member.displayName}
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <div style={{ color: '#6b7b88', fontSize: isMobile ? 12 : 14 }}>Everyone with a registered account has submitted picks.</div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })()}
             </section>
 
             {/* ── Pick Popularity: how many teams picked each player ── */}
@@ -547,7 +561,7 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
                     style={{ width: '100%', background: 'none', border: 'none', padding: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, textAlign: 'left' }}
                   >
                     <div>
-                      <div style={{ fontSize: 13, fontWeight: 800, textTransform: 'uppercase', color: '#5b6b79' }}>Pick Popularity</div>
+                      <div style={sectionHeading}>Pick Popularity</div>
                       <div style={{ marginTop: 2, fontSize: isMobile ? 11 : 12, color: '#8a99a6' }}>
                         {rows.length > 0 ? `${rows.length} player${rows.length === 1 ? '' : 's'} picked across ${submittedCommissionerMembers.length} submitted team${submittedCommissionerMembers.length === 1 ? '' : 's'}` : 'No picks submitted yet'}
                       </div>
@@ -701,19 +715,19 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
               );
             })()}
             {isAppAdmin ? (
-              <>
-                <div style={{ marginTop: isMobile ? 8 : 12, fontSize: 12, fontWeight: 900, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#8a99a6', textAlign: 'center' }}>App admin · only you see this</div>
+              <div style={{ marginTop: isMobile ? 10 : 16, background: '#f7f0dc', border: '1.5px solid #e6d29a', borderRadius: 24, padding: isMobile ? 8 : 12, display: 'grid', gap: isMobile ? 10 : 16 }}>
+                {partBanner('app')}
             <section
               style={{
                 background: '#fff',
                 borderRadius: 24,
-                padding: isMobile ? '9px 14px' : '15px 22px',
+                padding: isMobile ? 14 : '18px 22px',
                 boxShadow: '0 18px 40px rgba(9, 34, 51, 0.08)',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: isAppAdmin ? (isMobile ? 6 : 14) : 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? 8 : 12, flexWrap: 'wrap' }}>
-                  <div style={{ fontSize: 13, fontWeight: 800, textTransform: 'uppercase', color: '#5b6b79' }}>
+                  <div style={sectionHeading}>
                     Pool Status
                   </div>
                   {TOURNAMENT_TAB_LOGOS[tournament.id] && (
@@ -729,31 +743,9 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
                   display: 'grid',
                   gridTemplateColumns: isMobile ? 'repeat(2, minmax(0, 1fr))' : 'repeat(auto-fit, minmax(220px, 1fr))',
                   gap: isMobile ? 8 : 14,
-                  gridAutoRows: '1fr', // equal-height rows so all four status boxes match
+                  gridAutoRows: '1fr', // equal-height status boxes
                 }}
               >
-                {/* Where scores come from and when they last synced: the app admin's concern only. */}
-                {isAppAdmin ? (
-                <>
-                <div style={{ border: '1px solid #e6edf1', borderRadius: isMobile ? 12 : 18, padding: isMobile ? 10 : 16, background: '#f8fbfd', display: 'flex', flexDirection: 'column' }}>
-                  <div style={{ fontSize: 11, textTransform: 'uppercase', fontWeight: 800, color: '#5b6b79' }}>
-                    Data source
-                  </div>
-                  <div style={{ marginTop: isMobile ? 4 : 8, flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: isMobile ? 12 : 16 }}>
-                    {/* ESPN then PGA Tour just to its right, PGA sized bigger (near-square badge vs wide ESPN).
-                        Heights kept modest so this box doesn't drive the equal-height grid taller. */}
-                    <img src="/espn-logo.png" alt="ESPN" style={{ height: isMobile ? 26 : 34, maxHeight: '100%', width: 'auto', objectFit: 'contain', display: 'block' }} />
-                    <img src="/pga-tour-logo.png" alt="PGA Tour" style={{ height: isMobile ? 38 : 46, maxHeight: '100%', width: 'auto', objectFit: 'contain', display: 'block' }} />
-                  </div>
-                </div>
-                <div style={{ border: '1px solid #e6edf1', borderRadius: isMobile ? 12 : 18, padding: isMobile ? 10 : 16, background: '#f8fbfd' }}>
-                  <div style={{ fontSize: 11, textTransform: 'uppercase', fontWeight: 800, color: '#5b6b79' }}>
-                    Last sync
-                  </div>
-                  <div style={{ marginTop: isMobile ? 4 : 8, fontSize: isMobile ? 13 : 18, fontWeight: 800 }}>{formatRefresh(feed?.fetchedAt ?? null).replace(/^Updated /, '')}</div>
-                </div>
-                </>
-                ) : null}
                 <button
                   onClick={isAppAdmin ? handleToggleLineupLock : undefined}
                   disabled={!isAppAdmin || commissionerBusy}
@@ -814,26 +806,28 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
               {/* Standings view — an independent pre-tournament / results toggle for EACH tournament,
                   since these aren't tied to the tab you're viewing. */}
               <div style={{ marginTop: isMobile ? 14 : 20 }}>
-                <div style={{ fontSize: 11, textTransform: 'uppercase', fontWeight: 800, color: '#5b6b79', marginBottom: isMobile ? 8 : 10 }}>
-                  Standings view — per tournament
+                <div style={{ fontSize: 11, textTransform: 'uppercase', fontWeight: 800, color: '#5b6b79' }}>
+                  Standings view
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(auto-fit, minmax(210px, 1fr))', gap: isMobile ? 8 : 12 }}>
+                <div style={{ fontSize: 11.5, color: '#8a99a6', marginTop: 1, marginBottom: isMobile ? 8 : 10 }}>Each tournament on its own · tap to switch</div>
+                <div style={isMobile ? { border: '1px solid #e2e9ef', borderRadius: 12, overflow: 'hidden', display: 'grid' } : { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 12 }}>
                   {(() => {
                     void preTournamentTick; // re-read module maps when any override changes
                     return TOURNAMENTS.map((t) => {
                       const isPre = shouldShowPreTournamentView(t, new Date(nowTick));
                       const busy = preTournamentBusy === t.id;
                       const logo = TOURNAMENT_TAB_LOGOS[t.id];
+                      const index = TOURNAMENTS.indexOf(t);
                       return (
                         <button
                           key={t.id}
                           onClick={() => savePreTournamentOverride(t.id, !isPre)}
                           disabled={!canManagePool || busy}
                           style={{
-                            border: `1.5px solid ${isPre ? '#a9c2e0' : '#d9e2ea'}`,
-                            borderRadius: isMobile ? 11 : 14,
-                            padding: isMobile ? '8px 10px' : '9px 12px',
-                            background: isPre ? '#eef4fb' : '#f7f9fb',
+                            ...(isMobile
+                              ? { border: 'none', borderTop: index ? '1px solid #edf1f5' : 'none', borderRadius: 0, padding: '4px 12px' }
+                              : { border: `1.5px solid ${isPre ? '#a9c2e0' : '#d9e2ea'}`, borderRadius: 14, padding: '9px 12px' }),
+                            background: isMobile ? '#fff' : isPre ? '#eef4fb' : '#f7f9fb',
                             textAlign: 'left',
                             cursor: !canManagePool || busy ? 'not-allowed' : 'pointer',
                             display: 'flex',
@@ -841,13 +835,20 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
                             gap: 10,
                           }}
                         >
-                          <span style={{ width: isMobile ? 82 : 74, height: 46, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                            {logo && <TournamentWordmark id={t.id} alt={t.name} width={isMobile ? 82 : 74} height={40} />}
+                          <span style={{ width: isMobile ? 86 : 74, height: isMobile ? 40 : 46, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: isMobile ? 'flex-start' : 'center' }}>
+                            {logo && <TournamentWordmark id={t.id} alt={t.name} width={isMobile ? 86 : 74} height={isMobile ? 32 : 40} />}
                           </span>
-                          <div style={{ minWidth: 0, flex: 1, fontSize: isMobile ? 13.5 : 13, fontWeight: 800, color: isPre ? '#234d80' : '#3a4a58', display: 'flex', alignItems: 'center', gap: isMobile ? 7 : 6, whiteSpace: 'nowrap' }}>
-                            <span style={{ width: isMobile ? 10 : 8, height: isMobile ? 10 : 8, borderRadius: '50%', background: isPre ? '#234d80' : '#94a3b8', flexShrink: 0 }} />
-                            {isPre ? 'Pre-tournament' : 'Results'}
-                          </div>
+                          {isMobile ? (
+                            <span style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 6, borderRadius: 999, padding: '5px 11px', fontSize: 12.5, fontWeight: 800, whiteSpace: 'nowrap', background: isPre ? '#eef4fb' : '#f1f4f7', color: isPre ? '#234d80' : '#3a4a58', border: `1px solid ${isPre ? '#a9c2e0' : '#d9e2ea'}` }}>
+                              <span style={{ width: 8, height: 8, borderRadius: '50%', background: isPre ? '#234d80' : '#94a3b8' }} />
+                              {isPre ? 'Pre-tournament' : 'Results'}
+                            </span>
+                          ) : (
+                            <div style={{ minWidth: 0, flex: 1, fontSize: 13, fontWeight: 800, color: isPre ? '#234d80' : '#3a4a58', display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}>
+                              <span style={{ width: 8, height: 8, borderRadius: '50%', background: isPre ? '#234d80' : '#94a3b8', flexShrink: 0 }} />
+                              {isPre ? 'Pre-tournament' : 'Results'}
+                            </div>
+                          )}
                         </button>
                       );
                     });
@@ -867,7 +868,7 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
                   { key: 'roundLeader', title: 'Round Leader Tools', sub: 'Clear a mis-captured round leader', Icon: RefreshCw, open: () => openPoolTool('roundLeader') },
                   ...(isCommissioner ? [] : [{ key: 'members', title: 'Member Management', sub: 'Everyone in the league', Icon: Users, open: openMembers }]),
                 ])}
-              </>
+              </div>
             ) : null}
             <div style={{ display: 'flex', justifyContent: 'center' }}>
               <button

@@ -506,14 +506,12 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
                       {header('Submitted', submittedCommissionerMembers.length, '#2f7d4f')}
                       {submissionsOpen ? (
                         <>
-                          {submittedCommissionerMembers.length > 1 ? (
-                            <button
-                              onClick={() => setCommissionerPicksSort((s) => (s === 'alpha' ? 'newest' : 'alpha'))}
-                              style={{ justifySelf: 'start', background: entriesTournamentSolid, border: 'none', borderRadius: 999, padding: isMobile ? '4px 9px' : '5px 12px', cursor: 'pointer', fontSize: isMobile ? 10 : 12, fontWeight: 800, color: '#fff' }}
-                            >
-                              {commissionerPicksSort === 'alpha' ? 'A–Z' : 'Newest'}
-                            </button>
-                          ) : null}
+                          <button
+                            onClick={() => setCommissionerPicksSort((s) => (s === 'alpha' ? 'newest' : 'alpha'))}
+                            style={{ justifySelf: 'start', background: entriesTournamentSolid, border: 'none', borderRadius: 999, padding: isMobile ? '4px 9px' : '5px 12px', cursor: 'pointer', fontSize: isMobile ? 10 : 12, fontWeight: 800, color: '#fff' }}
+                          >
+                            Sort: {commissionerPicksSort === 'alpha' ? 'A–Z' : 'Newest'}
+                          </button>
                           {submittedCommissionerMembers.length > 0 ? (
                             submittedCommissionerMembers.map((member) => (
                               <button

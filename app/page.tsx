@@ -32,6 +32,7 @@ import { MemberEditModal } from './popups/member-edit-modal';
 import { BonusPointsPopup } from './popups/bonus-points-popup';
 import { EntryBreakdownPopup } from './popups/entry-breakdown-popup';
 import { ScorecardPopup } from './popups/scorecard-popup';
+import { FinalResultsPopup } from './popups/final-results-popup';
 import { RosterConfirmPopup } from './popups/roster-confirm-popup';
 import { CutScorecardPopup } from './popups/cut-scorecard-popup';
 import { PreviousRoundsPopup } from './popups/previous-rounds-popup';
@@ -1170,6 +1171,8 @@ export default function Page() {
             }}
           />
         ) : null}
+
+        <FinalResultsPopup p={p} />
 
         {payWinnersOpen && pool ? (
           <PayWinnersModal<PoolInfo>

@@ -212,7 +212,7 @@ export function StandingsScreen({ p }: { p: PoolPage }) {
                       onClick={() => setPayWinnersOpen(true)}
                       style={{ display: 'block', marginTop: 3, border: 'none', borderRadius: 999, padding: '0 12px', height: isMobile ? 15 : 17, background: '#008CFF', color: '#fff', fontSize: isMobile ? 10.5 : 11.5, lineHeight: isMobile ? '15px' : '17px', fontWeight: 900, cursor: 'pointer', whiteSpace: 'nowrap', letterSpacing: '0.02em' }}
                     >
-                      Pay Winners
+                      {p.pool?.venmoEnabled === false ? 'Mark Winners Paid' : 'Pay Winners'}
                     </button>
                   ) : isTournamentFinal && !showFutureTournamentView && standingsMeta?.courseName ? (() => {
                     const cn = standingsMeta.courseName;

@@ -1893,3 +1893,112 @@ export async function leaveLeague(userId: string, leagueId: string) {
     `;
   });
 }
+
+// ── Message Your Pool: app notifications and texts ───────────────────────────
+// Everything is per league, tournament and season. Apple gives no delivery or read receipts, so a
+// member counts as "opened" once they open the app (or tap the notification) after it was sent.
+
+export type OutreachMember = { id: string; name: string; phone: string | null; canPush: boolean; textedAt: string | null; openedAt: string | null };
+export type OutreachStatus = {
+  tournamentId: string;
+  pushConfigured: boolean;
+  members: OutreachMember[];
+  push: { sentAt: string; recipients: number } | null;
+  groupTextedAt: string | null;
+};
+
+async function outreachMembers(sql: AnySql, leagueId: string, exceptUserId: string) {
+  return sql<{ id: string; display_name: string; phone: string | null; league_phone: string | null; can_push: boolean }[]>`
+    select u.id, u.display_name, u.phone, m.phone as league_phone,
+      exists (select 1 from push_tokens p where p.user_id = u.id) as can_push
+    from league_members m join users u on u.id = m.user_id
+    where m.league_id = ${leagueId} and m.user_id <> ${exceptUserId}
+    order by lower(u.display_name) asc
+  `;
+}
+
+export async function getOutreachStatus(userId: string, tournamentId: string): Promise<OutreachStatus> {
+  const sql = db();
+  const league = await requireCommissionerLeague(sql, userId);
+  const season = picksSeason(tournamentId);
+  const members = await outreachMembers(sql, league.id, userId);
+  const [send] = await sql<{ id: string; sent_at: Date; recipients: string[] }[]>`
+    select id, sent_at, recipients from league_push_sends
+    where league_id = ${league.id} and tournament_id = ${tournamentId} and season = ${season}
+    order by sent_at desc limit 1
+  `;
+  const opens = send
+    ? await sql<{ user_id: string; opened_at: Date }[]>`select user_id, opened_at from league_push_opens where send_id = ${send.id}`
+    : [];
+  const openedAt = new Map(opens.map((o) => [o.user_id, o.opened_at.toISOString()]));
+  const texts = await sql<{ user_id: string | null; texted_at: Date }[]>`
+    select user_id, max(texted_at) as texted_at from league_texts
+    where league_id = ${league.id} and tournament_id = ${tournamentId} and season = ${season}
+    group by user_id
+  `;
+  const textedAt = new Map(texts.filter((t) => t.user_id).map((t) => [t.user_id!, t.texted_at.toISOString()]));
+  const group = texts.find((t) => t.user_id === null);
+  const { isPushConfigured } = await import('./push');
+  return {
+    tournamentId,
+    pushConfigured: isPushConfigured(),
+    members: members.map((m) => ({
+      id: m.id,
+      name: m.display_name,
+      phone: m.phone ?? m.league_phone ?? null,
+      canPush: m.can_push,
+      textedAt: textedAt.get(m.id) ?? null,
+      openedAt: openedAt.get(m.id) ?? null,
+    })),
+    push: send ? { sentAt: send.sent_at.toISOString(), recipients: send.recipients.length } : null,
+    groupTextedAt: group ? group.texted_at.toISOString() : null,
+  };
+}
+
+// Sends the app notification to every member who can get one and records who it went to.
+export async function sendOutreachPush(userId: string, tournamentId: string, message: { title: string; body: string }) {
+  const sql = db();
+  const league = await requireCommissionerLeague(sql, userId);
+  const season = picksSeason(tournamentId);
+  const members = await outreachMembers(sql, league.id, userId);
+  const recipients = members.filter((m) => m.can_push).map((m) => m.id);
+  const unreachable = members.filter((m) => !m.can_push).map((m) => m.id);
+  if (recipients.length === 0) throw new Error('No one in your pool can get app notifications yet. Text them instead.');
+  const id = randomBytes(12).toString('hex');
+  await sql`
+    insert into league_push_sends (id, league_id, tournament_id, season, sent_by, recipients, unreachable)
+    values (${id}, ${league.id}, ${tournamentId}, ${season}, ${userId}, ${recipients}, ${unreachable})
+  `;
+  const { sendPushToUsers } = await import('./push');
+  await sendPushToUsers(recipients, { title: message.title.slice(0, 120), body: message.body.slice(0, 400), data: { tab: 'My Entries', sendId: id } }).catch(() => 0);
+  return id;
+}
+
+// The commissioner opened a text from the app: one member, or (memberId null) the group text.
+export async function recordOutreachText(userId: string, tournamentId: string, memberIds: (string | null)[]) {
+  const sql = db();
+  const league = await requireCommissionerLeague(sql, userId);
+  const season = picksSeason(tournamentId);
+  for (const memberId of memberIds) {
+    await sql`insert into league_texts (league_id, tournament_id, season, user_id) values (${league.id}, ${tournamentId}, ${season}, ${memberId})`;
+  }
+}
+
+// "Start over" on the one-by-one list.
+export async function clearOutreachTexts(userId: string, tournamentId: string) {
+  const sql = db();
+  const league = await requireCommissionerLeague(sql, userId);
+  await sql`delete from league_texts where league_id = ${league.id} and tournament_id = ${tournamentId} and season = ${picksSeason(tournamentId)} and user_id is not null`;
+}
+
+// A member opened the app (or tapped the notification): mark the commissioner's recent
+// notifications to them as opened.
+export async function markOutreachOpened(userId: string) {
+  const sql = db();
+  await sql`
+    insert into league_push_opens (send_id, user_id)
+    select s.id, ${userId} from league_push_sends s
+    where ${userId} = any(s.recipients) and s.sent_at > now() - interval '10 days'
+    on conflict do nothing
+  `;
+}

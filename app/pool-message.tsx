@@ -4,13 +4,14 @@ import { useRef, useState } from 'react';
 import { Check, Copy, Share2 } from 'lucide-react';
 import { buildPoolMessage } from './lib/pool-message';
 import type { PayoutPlan } from './lib/payout-plan';
-import { Modal, primaryButton, secondaryButton, sectionLabel } from './venmo-ui';
+import { Modal } from './venmo-ui';
 import type { TournamentId } from './lib/pool-store-shared';
-import { TextPoolSection, type TextableMember } from './text-pool';
+import { GroupTextView, NotifyView, OneByOneView, OutreachCards, useOutreach, type OutreachView, type TextMode } from './pool-outreach';
 
-// Commissioner tool: a ready-to-send text for tournament week (lock time, entry fee, Venmo,
+// Commissioner tool: a ready-to-send message for tournament week (lock time, entry fee, Venmo,
 // payouts, the link and the league code), filled in from the league's settings. The commissioner
-// can tweak it, then copy it or share it straight to Messages.
+// can tweak it, then send it as an app notification, a text (group or one by one), or both, and
+// see who has it. See pool-outreach.tsx.
 
 export type PoolMessageTournament = {
   id: TournamentId;
@@ -35,8 +36,8 @@ export function PoolMessageModal<S = unknown>({
   signOff,
   rosterSize,
   salaryCap,
-  members,
   onSession,
+  showLogo = true,
   onClose,
 }: {
   tournaments: PoolMessageTournament[];
@@ -53,9 +54,9 @@ export function PoolMessageModal<S = unknown>({
   signOff: string | null;
   rosterSize: number;
   salaryCap: number;
-  // Everyone to text (not the commissioner), with their numbers.
-  members?: TextableMember[];
-  onSession?: (payload: S) => void;
+  onSession: (payload: S) => void;
+  // The GMP badge in the header (every league but Founders).
+  showLogo?: boolean;
   onClose: () => void;
 }) {
   const [tournamentId, setTournamentId] = useState<TournamentId>(initialTournamentId);
@@ -81,17 +82,47 @@ export function PoolMessageModal<S = unknown>({
   // Edits are kept per tournament until the pop-up closes; switching tournaments shows that one's.
   const [edits, setEdits] = useState<Partial<Record<TournamentId, string>>>({});
   const text = edits[tournament.id] ?? standard;
+  const [editing, setEditing] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [view, setView] = useState<OutreachView>('main');
+  const [mode, setModeState] = useState<TextMode>(() => {
+    try {
+      return window.localStorage.getItem('gmp-text-mode') === 'one' ? 'one' : 'group';
+    } catch {
+      return 'group';
+    }
+  });
+  const setMode = (next: TextMode) => {
+    setModeState(next);
+    try {
+      window.localStorage.setItem('gmp-text-mode', next);
+    } catch {
+      // Private mode: just this time.
+    }
+  };
+  const outreach = useOutreach(tournament.id);
   const textRef = useRef<HTMLTextAreaElement>(null);
   const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+
+  // The notification is short: phones show a couple of lines.
+  const lockText = tournament.lockAtIso
+    ? new Date(tournament.lockAtIso).toLocaleString(undefined, { weekday: 'long', hour: 'numeric', minute: '2-digit', timeZone })
+    : null;
+  const preview = tournament.picksOpen
+    ? { title: `${leagueName} · Picks are open`, body: `It's ${tournament.fullName} week! Make your picks${lockText ? ` before ${lockText}` : ''}. Tap to see the details.` }
+    : { title: leagueName, body: `${tournament.fullName}: a message from your commissioner. Tap to see the details.` };
+  const sendPush = () => void outreach.sendPush(preview.title, preview.body);
 
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(text);
     } catch {
       // Older browsers: select the text so a long-press copy works.
-      textRef.current?.select();
-      document.execCommand?.('copy');
+      setEditing(true);
+      window.setTimeout(() => {
+        textRef.current?.select();
+        document.execCommand?.('copy');
+      }, 0);
     }
     setCopied(true);
     window.setTimeout(() => setCopied(false), 2000);
@@ -105,77 +136,96 @@ export function PoolMessageModal<S = unknown>({
     }
   };
 
-  return (
-    <Modal title="Message Your Pool" onClose={onClose}>
-      <div style={{ fontSize: 14, color: '#3d4b58', lineHeight: 1.5 }}>
-        A ready-made text for tournament week. Edit it if you like, then text it to everyone below, or copy it.
-      </div>
+  const linkButton = { background: 'none', border: 'none', padding: 0, color: '#2f5f96', fontSize: 12.5, fontWeight: 800, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4 } as const;
+  const subTitles: Record<Exclude<OutreachView, 'main'>, string> = { group: 'Group text', one: 'Text one by one', notify: 'App notification' };
 
-      <div>
-        <div style={sectionLabel}>Tournament</div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-          {tournaments.map((t) => {
-            const active = t.id === tournament.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setTournamentId(t.id)}
-                style={{ border: active ? '1.5px solid #173b63' : '1px solid #d7e0e8', background: active ? '#173b63' : '#fff', color: active ? '#fff' : '#0f1720', borderRadius: 999, padding: '7px 12px', fontSize: 13, fontWeight: 800, cursor: 'pointer' }}
-              >
-                {t.label}
-              </button>
-            );
-          })}
-        </div>
+  if (view !== 'main') {
+    return (
+      <Modal title={subTitles[view]} subtitle={tournament.fullName} onBack={() => setView('main')} showLogo={showLogo} onClose={onClose} compact>
+        {outreach.error && outreach.status ? <div style={{ fontSize: 13, color: '#a61b1b' }}>{outreach.error}</div> : null}
+        {view === 'group' ? <GroupTextView<S> outreach={outreach} message={text} onSession={onSession} onOneByOne={() => { setMode('one'); setView('one'); }} /> : null}
+        {view === 'one' ? <OneByOneView<S> outreach={outreach} message={text} onSession={onSession} /> : null}
+        {view === 'notify' ? <NotifyView outreach={outreach} message={text} preview={preview} onSendPush={sendPush} /> : null}
+      </Modal>
+    );
+  }
+
+  return (
+    <Modal title="Message Your Pool" showLogo={showLogo} onClose={onClose} compact>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+        {tournaments.map((t) => {
+          const active = t.id === tournament.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTournamentId(t.id)}
+              style={{ border: active ? '1.5px solid #173b63' : '1px solid #d7e0e8', background: active ? '#173b63' : '#fff', color: active ? '#fff' : '#0f1720', borderRadius: 999, padding: '7px 12px', fontSize: 13, fontWeight: 800, cursor: 'pointer' }}
+            >
+              {t.label}
+            </button>
+          );
+        })}
       </div>
 
       {!tournament.picksOpen ? (
-        <div style={{ background: '#fff7e6', border: '1px solid #f3d38b', borderRadius: 12, padding: 12, fontSize: 13.5, color: '#5c4310', lineHeight: 1.45 }}>
+        <div style={{ background: '#fff7e6', border: '1px solid #f3d38b', borderRadius: 12, padding: '10px 12px', fontSize: 13, color: '#5c4310', lineHeight: 1.45 }}>
           Picks aren&apos;t open yet for {tournament.label}. They open once the field is set, usually the Monday of tournament week; send this then.
         </div>
       ) : null}
 
-      <div>
-        <div style={{ ...sectionLabel, display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-          <span>Message</span>
-          {edits[tournament.id] !== undefined ? (
-            <button
-              type="button"
-              onClick={() => setEdits((current) => ({ ...current, [tournament.id]: undefined }))}
-              style={{ background: 'none', border: 'none', padding: 0, color: '#2f5f96', fontSize: 12, fontWeight: 800, cursor: 'pointer', textTransform: 'none', letterSpacing: 0 }}
-            >
-              Reset to standard
+      <div style={{ border: '1px solid #e2e9ef', borderRadius: 14, background: '#f7fafc', padding: '11px 13px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+          <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.08em', color: '#5b6b79' }}>YOUR MESSAGE</div>
+          <div style={{ display: 'flex', gap: 14 }}>
+            {edits[tournament.id] !== undefined ? (
+              <button type="button" onClick={() => setEdits((current) => ({ ...current, [tournament.id]: undefined }))} style={{ ...linkButton, color: '#6b7b88', fontWeight: 700 }}>
+                Reset
+              </button>
+            ) : null}
+            <button type="button" onClick={() => void copy()} style={linkButton}>
+              {copied ? <Check size={14} /> : <Copy size={13} />}
+              {copied ? 'Copied' : 'Copy'}
             </button>
-          ) : null}
+            {canShare ? (
+              <button type="button" onClick={() => void share()} style={linkButton}>
+                <Share2 size={13} />
+                Share
+              </button>
+            ) : null}
+            <button type="button" onClick={() => setEditing((e) => !e)} style={linkButton}>
+              {editing ? 'Done' : 'Edit'}
+            </button>
+          </div>
         </div>
-        <textarea
-          ref={textRef}
-          aria-label="Message"
-          value={text}
-          onChange={(event) => setEdits((current) => ({ ...current, [tournament.id]: event.target.value }))}
-          rows={9}
-          style={{ width: '100%', boxSizing: 'border-box', borderRadius: 12, border: '1px solid #d7e0e8', padding: '12px 14px', fontSize: 16, lineHeight: 1.45, color: '#0f1720', background: '#f7fafc', resize: 'vertical', fontFamily: 'inherit' }}
-        />
-        <div style={{ fontSize: 12.5, color: '#6b7b88', marginTop: 6, lineHeight: 1.4 }}>
-          Lock time is shown in your time zone. The entry fee, how to pay and payouts come from your pool settings, so this text changes when they do.
-        </div>
-      </div>
-
-      {members && onSession ? <TextPoolSection<S> members={members} message={text} onSession={onSession} /> : null}
-
-      <div style={{ display: 'grid', gridTemplateColumns: canShare ? '1fr 1fr' : '1fr', gap: 10 }}>
-        <button type="button" onClick={() => void copy()} style={{ ...primaryButton(), display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
-          {copied ? <Check size={17} /> : <Copy size={17} />}
-          {copied ? 'Copied' : 'Copy text'}
-        </button>
-        {canShare ? (
-          <button type="button" onClick={() => void share()} style={{ ...secondaryButton, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
-            <Share2 size={17} />
-            Share
+        {editing ? (
+          <>
+            <textarea
+              ref={textRef}
+              aria-label="Message"
+              value={text}
+              onChange={(event) => setEdits((current) => ({ ...current, [tournament.id]: event.target.value }))}
+              rows={10}
+              style={{ width: '100%', boxSizing: 'border-box', borderRadius: 10, border: '1px solid #d7e0e8', padding: '10px 12px', fontSize: 16, lineHeight: 1.45, color: '#0f1720', background: '#fff', resize: 'vertical', fontFamily: 'inherit' }}
+            />
+            <div style={{ fontSize: 12, color: '#6b7b88', lineHeight: 1.4 }}>
+              The entry fee, how to pay and payouts come from your pool settings, and the lock time is in your time zone.
+            </div>
+          </>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setEditing(true)}
+            aria-label="Edit message"
+            style={{ background: 'none', border: 'none', padding: 0, textAlign: 'left', cursor: 'pointer', fontSize: 13, color: '#3d4b58', lineHeight: 1.45, display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden', whiteSpace: 'pre-line', fontFamily: 'inherit' }}
+          >
+            {text.replace(/\n{2,}/g, '\n')}
           </button>
-        ) : null}
+        )}
       </div>
+
+      {outreach.error && outreach.status ? <div style={{ fontSize: 13, color: '#a61b1b' }}>{outreach.error}</div> : null}
+      <OutreachCards outreach={outreach} mode={mode} onMode={setMode} onView={setView} onSendPush={sendPush} />
     </Modal>
   );
 }

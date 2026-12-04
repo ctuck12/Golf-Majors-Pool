@@ -1261,8 +1261,8 @@ export default function Page() {
             signOff={sessionUser?.displayName?.split(' ')[0] ?? null}
             rosterSize={REQUIRED_GOLFERS}
             salaryCap={SALARY_CAP}
-            members={poolEntries.filter((e) => e.id !== sessionUser?.id).map((e) => ({ id: e.id, name: e.name, phone: e.phone ?? null }))}
             onSession={applySession}
+            showLogo={!isFounderPool}
             onClose={() => setPoolMessageOpen(false)}
           />
         ) : null}

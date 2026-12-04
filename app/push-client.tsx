@@ -11,6 +11,14 @@ import { isNativeApp } from './native-bridge';
 const TOKEN_KEY = 'gmp-push-token';
 const DISMISSED_KEY = 'gmp-push-prompt-dismissed';
 let listenersAdded = false;
+let lastOpenedPing = 0;
+
+// Tells the server this member opened the app, so the commissioner's "who opened it" list updates.
+function reportOpened(force = false) {
+  if (!force && Date.now() - lastOpenedPing < 5 * 60 * 1000) return;
+  lastOpenedPing = Date.now();
+  void fetch('/api/push/opened', { method: 'POST' }).catch(() => {});
+}
 
 function storage() {
   try {
@@ -30,8 +38,9 @@ function addListeners(onOpenTab: (tab: string) => void) {
   listenersAdded = true;
   void PushNotifications.addListener('registration', (t) => void sendToken(t.value));
   void PushNotifications.addListener('pushNotificationActionPerformed', (action) => {
-    const tab = (action.notification.data as { tab?: string } | undefined)?.tab;
-    if (tab) onOpenTab(tab);
+    const data = action.notification.data as { tab?: string; sendId?: string } | undefined;
+    if (data?.sendId) reportOpened(true);
+    if (data?.tab) onOpenTab(data.tab);
   });
 }
 
@@ -44,6 +53,12 @@ export function usePushRegistration(signedInUserId: string | null, onOpenTab: (t
     void PushNotifications.checkPermissions()
       .then((status) => (status.receive === 'granted' ? PushNotifications.register() : undefined))
       .catch(() => {});
+    reportOpened(true);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') reportOpened();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
     // onOpenTab is a stable page setter.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [signedInUserId]);

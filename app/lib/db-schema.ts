@@ -277,6 +277,36 @@ create table if not exists push_tokens (
 );
 create index if not exists push_tokens_user on push_tokens (user_id);
 
+-- Commissioner outreach ("Message Your Pool"), per league, tournament and season: app notifications
+-- the commissioner sent (and which members opened the app afterward), and texts they opened from
+-- the app (one row per member for one-by-one texts; user_id null for a group text).
+create table if not exists league_push_sends (
+  id text primary key,
+  league_id text not null references leagues(id) on delete cascade,
+  tournament_id text not null,
+  season integer not null,
+  sent_by text,
+  sent_at timestamptz not null default now(),
+  recipients text[] not null default '{}',
+  unreachable text[] not null default '{}'
+);
+create index if not exists league_push_sends_lookup on league_push_sends (league_id, tournament_id, season, sent_at desc);
+create table if not exists league_push_opens (
+  send_id text not null references league_push_sends(id) on delete cascade,
+  user_id text not null,
+  opened_at timestamptz not null default now(),
+  primary key (send_id, user_id)
+);
+create table if not exists league_texts (
+  id bigserial primary key,
+  league_id text not null references leagues(id) on delete cascade,
+  tournament_id text not null,
+  season integer not null,
+  user_id text,
+  texted_at timestamptz not null default now()
+);
+create index if not exists league_texts_lookup on league_texts (league_id, tournament_id, season);
+
 -- Each league's final standings per tournament and season ("Past Results"). Saved when a member
 -- views a finished tournament; the larger snapshot wins.
 create table if not exists league_standings_archive (
@@ -311,4 +341,7 @@ alter table league_entry_payments enable row level security;
 alter table league_season_pools enable row level security;
 alter table league_reminders_sent enable row level security;
 alter table push_tokens enable row level security;
+alter table league_push_sends enable row level security;
+alter table league_push_opens enable row level security;
+alter table league_texts enable row level security;
 `;

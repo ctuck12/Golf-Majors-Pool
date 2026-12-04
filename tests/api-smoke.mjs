@@ -66,6 +66,33 @@ await check('a mobile number is required to sign up; commissioners see members\'
   assert.equal(bob.json.entries.find((e) => e.id === jar.bobId)?.phone, undefined);
 });
 
+await check('Message Your Pool: app notification, who opened it, and texts', async () => {
+  assert.equal((await call('bob', '/api/commissioner/outreach?tournament=masters')).status, 400, 'members cannot use it');
+  let r = await call('admin', '/api/commissioner/outreach?tournament=masters');
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  let bob = r.json.members.find((m) => m.id === jar.bobId);
+  assert.equal(bob.canPush, false);
+  assert.equal(bob.phone, '+15550000002');
+  assert.equal(r.json.push, null);
+  assert.equal((await call('admin', '/api/commissioner/outreach', 'POST', { tournamentId: 'masters', action: 'push', title: 'Picks', body: 'Open' })).status, 400, 'no one can get notifications yet');
+  assert.equal((await call('bob', '/api/push/register', 'POST', { token: 'ab'.repeat(32), platform: 'ios' })).status, 200);
+  r = await call('admin', '/api/commissioner/outreach', 'POST', { tournamentId: 'masters', action: 'push', title: 'Picks', body: 'Open' });
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  assert.equal(r.json.push.recipients, 1);
+  assert.equal(r.json.members.find((m) => m.id === jar.bobId).openedAt, null);
+  assert.equal((await call('bob', '/api/push/opened', 'POST')).status, 200);
+  r = await call('admin', '/api/commissioner/outreach', 'POST', { tournamentId: 'masters', action: 'text', memberIds: [jar.bobId, null] });
+  bob = r.json.members.find((m) => m.id === jar.bobId);
+  assert.ok(bob.openedAt, 'opened after the member opened the app');
+  assert.ok(bob.textedAt);
+  assert.ok(r.json.groupTextedAt);
+  r = await call('admin', '/api/commissioner/outreach?tournament=pga');
+  assert.equal(r.json.push, null, 'each tournament is separate');
+  r = await call('admin', '/api/commissioner/outreach', 'POST', { tournamentId: 'masters', action: 'clear' });
+  assert.equal(r.json.members.find((m) => m.id === jar.bobId).textedAt, null);
+  await call('bob', '/api/push/register', 'DELETE', { token: 'ab'.repeat(32) });
+});
+
 await check('members are kept out of commissioner and admin tools', async () => {
   assert.equal((await call('bob', '/api/commissioner/entry-fees', 'PATCH', { fees: { masters: 5 } })).status, 403);
   assert.equal((await call('bob', '/api/admin/leagues')).status, 401);

@@ -133,6 +133,7 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
   } = p;
   // Pick Submissions: both columns start collapsed (just the counts); one tap opens both.
   const [submissionsOpen, setSubmissionsOpen] = useState(false);
+  const [pendingSort, setPendingSort] = useState<'az' | 'za'>('az');
   // Member Management: a Venmo column between Email and # of tournaments, only when the league uses Venmo.
   const memberVenmoOn = pool?.venmoEnabled !== false;
   const memberGridColumns = isMobile
@@ -532,14 +533,22 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
                       {header('Still Need', pendingCommissionerMembers.length, pendingCommissionerMembers.length > 0 ? '#b5651d' : '#8a99a6')}
                       {submissionsOpen ? (
                         pendingCommissionerMembers.length > 0 ? (
-                          pendingCommissionerMembers.map((member) => (
+                          <>
+                          <button
+                            onClick={() => setPendingSort((s) => (s === 'az' ? 'za' : 'az'))}
+                            style={{ justifySelf: 'start', background: entriesTournamentSolid, border: 'none', borderRadius: 999, padding: isMobile ? '4px 9px' : '5px 12px', cursor: 'pointer', fontSize: isMobile ? 10 : 12, fontWeight: 800, color: '#fff' }}
+                          >
+                            Sort: {pendingSort === 'az' ? 'A–Z' : 'Z–A'}
+                          </button>
+                          {(pendingSort === 'az' ? pendingCommissionerMembers : [...pendingCommissionerMembers].reverse()).map((member) => (
                             <div
                               key={`pending-${member.id}`}
                               style={{ borderRadius: 10, background: '#fff', padding: isMobile ? '6px 8px' : '12px 14px', color: '#0f1720', fontWeight: 700, fontSize: isMobile ? 12 : 14 }}
                             >
                               {member.displayName}
                             </div>
-                          ))
+                          ))}
+                          </>
                         ) : (
                           <div style={{ color: '#6b7b88', fontSize: isMobile ? 11 : 14 }}>Everyone has submitted picks.</div>
                         )

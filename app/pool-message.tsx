@@ -28,6 +28,7 @@ export function PoolMessageModal({
   venmoHandle,
   payoutPlan,
   payouts,
+  passShares = {},
   paymentNote,
   commissionerName,
   signOff,
@@ -43,6 +44,7 @@ export function PoolMessageModal({
   venmoHandle: string | null;
   payoutPlan: PayoutPlan | null;
   payouts: Partial<Record<TournamentId, { first: number; second: number; third: number }>>;
+  passShares?: Partial<Record<TournamentId, number>>;
   paymentNote: string | null;
   commissionerName: string | null;
   signOff: string | null;
@@ -62,6 +64,7 @@ export function PoolMessageModal({
     venmoHandle,
     payoutPlan,
     payouts: payouts[tournament.id] ?? null,
+    passShare: passShares[tournament.id] ?? null,
     paymentNote,
     commissionerName,
     joinCode,

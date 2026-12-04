@@ -29,6 +29,8 @@ export type PublicUser = {
   // Venmo username without the @ (null when not added yet), and whether they said they don't use Venmo.
   venmo?: string | null;
   venmoDeclined?: boolean;
+  // Mobile number (+15551234567); null until added.
+  phone?: string | null;
   // false until a new account enters the code emailed to it (undefined = not tracked, e.g. Redis).
   emailVerified?: boolean;
   pastSeasons?: PastSeasonPicks;
@@ -42,6 +44,8 @@ export type PublicPoolEntry = {
   rosterSubmittedAt?: Partial<Record<TournamentId, string>>;
   // The member's Venmo, shown to the league's commissioners only (for paying out winnings).
   venmo?: string | null;
+  // Their mobile number (or one the commissioner filled in), commissioners only, for texting the pool.
+  phone?: string | null;
   pastSeasons?: PastSeasonPicks;
 };
 

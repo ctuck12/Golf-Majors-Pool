@@ -6,6 +6,7 @@ import { buildPoolMessage } from './lib/pool-message';
 import type { PayoutPlan } from './lib/payout-plan';
 import { Modal, primaryButton, secondaryButton, sectionLabel } from './venmo-ui';
 import type { TournamentId } from './lib/pool-store-shared';
+import { TextPoolSection, type TextableMember } from './text-pool';
 
 // Commissioner tool: a ready-to-send text for tournament week (lock time, entry fee, Venmo,
 // payouts, the link and the league code), filled in from the league's settings. The commissioner
@@ -19,7 +20,7 @@ export type PoolMessageTournament = {
   picksOpen: boolean;
 };
 
-export function PoolMessageModal({
+export function PoolMessageModal<S = unknown>({
   tournaments,
   initialTournamentId,
   leagueName,
@@ -34,6 +35,8 @@ export function PoolMessageModal({
   signOff,
   rosterSize,
   salaryCap,
+  members,
+  onSession,
   onClose,
 }: {
   tournaments: PoolMessageTournament[];
@@ -50,6 +53,9 @@ export function PoolMessageModal({
   signOff: string | null;
   rosterSize: number;
   salaryCap: number;
+  // Everyone to text (not the commissioner), with their numbers.
+  members?: TextableMember[];
+  onSession?: (payload: S) => void;
   onClose: () => void;
 }) {
   const [tournamentId, setTournamentId] = useState<TournamentId>(initialTournamentId);
@@ -102,7 +108,7 @@ export function PoolMessageModal({
   return (
     <Modal title="Message Your Pool" onClose={onClose}>
       <div style={{ fontSize: 14, color: '#3d4b58', lineHeight: 1.5 }}>
-        A ready-made text for tournament week. Copy it into your group text, or edit it first.
+        A ready-made text for tournament week. Edit it if you like, then text it to everyone below, or copy it.
       </div>
 
       <div>
@@ -155,6 +161,8 @@ export function PoolMessageModal({
           Lock time is shown in your time zone. The entry fee, how to pay and payouts come from your pool settings, so this text changes when they do.
         </div>
       </div>
+
+      {members && onSession ? <TextPoolSection<S> members={members} message={text} onSession={onSession} /> : null}
 
       <div style={{ display: 'grid', gridTemplateColumns: canShare ? '1fr 1fr' : '1fr', gap: 10 }}>
         <button type="button" onClick={() => void copy()} style={{ ...primaryButton(), display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>

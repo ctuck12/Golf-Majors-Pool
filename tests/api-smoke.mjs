@@ -34,8 +34,8 @@ const unique = Date.now().toString(36);
 const email = (who) => `${who}-${unique}@example.com`;
 
 await check('admin signs up and creates a free league', async () => {
-  let r = await call('admin', '/api/auth/register', 'POST', { firstName: 'App', lastName: 'Admin', email: ADMIN_EMAIL, password: 'password123' });
-  if (r.status !== 200) r = await call('admin', '/api/auth/login', 'POST', { email: ADMIN_EMAIL, password: 'password123' });
+  let r = await call('admin', '/api/auth/register', 'POST', { firstName: 'App', lastName: 'Admin', email: ADMIN_EMAIL, phone: '5550000001', password: 'password123' });
+  if (r.status !== 200) r = await call('admin', '/api/auth/login', 'POST', { email: ADMIN_EMAIL, phone: '5550000001', password: 'password123' });
   assert.equal(r.status, 200, JSON.stringify(r.json));
   r = await call('admin', '/api/leagues', 'POST', { name: `Smoke League ${unique}` });
   assert.equal(r.status, 200, JSON.stringify(r.json));
@@ -47,12 +47,23 @@ await check('admin signs up and creates a free league', async () => {
 await check('sign-up needs first and last name; joining by code works', async () => {
   let r = await call('x', '/api/auth/register', 'POST', { firstName: 'Only', lastName: '', email: email('x'), password: 'password123' });
   assert.equal(r.status, 400);
-  r = await call('bob', '/api/auth/register', 'POST', { firstName: 'Bob', lastName: 'Birdie', email: email('bob'), password: 'password123', joinCode: jar.code });
+  r = await call('bob', '/api/auth/register', 'POST', { firstName: 'Bob', lastName: 'Birdie', email: email('bob'), phone: '(555) 000-0002', password: 'password123', joinCode: jar.code });
   assert.equal(r.status, 200, JSON.stringify(r.json));
   assert.equal(r.json.user.displayName, 'Bob Birdie');
   assert.equal(r.json.pool.id, jar.leagueId);
   assert.equal(r.json.pool.role, 'member');
+  assert.equal(r.json.user.phone, '+15550000002');
   jar.bobId = r.json.user.id;
+});
+
+await check('a mobile number is required to sign up; commissioners see members\' numbers', async () => {
+  const r = await call('nophone', '/api/auth/register', 'POST', { firstName: 'No', lastName: 'Phone', email: email('nophone'), password: 'password123' });
+  assert.equal(r.status, 400);
+  const admin = await call('admin', '/api/auth/session');
+  assert.equal(admin.json.entries.find((e) => e.id === jar.bobId)?.phone, '+15550000002');
+  assert.equal((await call('bob', '/api/commissioner/member-phone', 'PATCH', { phones: { [jar.bobId]: '5551112222' } })).status, 400);
+  const bob = await call('bob', '/api/auth/session');
+  assert.equal(bob.json.entries.find((e) => e.id === jar.bobId)?.phone, undefined);
 });
 
 await check('members are kept out of commissioner and admin tools', async () => {
@@ -151,7 +162,7 @@ await check('Past Results are kept per league', async () => {
   assert.equal(r.status, 200, JSON.stringify(r.json));
   r = await call('bob', '/api/standings-archive?tournamentId=masters&year=2026');
   assert.equal(r.json.available, true);
-  r = await call('carl', '/api/auth/register', 'POST', { firstName: 'Carl', lastName: 'Chip', email: email('carl'), password: 'password123' });
+  r = await call('carl', '/api/auth/register', 'POST', { firstName: 'Carl', lastName: 'Chip', email: email('carl'), phone: '+1 555 000 0003', password: 'password123' });
   assert.equal(r.status, 200);
   r = await call('carl', '/api/standings-archive?tournamentId=masters&year=2026');
   assert.notEqual(r.json?.available, true, "another league's results must not show");

@@ -923,6 +923,7 @@ export type AuthUser = {
   rosterSubmittedAt?: Partial<Record<TournamentId, string>>;
   venmo?: string | null;
   venmoDeclined?: boolean;
+  phone?: string | null;
   // false until a new account enters its emailed code.
   emailVerified?: boolean;
   pastSeasons?: SeasonPicks['pastSeasons'];
@@ -975,6 +976,8 @@ export type PoolEntry = {
   rosterSubmittedAt?: Partial<Record<TournamentId, string>>;
   // Shown to commissioners only, for paying winners.
   venmo?: string | null;
+  // Commissioners only: mobile number, for texting the pool.
+  phone?: string | null;
   // Earlier seasons' picks, by year (rosters / tieBreaks above are each tournament's current season).
   pastSeasons?: SeasonPicks['pastSeasons'];
 };

@@ -40,7 +40,7 @@ async function store() {
   return postgresStore;
 }
 
-export const registerUser = async (input: { displayName?: string; firstName?: string; lastName?: string; email: string; password: string; joinCode?: string }) =>
+export const registerUser = async (input: { displayName?: string; firstName?: string; lastName?: string; email: string; password: string; joinCode?: string; phone?: string }) =>
   userDataBackend() === 'postgres'
     ? (await store() as typeof postgresStore).registerUser(input)
     : redisStore.registerUser({ ...input, displayName: input.displayName ?? `${input.firstName ?? ''} ${input.lastName ?? ''}`.trim() });
@@ -133,6 +133,10 @@ export const redeemPass = async (userId: string, productId: string, action: Pass
   (await postgresOnly()).redeemPass(userId, productId, action);
 export const regenerateJoinCode = async (requestingUserId: string) =>
   (await postgresOnly()).regenerateJoinCode(requestingUserId);
+export const setMemberPhone = async (userId: string, memberId: string, phone: unknown) =>
+  (await postgresOnly()).setMemberPhone(userId, memberId, phone);
+export const updateUserPhone = async (userId: string, phone: unknown) =>
+  (await postgresOnly()).updateUserPhone(userId, phone);
 export const updateUserVenmo = async (userId: string, venmo: unknown) =>
   (await postgresOnly()).updateUserVenmo(userId, venmo);
 export const declineVenmo = async (userId: string) =>

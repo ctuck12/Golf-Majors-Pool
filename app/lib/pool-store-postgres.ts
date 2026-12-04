@@ -1,6 +1,7 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { db, type Sql, type TxSql } from './db';
 import { normalizeVenmoUsername } from './venmo';
+import { normalizePhone } from './phone';
 import { computePayouts, seasonPassShares, type PayoutPlan } from './payout-plan';
 import type { PaymentStatus } from './pool-store-shared';
 import { getTournamentMeta, latestStartedSeason, picksSeason } from './tournament-config';
@@ -51,6 +52,7 @@ type UserRow = {
   venmo?: string | null;
   email_verified_at?: Date | null;
   venmo_declined?: boolean;
+  phone?: string | null;
 };
 
 type LeagueRow = {
@@ -67,7 +69,8 @@ type LeagueRow = {
   role: LeagueRole;
 };
 
-type MemberRow = UserRow & { role: LeagueRole };
+// league_phone: a number the commissioner filled in for a member who hasn't added their own.
+type MemberRow = UserRow & { role: LeagueRole; league_phone?: string | null };
 
 type RosterData = {
   rosters: Partial<Record<TournamentId, number[]>>;
@@ -98,6 +101,8 @@ function toPublicUser(user: UserRow, poolIds: string[], data: RosterData): Publi
     displayName: user.display_name,
     venmo: user.venmo ?? null,
     venmoDeclined: user.venmo_declined === true,
+    // null = not added yet (the app asks for it); undefined when the row was read without it.
+    ...(user.phone !== undefined ? { phone: user.phone } : {}),
     // Rows read without the column (e.g. right after sign-up) count as unconfirmed only when null.
     emailVerified: user.email_verified_at !== null,
     poolIds,
@@ -323,7 +328,8 @@ async function loadPoolIds(sql: AnySql, userIds: string[]) {
 
 async function loadLeagueMembers(sql: AnySql, leagueId: string) {
   return sql<MemberRow[]>`
-    select u.id, u.email, u.display_name, u.password_hash, u.password_salt, u.created_at, u.venmo, u.email_verified_at, u.venmo_declined, m.role
+    select u.id, u.email, u.display_name, u.password_hash, u.password_salt, u.created_at, u.venmo, u.email_verified_at, u.venmo_declined, u.phone, m.role,
+      m.phone as league_phone
     from league_members m
     join users u on u.id = m.user_id
     where m.league_id = ${leagueId}
@@ -373,6 +379,7 @@ export async function registerUser(input: {
   email: string;
   password: string;
   joinCode?: string;
+  phone?: string;
 }) {
   // New sign-ups give a first and last name; the name shown in the pool is both together.
   const firstName = (input.firstName ?? '').trim();
@@ -398,6 +405,7 @@ export async function registerUser(input: {
   if (password.length < 8) {
     throw new Error('Password must be at least 8 characters.');
   }
+  const phone = normalizePhone(input.phone);
 
   try {
     return await db().begin(async (sql) => {
@@ -423,9 +431,9 @@ export async function registerUser(input: {
       const id = randomBytes(12).toString('hex');
       const { password_hash, password_salt } = setPasswordFields(password);
       const [user] = await sql<UserRow[]>`
-        insert into users (id, email, display_name, password_hash, password_salt, active_league_id)
-        values (${id}, ${email}, ${displayName}, ${password_hash}, ${password_salt}, ${league?.id ?? null})
-        returning id, email, display_name, password_hash, password_salt, created_at, venmo, email_verified_at, venmo_declined
+        insert into users (id, email, display_name, password_hash, password_salt, active_league_id, phone)
+        values (${id}, ${email}, ${displayName}, ${password_hash}, ${password_salt}, ${league?.id ?? null}, ${phone})
+        returning id, email, display_name, password_hash, password_salt, created_at, venmo, email_verified_at, venmo_declined, phone
       `;
       if (league) {
         await sql`insert into league_members (league_id, user_id) values (${league.id}, ${id})`;
@@ -445,7 +453,7 @@ export async function loginUser(input: { email: string; password: string }) {
   const sql = db();
   const email = normalizeEmail(input.email);
   const [user] = await sql<UserRow[]>`
-    select id, email, display_name, password_hash, password_salt, created_at, venmo, email_verified_at, venmo_declined from users where email = ${email}
+    select id, email, display_name, password_hash, password_salt, created_at, venmo, email_verified_at, venmo_declined, phone from users where email = ${email}
   `;
 
   if (!user) {
@@ -546,7 +554,7 @@ export async function getSessionContext(token: string | undefined): Promise<Sess
 
   const sql = db();
   const [user] = await sql<UserRow[]>`
-    select u.id, u.email, u.display_name, u.password_hash, u.password_salt, u.created_at, u.venmo, u.email_verified_at, u.venmo_declined
+    select u.id, u.email, u.display_name, u.password_hash, u.password_salt, u.created_at, u.venmo, u.email_verified_at, u.venmo_declined, u.phone
     from sessions s
     join users u on u.id = s.user_id
     where s.token_hash = ${hashSessionToken(token)} and s.expires_at > now()
@@ -588,7 +596,7 @@ export async function getSessionContext(token: string | undefined): Promise<Sess
       rosters: maskRosters(data.rosters, member.id === user.id),
       tieBreaks: data.tieBreaks,
       ...(Object.keys(data.pastSeasons).length ? { pastSeasons: data.pastSeasons } : {}),
-      ...(isCommissioner ? { venmo: member.venmo ?? null } : {}),
+      ...(isCommissioner ? { venmo: member.venmo ?? null, phone: member.phone ?? member.league_phone ?? null } : {}),
       rosterSubmittedAt: resolveRosterSubmittedAt({
         displayName: member.display_name,
         createdAt: member.created_at.toISOString(),
@@ -782,7 +790,7 @@ export async function updateUserAccount(
     }
 
     const [user] = await sql<UserRow[]>`
-      select id, email, display_name, password_hash, password_salt, created_at, venmo, email_verified_at, venmo_declined from users where id = ${userId}
+      select id, email, display_name, password_hash, password_salt, created_at, venmo, email_verified_at, venmo_declined, phone from users where id = ${userId}
     `;
     const league = await findActiveLeague(sql, userId);
     return publicUserInLeague(sql, user, league?.id ?? null);
@@ -898,7 +906,7 @@ export async function updatePoolMember(requestingUserId: string, memberId: strin
       }
 
       const [member] = await sql<UserRow[]>`
-        select id, email, display_name, password_hash, password_salt, created_at, venmo, email_verified_at, venmo_declined from users where id = ${memberId}
+        select id, email, display_name, password_hash, password_salt, created_at, venmo, email_verified_at, venmo_declined, phone from users where id = ${memberId}
       `;
       return publicUserInLeague(sql, member, league.id);
     });
@@ -1415,13 +1423,29 @@ export async function redeemPass(userId: string, productId: string, action: Pass
 
 // ── Venmo payments ───────────────────────────────────────────────────────────
 
+// Saves the user's own mobile number.
+export async function updateUserPhone(userId: string, phoneInput: unknown) {
+  const phone = normalizePhone(phoneInput);
+  await db()`update users set phone = ${phone} where id = ${userId}`;
+}
+
+// A commissioner fills in (or clears, with "") a number for a member who hasn't added their own.
+export async function setMemberPhone(userId: string, memberId: string, phoneInput: unknown) {
+  const sql = db();
+  const league = await findActiveLeague(sql, userId);
+  if (!league || league.role !== 'commissioner') throw new Error('Only the commissioner can do that.');
+  const phone = typeof phoneInput === 'string' && phoneInput.trim() === '' ? null : normalizePhone(phoneInput);
+  const rows = await sql`update league_members set phone = ${phone} where league_id = ${league.id} and user_id = ${memberId} returning user_id`;
+  if (rows.length === 0) throw new Error('That member is not in your league.');
+}
+
 // Saves (or clears, with null / "") the user's own Venmo username.
 export async function updateUserVenmo(userId: string, venmoInput: unknown) {
   const venmo = normalizeVenmoUsername(venmoInput);
   const sql = db();
   const [user] = await sql<UserRow[]>`
     update users set venmo = ${venmo}, venmo_declined = case when ${venmo}::text is null then venmo_declined else false end where id = ${userId}
-    returning id, email, display_name, password_hash, password_salt, created_at, venmo, email_verified_at, venmo_declined
+    returning id, email, display_name, password_hash, password_salt, created_at, venmo, email_verified_at, venmo_declined, phone
   `;
   if (!user) {
     throw new Error('User account was not found.');

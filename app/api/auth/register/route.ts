@@ -12,6 +12,7 @@ export async function POST(request: Request) {
       email?: string;
       password?: string;
       joinCode?: string;
+      phone?: string;
     };
 
     const user = await registerUser({
@@ -21,6 +22,7 @@ export async function POST(request: Request) {
       email: body.email ?? '',
       password: body.password ?? '',
       joinCode: body.joinCode ?? '',
+      phone: body.phone ?? '',
     });
 
     // Email the code that confirms the address. Without email set up (local testing) the account

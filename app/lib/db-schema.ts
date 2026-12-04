@@ -183,6 +183,11 @@ create unique index if not exists league_members_one_commissioner on league_memb
 -- and can say they don't use Venmo so they aren't asked again.
 alter table users add column if not exists email_verified_at timestamptz;
 alter table users add column if not exists venmo_declined boolean not null default false;
+
+-- Mobile numbers: each user's own (required at sign-up), and numbers a commissioner filled in for
+-- members who haven't added one, so the commissioner can text the whole pool.
+alter table users add column if not exists phone text;
+alter table league_members add column if not exists phone text;
 do $$
 declare applied integer;
 begin

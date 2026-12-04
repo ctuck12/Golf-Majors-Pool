@@ -175,13 +175,13 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
       </div>
     </section>
   );
-  // The banner that starts each part of the app admin's page: their own league (navy), then the
+  // The banner that starts each part of the app admin's page: their own league (green), then the
   // whole-app tools (dark with gold, inside a gold-tinted panel) so the two read as different places.
   const partBanner = (kind: 'league' | 'app') => {
     const app = kind === 'app';
     const Icon = app ? ShieldCheck : Trophy;
     return (
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, borderRadius: 16, padding: isMobile ? '11px 14px' : '13px 18px', background: app ? 'linear-gradient(135deg, #23272e 0%, #3b414b 100%)' : 'linear-gradient(135deg, #173b63 0%, #2f5f96 100%)', boxShadow: app ? '0 10px 24px rgba(20,22,26,0.25)' : '0 10px 24px rgba(23,59,99,0.22)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, borderRadius: 16, padding: isMobile ? '11px 14px' : '13px 18px', background: app ? 'linear-gradient(135deg, #23272e 0%, #3b414b 100%)' : 'linear-gradient(135deg, #1a6b40 0%, #2f8f5b 100%)', boxShadow: app ? '0 10px 24px rgba(20,22,26,0.25)' : '0 10px 24px rgba(26,107,64,0.22)' }}>
         <div style={{ width: isMobile ? 34 : 38, height: isMobile ? 34 : 38, borderRadius: 10, background: app ? 'rgba(242,201,76,0.18)' : 'rgba(255,255,255,0.16)', color: app ? '#f2c94c' : '#fff', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
           <Icon size={isMobile ? 19 : 21} />
         </div>
@@ -208,6 +208,9 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
     <main style={{ marginTop: isMobile ? 12 : 24, display: 'grid', gap: isMobile ? 12 : 20 }}>
             {commissionerConsoleView === 'dashboard' ? (
               <>
+              {/* App admin: everything for their own league sits in a green-tinted panel under its own
+                  banner, like the gold "App admin" panel below. Commissioners see no panel. */}
+              <div style={isAppAdmin ? { background: '#e9f5ee', border: '1.5px solid #a3d3b5', borderRadius: 24, padding: isMobile ? 8 : 12, display: 'grid', gap: isMobile ? 10 : 16 } : { display: 'contents' }}>
               {isAppAdmin ? partBanner('league') : null}
               {pool ? (
                 <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? 10 : 12, background: '#fff', border: '1px solid #dbe5ef', borderRadius: 16, padding: isMobile ? '10px 10px 10px 12px' : '12px 14px', boxShadow: '0 6px 18px rgba(23,59,99,0.08)' }}>
@@ -714,6 +717,7 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
                 </div>
               );
             })()}
+            </div>
             {isAppAdmin ? (
               <div style={{ marginTop: isMobile ? 10 : 16, background: '#f7f0dc', border: '1.5px solid #e6d29a', borderRadius: 24, padding: isMobile ? 8 : 12, display: 'grid', gap: isMobile ? 10 : 16 }}>
                 {partBanner('app')}

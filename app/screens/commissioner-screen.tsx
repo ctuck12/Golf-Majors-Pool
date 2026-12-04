@@ -1,10 +1,10 @@
 'use client';
 
-import { type CSSProperties, type ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { VenmoMark } from '../venmo-mark';
 import { formatVenmo } from '@/app/lib/venmo';
 import { currentTournamentMeta, effectiveLockTime } from '@/app/lib/tournament-config';
-import { AlertCircle, ArrowLeft, Award, Layers, BookOpen, ChevronRight, Calendar, CircleUserRound, CheckCircle2, DollarSign, Eye, EyeOff, Lock, LogOut, MessageSquareText, Pencil, RefreshCw, Save, Search, Send, ShieldCheck, Trophy, Users } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Award, Layers, BookOpen, ChevronDown, ChevronRight, Calendar, CircleUserRound, CheckCircle2, DollarSign, Eye, EyeOff, Lock, LogOut, MessageSquareText, Pencil, RefreshCw, Save, Search, Send, ShieldCheck, Trophy, Users } from 'lucide-react';
 import { SALARY_CAP, REQUIRED_GOLFERS, totalParFor, TOURNAMENTS, getFlagSrc, getCountryLabel, TOURNAMENT_TAB_LOGOS, TOURNAMENT_EVENT_LOGOS, eventLogoStyle, pgaPhoto, playerPhotoSrc, photoOnError, MOBILE_TWO_LINE_NAMES, MOBILE_CUSTOM_SPLITS, utcToCentralInput, shouldShowPreTournamentView, fieldStyle, FOUNDER_POOL_ID } from '../pool-data';
 import type { PoolPage } from '../pool-page-state';
 import { TournamentNameText, TournamentWordmark } from '../tournament-wordmark';
@@ -131,6 +131,8 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
     setPool,
     setPaywallMode,
   } = p;
+  // Pick Submissions: both columns start collapsed (just the counts); one tap opens both.
+  const [submissionsOpen, setSubmissionsOpen] = useState(false);
   // Member Management: a Venmo column between Email and # of tournaments, only when the league uses Venmo.
   const memberVenmoOn = pool?.venmoEnabled !== false;
   const memberGridColumns = isMobile
@@ -484,74 +486,70 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
                   <TournamentNameText id={tournament.id} size={isMobile ? 21 : 25} />
                 ))}
               </div>
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'flex-start',
-                  gap: isMobile ? 10 : 20,
-                }}
-              >
-                <div
-                  style={{
-                    flex: '1 1 0',
-                    border: '1px solid #d7e0e8',
-                    borderRadius: isMobile ? 12 : 20,
-                    padding: isMobile ? 10 : 18,
-                    background: '#f8fbfd',
-                    display: 'grid',
-                    gap: isMobile ? 6 : 12,
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                    <div style={{ fontSize: isMobile ? 12 : 16, fontWeight: 900, color: '#0f1720' }}>Submitted Picks</div>
-                    <button
-                      onClick={() => setCommissionerPicksSort((s) => (s === 'alpha' ? 'newest' : 'alpha'))}
-                      style={{ background: entriesTournamentSolid, border: 'none', borderRadius: 999, padding: isMobile ? '4px 9px' : '5px 12px', cursor: 'pointer', fontSize: isMobile ? 10 : 12, fontWeight: 800, color: '#fff', flexShrink: 0 }}
-                    >
-                      {commissionerPicksSort === 'alpha' ? 'A–Z' : 'Newest'}
-                    </button>
+              {(() => {
+                const column: CSSProperties = { flex: '1 1 0', minWidth: 0, border: '1px solid #d7e0e8', borderRadius: isMobile ? 12 : 20, padding: isMobile ? 10 : 18, background: '#f8fbfd', display: 'grid', gap: isMobile ? 6 : 12, alignContent: 'start' };
+                const header = (label: string, n: number, tone: string) => (
+                  <button
+                    type="button"
+                    onClick={() => setSubmissionsOpen((v) => !v)}
+                    aria-expanded={submissionsOpen}
+                    style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, textAlign: 'left', width: '100%', minWidth: 0 }}
+                  >
+                    <span style={{ fontSize: isMobile ? 12 : 16, fontWeight: 900, color: '#0f1720', whiteSpace: 'nowrap' }}>{label}</span>
+                    <span style={{ fontSize: isMobile ? 11.5 : 13, fontWeight: 900, color: '#fff', background: tone, borderRadius: 999, padding: isMobile ? '1px 8px' : '2px 9px', lineHeight: 1.4 }}>{n}</span>
+                    <ChevronDown size={isMobile ? 15 : 18} color="#5b6b79" style={{ marginLeft: 'auto', flexShrink: 0, transform: submissionsOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s ease' }} />
+                  </button>
+                );
+                return (
+                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: isMobile ? 10 : 20 }}>
+                    <div style={column}>
+                      {header('Submitted', submittedCommissionerMembers.length, '#2f7d4f')}
+                      {submissionsOpen ? (
+                        <>
+                          {submittedCommissionerMembers.length > 1 ? (
+                            <button
+                              onClick={() => setCommissionerPicksSort((s) => (s === 'alpha' ? 'newest' : 'alpha'))}
+                              style={{ justifySelf: 'start', background: entriesTournamentSolid, border: 'none', borderRadius: 999, padding: isMobile ? '4px 9px' : '5px 12px', cursor: 'pointer', fontSize: isMobile ? 10 : 12, fontWeight: 800, color: '#fff' }}
+                            >
+                              {commissionerPicksSort === 'alpha' ? 'A–Z' : 'Newest'}
+                            </button>
+                          ) : null}
+                          {submittedCommissionerMembers.length > 0 ? (
+                            submittedCommissionerMembers.map((member) => (
+                              <button
+                                key={`submitted-${member.id}`}
+                                onClick={() => setSubmittedRosterMemberId(member.id)}
+                                style={{ borderRadius: 10, background: '#fff', border: 'none', padding: isMobile ? '6px 8px' : '12px 14px', color: '#0f1720', fontWeight: 700, fontSize: isMobile ? 12 : 14, textAlign: 'left', cursor: 'pointer', width: '100%' }}
+                              >
+                                {member.displayName}
+                              </button>
+                            ))
+                          ) : (
+                            <div style={{ color: '#6b7b88', fontSize: isMobile ? 11 : 14 }}>No one has submitted picks yet.</div>
+                          )}
+                        </>
+                      ) : null}
+                    </div>
+                    <div style={column}>
+                      {header('Still Need', pendingCommissionerMembers.length, pendingCommissionerMembers.length > 0 ? '#b5651d' : '#8a99a6')}
+                      {submissionsOpen ? (
+                        pendingCommissionerMembers.length > 0 ? (
+                          pendingCommissionerMembers.map((member) => (
+                            <div
+                              key={`pending-${member.id}`}
+                              style={{ borderRadius: 10, background: '#fff', padding: isMobile ? '6px 8px' : '12px 14px', color: '#0f1720', fontWeight: 700, fontSize: isMobile ? 12 : 14 }}
+                            >
+                              {member.displayName}
+                            </div>
+                          ))
+                        ) : (
+                          <div style={{ color: '#6b7b88', fontSize: isMobile ? 11 : 14 }}>Everyone has submitted picks.</div>
+                        )
+                      ) : null}
+                    </div>
                   </div>
-                  {submittedCommissionerMembers.length > 0 ? (
-                    submittedCommissionerMembers.map((member) => (
-                      <button
-                        key={`submitted-${member.id}`}
-                        onClick={() => setSubmittedRosterMemberId(member.id)}
-                        style={{ borderRadius: 10, background: '#fff', border: 'none', padding: isMobile ? '6px 8px' : '12px 14px', color: '#0f1720', fontWeight: 700, fontSize: isMobile ? 12 : 14, textAlign: 'left', cursor: 'pointer', width: '100%' }}
-                      >
-                        {member.displayName}
-                      </button>
-                    ))
-                  ) : (
-                    <div style={{ color: '#6b7b88', fontSize: isMobile ? 11 : 14 }}>No registered members have submitted picks yet.</div>
-                  )}
-                </div>
-
-                <div
-                  style={{
-                    flex: '1 1 0',
-                    border: '1px solid #d7e0e8',
-                    borderRadius: isMobile ? 12 : 20,
-                    padding: isMobile ? 10 : 18,
-                    background: '#f8fbfd',
-                    display: 'grid',
-                    gap: isMobile ? 6 : 12,
-                  }}
-                >
-                  <div style={{ fontSize: isMobile ? 12 : 16, fontWeight: 900, color: '#0f1720' }}>Still Need Picks</div>
-                  {pendingCommissionerMembers.length > 0 ? (
-                    pendingCommissionerMembers.map((member) => (
-                      <div
-                        key={`pending-${member.id}`}
-                        style={{ borderRadius: 10, background: '#fff', padding: isMobile ? '6px 8px' : '12px 14px', color: '#0f1720', fontWeight: 700, fontSize: isMobile ? 12 : 14 }}
-                      >
-                        {member.displayName}
-                      </div>
-                    ))
-                  ) : (
-                    <div style={{ color: '#6b7b88', fontSize: isMobile ? 11 : 14 }}>Everyone with a registered account has submitted picks.</div>
-                  )}
-                </div>
-              </div>
+                );
+              })()}
             </section>
 
             {/* ── Pick Popularity: how many teams picked each player ── */}

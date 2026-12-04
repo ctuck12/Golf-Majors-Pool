@@ -165,6 +165,23 @@ await check('push notification tokens register and unregister', async () => {
   assert.equal((await call('nobody', '/api/push/register', 'POST', { token })).status, 401);
 });
 
+await check('first-time app tips: new accounts get them, seen tips are saved, can turn off and reset', async () => {
+  let r = await call('bob', '/api/auth/session');
+  assert.deepEqual(r.json.user.tips, { off: false, seen: [] });
+  r = await call('bob', '/api/account/tips', 'PATCH', { seen: ['welcome', 'live-member'] });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.json.tips.seen, ['welcome', 'live-member']);
+  r = await call('bob', '/api/account/tips', 'PATCH', { seen: ['Bad Id!'] });
+  assert.deepEqual(r.json.tips.seen, ['welcome', 'live-member']);
+  r = await call('bob', '/api/account/tips', 'PATCH', { off: true });
+  assert.equal(r.json.tips.off, true);
+  r = await call('bob', '/api/auth/session');
+  assert.equal(r.json.user.tips.off, true);
+  r = await call('bob', '/api/account/tips', 'PATCH', { reset: true });
+  assert.deepEqual(r.json.tips, { off: false, seen: [] });
+  assert.equal((await call('nobody', '/api/account/tips', 'PATCH', { off: true })).status, 401);
+});
+
 await check('one commissioner: hand over and back', async () => {
   let r = await call('admin', `/api/commissioner/members/${jar.bobId}`, 'PATCH', { role: 'commissioner' });
   assert.equal(r.status, 200, JSON.stringify(r.json));

@@ -6,6 +6,7 @@ import type { PoolPage } from '../pool-page-state';
 import { ordinal, type PayoutPlan } from '@/app/lib/payout-plan';
 import { REPORT_TOURNAMENTS } from '../pool-data';
 import { HowToVideoCard } from '../how-to-video';
+import { useTip, useTipsSettings } from '../tips';
 import { TournamentNameInline } from '../tournament-wordmark';
 
 // A payout plan in plain words. Fixed amounts come first, since the percentages are of what's left:
@@ -38,6 +39,8 @@ export function DetailsScreen({ p }: { p: PoolPage }) {
     isFounderPool,
     headerSolid,
   } = p;
+  const introTip = useTip<HTMLButtonElement>('details-intro');
+  const tipsSettings = useTipsSettings();
   const openTheme = selectedTournament === 'open';
   // What this league has set up, for this tournament.
   const tournamentName = REPORT_TOURNAMENTS.find((t) => t.id === selectedTournament)?.label ?? 'this tournament';
@@ -70,7 +73,14 @@ export function DetailsScreen({ p }: { p: PoolPage }) {
   ].filter(Boolean);
   return (
     <main style={{ marginTop: isMobile ? 12 : 24 }}>
-            <HowToVideoCard isMobile={isMobile} gold={selectedTournament === 'open'} accent={headerSolid} venmo={venmoOn} places={plan && !pool?.payoutInfo?.[selectedTournament]?.manual ? plan.places.length : paid.length || 3} />
+            <HowToVideoCard isMobile={isMobile} gold={selectedTournament === 'open'} accent={headerSolid} venmo={venmoOn} places={plan && !pool?.payoutInfo?.[selectedTournament]?.manual ? plan.places.length : paid.length || 3} buttonRef={introTip} />
+            {tipsSettings ? (
+              <div style={{ textAlign: 'right', marginTop: isMobile ? -4 : -8, marginBottom: isMobile ? 8 : 12, fontSize: 12 }}>
+                <button type="button" onClick={tipsSettings.tipsOff ? tipsSettings.showTipsAgain : () => tipsSettings.setTipsOff(true)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: selectedTournament === 'open' ? '#1a1a1a' : '#4b5d70', fontWeight: 600, fontSize: 12, textDecoration: 'underline' }}>
+                  {tipsSettings.tipsOff ? 'Show app tips again' : 'Turn off app tips'}
+                </button>
+              </div>
+            ) : null}
             <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1.4fr', gap: isMobile ? 10 : 16, alignItems: isMobile ? 'start' : 'stretch' }}>
 
               <div style={{ display: 'contents' }}>

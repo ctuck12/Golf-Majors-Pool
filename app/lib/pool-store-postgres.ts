@@ -53,6 +53,7 @@ type UserRow = {
   email_verified_at?: Date | null;
   venmo_declined?: boolean;
   phone?: string | null;
+  tips?: { off?: boolean; seen?: string[] } | null;
 };
 
 type LeagueRow = {
@@ -94,6 +95,17 @@ function emptyRosterData(): RosterData {
   return { rosters: {}, tieBreaks: {}, rosterSubmittedAt: {}, pastSeasons: {} };
 }
 
+// App tips ("hints"): which ones this member has seen, and whether they're turned off. Accounts made
+// before tips existed start with them off (they already know the app); anyone can turn them on.
+const TIPS_START = Date.parse('2026-12-04T00:00:00Z');
+function tipsFor(user: UserRow) {
+  const saved = user.tips ?? null;
+  return {
+    off: saved?.off ?? user.created_at.getTime() < TIPS_START,
+    seen: Array.isArray(saved?.seen) ? saved.seen.slice(0, 100) : [],
+  };
+}
+
 function toPublicUser(user: UserRow, poolIds: string[], data: RosterData): PublicUser {
   return {
     id: user.id,
@@ -103,6 +115,7 @@ function toPublicUser(user: UserRow, poolIds: string[], data: RosterData): Publi
     venmoDeclined: user.venmo_declined === true,
     // null = not added yet (the app asks for it); undefined when the row was read without it.
     ...(user.phone !== undefined ? { phone: user.phone } : {}),
+    ...(user.tips !== undefined ? { tips: tipsFor(user) } : {}),
     // Rows read without the column (e.g. right after sign-up) count as unconfirmed only when null.
     emailVerified: user.email_verified_at !== null,
     poolIds,
@@ -328,7 +341,7 @@ async function loadPoolIds(sql: AnySql, userIds: string[]) {
 
 async function loadLeagueMembers(sql: AnySql, leagueId: string) {
   return sql<MemberRow[]>`
-    select u.id, u.email, u.display_name, u.password_hash, u.password_salt, u.created_at, u.venmo, u.email_verified_at, u.venmo_declined, u.phone, m.role,
+    select u.id, u.email, u.display_name, u.password_hash, u.password_salt, u.created_at, u.venmo, u.email_verified_at, u.venmo_declined, u.phone, u.tips, m.role,
       m.phone as league_phone
     from league_members m
     join users u on u.id = m.user_id
@@ -433,7 +446,7 @@ export async function registerUser(input: {
       const [user] = await sql<UserRow[]>`
         insert into users (id, email, display_name, password_hash, password_salt, active_league_id, phone)
         values (${id}, ${email}, ${displayName}, ${password_hash}, ${password_salt}, ${league?.id ?? null}, ${phone})
-        returning id, email, display_name, password_hash, password_salt, created_at, venmo, email_verified_at, venmo_declined, phone
+        returning id, email, display_name, password_hash, password_salt, created_at, venmo, email_verified_at, venmo_declined, phone, tips
       `;
       if (league) {
         await sql`insert into league_members (league_id, user_id) values (${league.id}, ${id})`;
@@ -453,7 +466,7 @@ export async function loginUser(input: { email: string; password: string }) {
   const sql = db();
   const email = normalizeEmail(input.email);
   const [user] = await sql<UserRow[]>`
-    select id, email, display_name, password_hash, password_salt, created_at, venmo, email_verified_at, venmo_declined, phone from users where email = ${email}
+    select id, email, display_name, password_hash, password_salt, created_at, venmo, email_verified_at, venmo_declined, phone, tips from users where email = ${email}
   `;
 
   if (!user) {
@@ -554,7 +567,7 @@ export async function getSessionContext(token: string | undefined): Promise<Sess
 
   const sql = db();
   const [user] = await sql<UserRow[]>`
-    select u.id, u.email, u.display_name, u.password_hash, u.password_salt, u.created_at, u.venmo, u.email_verified_at, u.venmo_declined, u.phone
+    select u.id, u.email, u.display_name, u.password_hash, u.password_salt, u.created_at, u.venmo, u.email_verified_at, u.venmo_declined, u.phone, u.tips
     from sessions s
     join users u on u.id = s.user_id
     where s.token_hash = ${hashSessionToken(token)} and s.expires_at > now()
@@ -790,7 +803,7 @@ export async function updateUserAccount(
     }
 
     const [user] = await sql<UserRow[]>`
-      select id, email, display_name, password_hash, password_salt, created_at, venmo, email_verified_at, venmo_declined, phone from users where id = ${userId}
+      select id, email, display_name, password_hash, password_salt, created_at, venmo, email_verified_at, venmo_declined, phone, tips from users where id = ${userId}
     `;
     const league = await findActiveLeague(sql, userId);
     return publicUserInLeague(sql, user, league?.id ?? null);
@@ -906,7 +919,7 @@ export async function updatePoolMember(requestingUserId: string, memberId: strin
       }
 
       const [member] = await sql<UserRow[]>`
-        select id, email, display_name, password_hash, password_salt, created_at, venmo, email_verified_at, venmo_declined, phone from users where id = ${memberId}
+        select id, email, display_name, password_hash, password_salt, created_at, venmo, email_verified_at, venmo_declined, phone, tips from users where id = ${memberId}
       `;
       return publicUserInLeague(sql, member, league.id);
     });
@@ -1445,7 +1458,7 @@ export async function updateUserVenmo(userId: string, venmoInput: unknown) {
   const sql = db();
   const [user] = await sql<UserRow[]>`
     update users set venmo = ${venmo}, venmo_declined = case when ${venmo}::text is null then venmo_declined else false end where id = ${userId}
-    returning id, email, display_name, password_hash, password_salt, created_at, venmo, email_verified_at, venmo_declined, phone
+    returning id, email, display_name, password_hash, password_salt, created_at, venmo, email_verified_at, venmo_declined, phone, tips
   `;
   if (!user) {
     throw new Error('User account was not found.');
@@ -2001,4 +2014,18 @@ export async function markOutreachOpened(userId: string) {
     where ${userId} = any(s.recipients) and s.sent_at > now() - interval '10 days'
     on conflict do nothing
   `;
+}
+
+// Tips: mark some seen, turn them on or off, or start over ("Show tips again").
+export async function updateUserTips(userId: string, input: { seen?: unknown; off?: unknown; reset?: unknown }) {
+  const sql = db();
+  const [user] = await sql<UserRow[]>`select id, created_at, tips from users where id = ${userId}`;
+  if (!user) throw new Error('User account was not found.');
+  const current = tipsFor(user);
+  const add = Array.isArray(input.seen) ? input.seen.filter((id): id is string => typeof id === 'string' && /^[a-z0-9-]{1,40}$/.test(id)) : [];
+  const next = input.reset === true
+    ? { off: false, seen: [] as string[] }
+    : { off: typeof input.off === 'boolean' ? input.off : current.off, seen: [...new Set([...current.seen, ...add])].slice(0, 100) };
+  await sql`update users set tips = ${sql.json(next as never)} where id = ${userId}`;
+  return next;
 }

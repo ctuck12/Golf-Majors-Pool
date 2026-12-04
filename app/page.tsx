@@ -21,6 +21,7 @@ import { formatVenmo } from '@/app/lib/venmo';
 import { AlertCircle, CircleUserRound, CheckCircle2, ChevronDown, Eye, EyeOff, LogIn, UserPlus, } from 'lucide-react';
 import { REGISTRATION_OPEN, SALARY_CAP, REQUIRED_GOLFERS, TOURNAMENTS, TOURNAMENT_TAB_LOGOS, TOURNAMENT_TAB_WORDMARKS, KNOCKOUT_TAB_LOGOS, TOURNAMENT_TAB_LOGO_HEIGHTS, TOURNAMENT_CARD_WIDTH, TOURNAMENT_CARD_HEIGHT, MAIN_TABS, REPORT_OPTIONS, REPORT_TOURNAMENT_SOLID, NO_SESSION_FLAGS, clearStoredMainTab, clearStoredSession, fieldStyle, type TournamentId, type ReportType, type PoolInfo, type SessionPayload } from './pool-data';
 import { usePoolPage } from './pool-page-state';
+import { OPEN_HOW_TO_EVENT, TipSpot, TipsProvider } from './tips';
 import { DetailsScreen } from './screens/details-screen';
 import { ReportsScreen } from './screens/reports-screen';
 import { MyEntryScreen } from './screens/my-entry-screen';
@@ -334,6 +335,14 @@ export default function Page() {
   }
 
   return (
+    <TipsProvider
+      userId={sessionUser?.id ?? null}
+      serverTips={sessionUser?.tips}
+      onWatchVideo={() => {
+        handleMainTabChange('Details');
+        setTimeout(() => window.dispatchEvent(new Event(OPEN_HOW_TO_EVENT)), 300);
+      }}
+    >
     <div
       style={{
         minHeight: '100svh',
@@ -404,8 +413,8 @@ export default function Page() {
                   const active = tab === mainTab;
                   if (tab === 'Reports') {
                     return (
+                      <TipSpot key={tab} id="reports-menu">
                       <button
-                        key={tab}
                         onClick={(e) => {
                           const r = e.currentTarget.getBoundingClientRect();
                           setReportsMenuRect({ left: r.left, top: r.bottom, width: r.width });
@@ -431,6 +440,7 @@ export default function Page() {
                         Reports
                         <ChevronDown size={isMobile ? 13 : 15} style={{ transform: reportsMenuOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s ease' }} />
                       </button>
+                      </TipSpot>
                     );
                   }
                   return (
@@ -1638,6 +1648,6 @@ export default function Page() {
 
       </div>
     </div>
+    </TipsProvider>
   );
 }
-

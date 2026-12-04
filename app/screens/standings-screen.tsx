@@ -1,5 +1,6 @@
 'use client';
 
+import { useTip } from '../tips';
 import { Fragment, useLayoutEffect, useState, type CSSProperties } from 'react';
 import { CheckCircle2, Lock, Pencil, RefreshCw, Trophy } from 'lucide-react';
 import { FOUNDER_POOL_ID, REQUIRED_GOLFERS, TOURNAMENT_LEADERBOARD_HEADER, TOURNAMENT_CARD_LOGOS, TOURNAMENT_HEADING_LOGOS, FitOneLineText, formatRefresh, readJson, formatLeaderboardPosition, formatTeeTime, teeTimeIsPast, type FeedResponse } from '../pool-data';
@@ -89,6 +90,13 @@ export function StandingsScreen({ p }: { p: PoolPage }) {
     showPayWinnersPrompt,
     pool,
   } = p;
+  // First-time tips (see app/tips.tsx).
+  const makePicksTip = useTip<HTMLButtonElement>('standings-make-picks', !p.hasSubmittedRoster);
+  const liveMemberTip = useTip<HTMLTableRowElement>('live-member');
+  const bonusTip = useTip<HTMLButtonElement>('live-bonus');
+  const cutTip = useTip<HTMLDivElement>('live-cut');
+  const pickedOnlyTip = useTip<HTMLButtonElement>('lb-picked');
+  const totalTip = useTip<HTMLTableCellElement>('lb-total', !p.feed?.tournamentComplete);
   // Final results: medals mark the places that get paid (1st only for winner-take-all). A league
   // with no payouts set still gets medals for the top three.
   const payoutByPlace = [selectedTournamentPayouts?.first ?? 0, selectedTournamentPayouts?.second ?? 0, selectedTournamentPayouts?.third ?? 0];
@@ -231,6 +239,7 @@ export function StandingsScreen({ p }: { p: PoolPage }) {
                     </div>
                     <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                         <button
+                          ref={bonusTip}
                           onClick={() => setShowBonusPoints(true)}
                           style={{ fontSize: isMobile ? 9 : 10, fontWeight: 800, color: selectedTournament === 'masters' ? '#2c6449' : '#fff', background: selectedTournament === 'pga' ? '#173b63' : selectedTournament === 'us-open' ? '#173b63' : selectedTournament === 'open' ? '#c0392b' : selectedTournament === 'masters' ? '#F3E44D' : '#E0AB43', border: selectedTournament === 'masters' ? '1.5px solid #c8b800' : (selectedTournament === 'pga' || selectedTournament === 'us-open') ? '1.5px solid #0f2d6b' : selectedTournament === 'open' ? '1.5px solid #7b1a13' : '1.5px solid #a07010', cursor: 'pointer', padding: isMobile ? '4px 10px' : isLandscapePhone ? '3px 7px' : '5px 12px', borderRadius: 999, letterSpacing: '0.07em', textTransform: 'uppercase', boxShadow: selectedTournament === 'masters' ? '0 2px 8px rgba(180,150,0,0.45)' : (selectedTournament === 'pga' || selectedTournament === 'us-open') ? '0 2px 8px rgba(14,45,140,0.4)' : selectedTournament === 'open' ? '0 2px 8px rgba(160,40,30,0.4)' : '0 2px 8px rgba(180,140,0,0.4)' }}
                         >
@@ -275,7 +284,7 @@ export function StandingsScreen({ p }: { p: PoolPage }) {
                     )}
                   </div>
                   {showProjectedCut && feed?.projectedCut ? (
-                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                    <div ref={cutTip} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                       <span style={{ position: 'relative', display: 'inline-flex', verticalAlign: 'middle' }}>
                         <button onClick={() => setShowCutInfo((v) => !v)} style={{ background: 'none', border: 'none', padding: '0 2px', cursor: 'pointer', fontSize: isMobile ? 14 : 16, color: '#607282', lineHeight: 1, touchAction: 'manipulation' }}>ⓘ</button>
                         {showCutInfo && (
@@ -366,6 +375,7 @@ export function StandingsScreen({ p }: { p: PoolPage }) {
                     {picksOpenForTournament && selectedTournament === entriesTournamentId && sessionUser ? (
                       <div style={{ marginTop: 24, display: 'flex', alignItems: 'center', gap: 20, flexWrap: 'wrap' }}>
                         <button
+                          ref={makePicksTip}
                           onClick={openMyEntriesEditor}
                           style={{
                             border: 'none',
@@ -480,9 +490,10 @@ export function StandingsScreen({ p }: { p: PoolPage }) {
                       </tr>
                     </thead>
                     <tbody>
-                      {standings.map((entry) => (
+                      {standings.map((entry, entryIndex) => (
                         <tr
                           key={entry.id}
+                          ref={entryIndex === 0 ? liveMemberTip : undefined}
                           data-entry-id={entry.id}
                           data-picked-highlight={(selectedLeaderboardPlayerId && entry.golfers.some((golfer) => golfer.id === selectedLeaderboardPlayerId)) ? 'true' : undefined}
                           onClick={() => {
@@ -704,6 +715,7 @@ export function StandingsScreen({ p }: { p: PoolPage }) {
                           return (
                             <button
                               key={mode}
+                              ref={mode === 'picked' ? pickedOnlyTip : undefined}
                               onClick={async (e) => {
                                 (e.currentTarget as HTMLButtonElement).blur();
                                 if (mode === 'full' && !currentFullLeaderboardRows) {
@@ -749,6 +761,7 @@ export function StandingsScreen({ p }: { p: PoolPage }) {
                               <th style={{ padding: isMobile ? '8px 4px' : '9px 8px', textAlign: 'center', fontWeight: 700, letterSpacing: '0.04em', ...stickyTh }}>Pos.</th>
                               <th style={{ padding: isMobile ? '8px 4px' : '9px 8px', fontWeight: 700, letterSpacing: '0.04em', ...stickyTh }}>Player</th>
                               <th
+                                ref={totalTip}
                                 onClick={() => { setLeaderboardPickedSort('default'); setLeaderboardSortMode((m) => m === 'default' ? 'round-desc' : m === 'round-desc' ? 'round-asc' : 'default'); }}
                                 style={{ padding: isMobile ? '8px 4px' : '9px 8px', textAlign: 'center', fontWeight: 700, letterSpacing: '0.04em', cursor: 'pointer', userSelect: 'none', ...stickyTh }}
                               >

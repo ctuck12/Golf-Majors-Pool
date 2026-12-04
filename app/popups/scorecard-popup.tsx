@@ -5,6 +5,7 @@ import { canonicalNameKey } from '@/app/lib/name-match';
 import { getPlayerFlag, getFlagSrc, getCountryLabel, TOURNAMENT_TAB_LOGOS, PGA_CLUB_PROFESSIONALS, HeaderNameFlag, fitPopupHeader, formatTeeTime, FOUNDER_POOL_ID, KNOCKOUT_TAB_LOGOS } from '../pool-data';
 import type { PoolPage } from '../pool-page-state';
 import { GmpBadge } from '../gmp-badge';
+import { useTip } from '../tips';
 
 // Moved out of app/page.tsx unchanged. `p` is the page's state (usePoolPage()).
 export function ScorecardPopup({ p }: { p: PoolPage }) {
@@ -29,6 +30,7 @@ export function ScorecardPopup({ p }: { p: PoolPage }) {
     currentRoundLabel,
     pool,
   } = p;
+  const prevRoundsTip = useTip<HTMLButtonElement>('scorecard-prev');
   // Shown only when this is true (checked in app/page.tsx too).
   if (!(scorecardGolferName)) return null;
   return (
@@ -57,6 +59,7 @@ export function ScorecardPopup({ p }: { p: PoolPage }) {
                           const playerNotStarted = scorecardGolferThru === '--' && selectedTournamentStatus?.label === 'IN PROGRESS';
                           const prevRoundsBtn = (hasPrev: boolean) => hasPrev ? (
                             <button
+                              ref={prevRoundsTip}
                               onClick={(e) => { e.stopPropagation(); setShowPreviousRounds(true); }}
                               style={{ background: selectedTournament === 'masters' ? '#F3E44D' : selectedTournament === 'players' ? '#E0AB43' : selectedTournament === 'open' ? '#c0392b' : '#1e3a5f', border: selectedTournament === 'masters' ? '1.5px solid #c8b800' : selectedTournament === 'players' ? '1.5px solid #a07010' : selectedTournament === 'open' ? '1.5px solid #7b1a13' : '1.5px solid #0f2448', borderRadius: 999, padding: isMobile ? '2.5px 7.5px' : '3px 8px', cursor: 'pointer', color: selectedTournament === 'masters' ? '#2c6449' : '#fff', fontWeight: 800, fontSize: isMobile ? 8 : 9, letterSpacing: '0.06em', whiteSpace: 'nowrap', flexShrink: 0, boxShadow: selectedTournament === 'masters' ? '0 2px 8px rgba(180,150,0,0.45)' : selectedTournament === 'players' ? '0 2px 8px rgba(180,140,0,0.4)' : selectedTournament === 'open' ? '0 2px 8px rgba(160,40,30,0.4)' : '0 2px 8px rgba(14,45,100,0.4)', textTransform: 'uppercase' }}
                             >

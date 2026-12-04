@@ -143,6 +143,8 @@ export const clearOutreachTexts = async (userId: string, tournamentId: string) =
   (await postgresOnly()).clearOutreachTexts(userId, tournamentId);
 export const markOutreachOpened = async (userId: string) =>
   userDataBackend() === 'postgres' ? (await postgresOnly()).markOutreachOpened(userId) : undefined;
+export const updateUserTips = async (userId: string, input: { seen?: unknown; off?: unknown; reset?: unknown }) =>
+  (await postgresOnly()).updateUserTips(userId, input);
 export const setMemberPhone = async (userId: string, memberId: string, phone: unknown) =>
   (await postgresOnly()).setMemberPhone(userId, memberId, phone);
 export const updateUserPhone = async (userId: string, phone: unknown) =>

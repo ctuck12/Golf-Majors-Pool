@@ -118,3 +118,32 @@ export const FOUNDER_PAYOUT_PLAN: PayoutPlan = {
   ],
   roundTo: 5,
 };
+
+// ── Season pass reimbursement ─────────────────────────────────────────────────
+// The commissioner pays for the league's season pass; it's paid back out of the five tournament
+// pots, an equal share from each, before the places are paid. An upgrade bought mid-season is
+// spread over the events that haven't started yet, and a share an event can't cover (no entry
+// fee, or a tiny pot) rolls on to the next ones. Shares are whole dollars (the pass total is
+// rounded up, so $49.99 comes back as five $10 shares).
+//
+// `passes`: each pass or upgrade bought for the season, its price and when it was bought.
+// `events`: the season's tournaments in order, with when each locks and its pot (entry fee ×
+// entries). An event's share counts only passes bought before it locked, so it never changes
+// once the event is under way. Returns each event's share.
+export function seasonPassShares(
+  passes: { usd: number; at: number }[],
+  events: { lockAt: number; pot: number }[],
+  now = Date.now(),
+): number[] {
+  let taken = 0;
+  return events.map((event, i) => {
+    const cutoff = now >= event.lockAt ? event.lockAt : Infinity;
+    const cost = Math.ceil(passes.filter((p) => p.at < cutoff).reduce((sum, p) => sum + p.usd, 0) - 0.001);
+    const owed = Math.max(0, cost - taken);
+    const left = events.length - i;
+    const want = left > 1 ? Math.round(owed / left) : owed;
+    const share = Math.max(0, Math.min(want, Math.floor(event.pot)));
+    taken += share;
+    return share;
+  });
+}

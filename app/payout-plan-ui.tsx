@@ -89,6 +89,7 @@ export function PlanEditor({
   onSave,
   feeWord = 'entry fee',
   unitWord = 'entries',
+  passShare = 0,
 }: {
   initialPlan: PayoutPlan | null;
   fee: number;
@@ -97,6 +98,8 @@ export function PlanEditor({
   onSave: (plan: PayoutPlan) => Promise<string>;
   feeWord?: string;
   unitWord?: string;
+  // Comes off the top of each pot to pay the commissioner back for the season pass.
+  passShare?: number;
 }) {
   const [places, setPlaces] = useState<PayoutRule[]>(initialPlan?.places ?? DEFAULT_PLACES[3]);
   const [roundTo, setRoundTo] = useState<1 | 5 | 10>(initialPlan?.roundTo ?? 5);
@@ -199,7 +202,8 @@ export function PlanEditor({
           </div>
           {fee > 0 ? (
             <>
-              {problem ? null : <AmountsRow amounts={computePayouts(draft, previewPot, fee)} places={paidPlaces} />}
+              {passShare > 0 ? <div style={{ fontSize: 12.5, color: '#6b7b88' }}>{formatMoney(passShare)} of the pot goes back to you for the season pass first.</div> : null}
+              {problem ? null : <AmountsRow amounts={computePayouts(draft, previewPot - passShare, fee)} places={paidPlaces} />}
             </>
           ) : (
             <div style={{ fontSize: 13, color: '#6b7b88' }}>Set {feeWord === 'buy-in' ? 'a buy-in' : 'an entry fee'} to see amounts.</div>
@@ -282,6 +286,7 @@ export function PayoutPlanModal<P>({
         <PlanEditor
           initialPlan={plan}
           fee={entryFee}
+          passShare={current?.passShare ?? 0}
           defaultEntries={Math.max(info?.entries || memberCount || 10, 1)}
           saveLabel="Save payout plan"
           onSave={async (draft) => {
@@ -302,6 +307,7 @@ export function PayoutPlanModal<P>({
         {entryFee > 0 ? (
           <div style={{ fontSize: 14, color: '#3d4b58' }}>
             <b>{current?.entries ?? 0}</b> {current?.entries === 1 ? 'entry' : 'entries'} × {formatMoney(entryFee)} = <b>{formatMoney(current?.pot ?? 0)}</b> pot
+            {current?.passShare && !current.manual ? <>, less <b>{formatMoney(current.passShare)}</b> back to you for the season pass</> : null}
           </div>
         ) : (
           <div style={{ fontSize: 13.5, color: '#5c4310', lineHeight: 1.45 }}>

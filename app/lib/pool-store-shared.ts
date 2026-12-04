@@ -88,7 +88,8 @@ export type SeasonPool = { enabled: boolean; fee: number | null; plan: PayoutPla
 // 'reported': the member says they paid; 'confirmed': the commissioner checked it.
 export type PaymentStatus = 'reported' | 'confirmed';
 
-export type PayoutInfo = { season: number; entries: number; pot: number; manual: boolean; entrants?: string[] };
+// passShare: what comes out of this pot first to pay the commissioner back for the season pass.
+export type PayoutInfo = { season: number; entries: number; pot: number; manual: boolean; entrants?: string[]; passShare?: number };
 
 export type LeagueContact = { id: string; name: string; email: string; venmo?: string | null };
 

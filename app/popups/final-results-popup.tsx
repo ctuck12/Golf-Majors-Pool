@@ -13,7 +13,7 @@ const MEDALS: Record<number, string> = { 1: '🥇', 2: '🥈', 3: '🥉' };
 // The full tournament names in this pop-up's header (leagues other than the founder league).
 function HeaderName({ id, fallback, size }: { id: string; fallback: string; size: number }) {
   const style = { fontSize: size, fontWeight: 900, lineHeight: 1.15, color: '#fff', whiteSpace: 'nowrap' as const };
-  const names: Record<string, string> = { players: 'Players Championship', masters: 'Masters Tournament', pga: 'PGA Championship', 'us-open': 'USOpen Championship', open: 'The Open' };
+  const names: Record<string, string> = { players: 'Players Championship', masters: 'Masters Tournament', pga: 'PGA Championship', 'us-open': 'U.S. Open Championship', open: 'The Open' };
   return <div style={style}>{names[id] ?? fallback}</div>;
 }
 const LATER_MS = 12 * 60 * 60 * 1000;

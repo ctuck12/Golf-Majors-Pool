@@ -682,7 +682,7 @@ export function PayWinnersModal<P>({
         ? { title: 'Pay Winners', logo: <FounderPopupLogo id={tournamentId} isMobile={isMobile} /> }
         : tournamentId === 'open'
           ? { title: `Pay Winners · ${tournamentLabel}` }
-          : { title: 'Pay Winners', subtitle: <FitTitle size={15} min={11}>{tournamentId === 'pga' ? 'PGA Championship' : tournamentId === 'us-open' ? 'USOpen Championship' : tournamentLabel}</FitTitle>, logoHeight: 44 })}
+          : { title: 'Pay Winners', subtitle: <FitTitle size={15} min={11}>{tournamentId === 'pga' ? 'PGA Championship' : tournamentId === 'us-open' ? 'U.S. Open Championship' : tournamentLabel}</FitTitle>, logoHeight: 44 })}
     >
       {!isFinal ? (
         <div style={{ fontSize: 14, color: '#3d4b58', lineHeight: 1.5 }}>

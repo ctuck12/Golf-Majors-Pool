@@ -66,7 +66,7 @@ export function DetailsScreen({ p }: { p: PoolPage }) {
   ].filter(Boolean);
   return (
     <main style={{ marginTop: isMobile ? 12 : 24 }}>
-            <HowToVideoCard isMobile={isMobile} gold={selectedTournament === 'open'} accent={headerSolid} venmo={venmoOn} />
+            <HowToVideoCard isMobile={isMobile} gold={selectedTournament === 'open'} accent={headerSolid} venmo={venmoOn} places={plan && !pool?.payoutInfo?.[selectedTournament]?.manual ? plan.places.length : paid.length || 3} />
             <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1.4fr', gap: isMobile ? 10 : 16, alignItems: isMobile ? 'start' : 'stretch' }}>
 
               <div style={{ display: 'contents' }}>

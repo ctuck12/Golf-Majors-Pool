@@ -89,6 +89,10 @@ export function StandingsScreen({ p }: { p: PoolPage }) {
     showPayWinnersPrompt,
     pool,
   } = p;
+  // Final results: medals mark the places that get paid (1st only for winner-take-all). A league
+  // with no payouts set still gets medals for the top three.
+  const payoutByPlace = [selectedTournamentPayouts?.first ?? 0, selectedTournamentPayouts?.second ?? 0, selectedTournamentPayouts?.third ?? 0];
+  const medalPlace = (place: number) => !payoutByPlace.some((amount) => amount > 0) || payoutByPlace[place - 1] > 0;
   // Founder league only: the leaderboard headings show each major's full mark (trophy, seal, golfer, jug).
   const founderLb = pool?.id === FOUNDER_POOL_ID;
   // Each tournament's "<Event> Leaderboard ⓘ" heading is centered over the search bar as a whole:
@@ -444,9 +448,9 @@ export function StandingsScreen({ p }: { p: PoolPage }) {
                               }}
                             >
                               {entry.name}
-                              {isTournamentFinal && entry.place === 1 && <span style={{ fontSize: isMobile ? 18 : 20, lineHeight: 1 }}>🥇</span>}
-                              {isTournamentFinal && entry.place === 2 && <span style={{ fontSize: isMobile ? 18 : 20, lineHeight: 1 }}>🥈</span>}
-                              {isTournamentFinal && entry.place === 3 && <span style={{ fontSize: isMobile ? 18 : 20, lineHeight: 1 }}>🥉</span>}
+                              {isTournamentFinal && entry.place === 1 && medalPlace(1) && <span style={{ fontSize: isMobile ? 18 : 20, lineHeight: 1 }}>🥇</span>}
+                              {isTournamentFinal && entry.place === 2 && medalPlace(2) && <span style={{ fontSize: isMobile ? 18 : 20, lineHeight: 1 }}>🥈</span>}
+                              {isTournamentFinal && entry.place === 3 && medalPlace(3) && <span style={{ fontSize: isMobile ? 18 : 20, lineHeight: 1 }}>🥉</span>}
                             </div>
                           </td>
                           <td style={{ padding: isMobile ? '10px 8px' : '10px 12px', textAlign: 'center', fontSize: isMobile ? 12 : 14 }}>
@@ -504,9 +508,9 @@ export function StandingsScreen({ p }: { p: PoolPage }) {
                           <td style={{ padding: isMobile ? '10px 8px' : '10px 12px' }}>
                             <div style={{ fontSize: isMobile ? 13 : 14, color: '#0f1720', textAlign: 'left', display: 'flex', alignItems: 'center', gap: 4 }}>
                               {entry.name}
-                              {isTournamentFinal && entry.place === 1 && <span style={{ fontSize: isMobile ? 18 : 20, lineHeight: 1 }}>🥇</span>}
-                              {isTournamentFinal && entry.place === 2 && <span style={{ fontSize: isMobile ? 18 : 20, lineHeight: 1 }}>🥈</span>}
-                              {isTournamentFinal && entry.place === 3 && <span style={{ fontSize: isMobile ? 18 : 20, lineHeight: 1 }}>🥉</span>}
+                              {isTournamentFinal && entry.place === 1 && medalPlace(1) && <span style={{ fontSize: isMobile ? 18 : 20, lineHeight: 1 }}>🥇</span>}
+                              {isTournamentFinal && entry.place === 2 && medalPlace(2) && <span style={{ fontSize: isMobile ? 18 : 20, lineHeight: 1 }}>🥈</span>}
+                              {isTournamentFinal && entry.place === 3 && medalPlace(3) && <span style={{ fontSize: isMobile ? 18 : 20, lineHeight: 1 }}>🥉</span>}
                             </div>
                           </td>
                           <td style={{ padding: isMobile ? '10px 8px' : '10px 12px', textAlign: 'center', fontSize: isMobile ? 12 : 14 }}>

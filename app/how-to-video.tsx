@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Play, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Play, X } from 'lucide-react';
 import { siteFileUrl } from './native-bridge';
+import { HOW_TO_STOPS } from './how-to-video-timeline';
 
 // The "How to Play" video at the top of the Details tab: a tap-to-watch card that opens the video
 // full screen. The video lives on the website only (public/videos, left out of the app bundle).
@@ -10,13 +11,36 @@ const VIDEO = '/videos/how-to-play.mp4';
 const POSTER = '/videos/how-to-play-poster.jpg';
 const THUMB = '/videos/how-to-play-thumb.jpg';
 
+// Paused-video arrows step through the video's "stops": the start of every slide, plus the screen
+// inside a slide that shows where to tap, so the tap marker appears before moving to the next slide.
+function stepVideo(v: HTMLVideoElement | null, dir: 1 | -1) {
+  if (!v) return;
+  const target = stopTarget(v.currentTime, dir);
+  if (target === null) return;
+  v.pause();
+  v.currentTime = target + 0.05;
+}
+function stopTarget(t: number, dir: 1 | -1): number | null {
+  if (dir === 1) {
+    const s = HOW_TO_STOPS.find((x) => x > t + 0.15);
+    return s === undefined ? null : s;
+  }
+  for (let i = HOW_TO_STOPS.length - 1; i >= 0; i--) if (HOW_TO_STOPS[i] < t - 0.15) return HOW_TO_STOPS[i];
+  return 0;
+}
+
 // `gold`: The Open's gold theme, matching the other Details cards.
 // `accent`: the top edge color, the same as the other Details cards.
 export function HowToVideoCard({ isMobile, gold = false, accent = '#173b63' }: { isMobile: boolean; gold?: boolean; accent?: string }) {
   const [open, setOpen] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+      else if (videoRef.current?.paused && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); stepVideo(videoRef.current, e.key === 'ArrowRight' ? 1 : -1); }
+    };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
@@ -42,7 +66,7 @@ export function HowToVideoCard({ isMobile, gold = false, accent = '#173b63' }: {
     <>
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={() => { setPaused(false); setOpen(true); }}
         style={{ width: '100%', display: 'flex', alignItems: 'center', gap: isMobile ? 12 : 16, textAlign: 'left', cursor: 'pointer', borderRadius: 20, padding: isMobile ? '10px 12px' : '14px 16px', marginBottom: isMobile ? 10 : 16, background: gold ? '#F4BC41' : 'linear-gradient(135deg, #ffffff 0%, #f2f6fb 100%)', border: gold ? '1px solid #e0a92e' : '1px solid #d3dfec', borderTop: `3px solid ${accent}`, boxShadow: gold ? '0 14px 34px rgba(9,34,51,0.12)' : '0 14px 34px rgba(9,34,51,0.10), inset 0 1px 0 #fff', color: '#0f2a4a' }}
       >
         <span style={{ position: 'relative', flexShrink: 0, width: Math.round(thumbH * 9 / 16), height: thumbH, borderRadius: 10, overflow: 'hidden', background: '#0b2340', boxShadow: '0 6px 14px rgba(9,34,51,0.28)', border: '2px solid #173b63' }}>
@@ -73,16 +97,31 @@ export function HowToVideoCard({ isMobile, gold = false, accent = '#173b63' }: {
           >
             <X size={20} />
           </button>
-          <video
-            onClick={(e) => e.stopPropagation()}
-            src={siteFileUrl(VIDEO)}
-            poster={siteFileUrl(POSTER)}
-            controls
-            autoPlay
-            playsInline
-            preload="auto"
-            style={{ maxWidth: '100%', maxHeight: '100%', aspectRatio: '9 / 16', height: '100%', borderRadius: 14, background: '#0b2340', boxShadow: '0 20px 60px rgba(0,0,0,0.5)' }}
-          />
+          <div onClick={(e) => e.stopPropagation()} style={{ position: 'relative', height: '100%', maxWidth: '100%', aspectRatio: '9 / 16' }}>
+            <video
+              ref={videoRef}
+              src={siteFileUrl(VIDEO)}
+              poster={siteFileUrl(POSTER)}
+              controls
+              autoPlay
+              playsInline
+              preload="auto"
+              onPlay={() => setPaused(false)}
+              onPause={() => setPaused(true)}
+              style={{ width: '100%', height: '100%', display: 'block', borderRadius: 14, background: '#0b2340', boxShadow: '0 20px 60px rgba(0,0,0,0.5)' }}
+            />
+            {paused && ([-1, 1] as const).map((dir) => (
+              <button
+                key={dir}
+                type="button"
+                aria-label={dir === 1 ? 'Next slide' : 'Previous slide'}
+                onClick={(e) => stepVideo(e.currentTarget.parentElement?.querySelector('video') ?? null, dir)}
+                style={{ position: 'absolute', top: '50%', [dir === 1 ? 'right' : 'left']: 8, transform: 'translateY(-50%)', width: 48, height: 48, borderRadius: 999, border: '2px solid rgba(233,196,106,0.9)', background: 'rgba(11,35,64,0.82)', color: '#e9c46a', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', boxShadow: '0 6px 18px rgba(0,0,0,0.45)', zIndex: 2 }}
+              >
+                {dir === 1 ? <ChevronRight size={28} strokeWidth={2.6} /> : <ChevronLeft size={28} strokeWidth={2.6} />}
+              </button>
+            ))}
+          </div>
         </div>
       )}
     </>

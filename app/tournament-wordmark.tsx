@@ -69,3 +69,16 @@ export function TournamentNameText({ id, size, style }: { id: string; size: numb
     </span>
   );
 }
+
+// The same colored name inside a sentence ("Entry fee for The Masters: $30"): bold at the
+// surrounding text size. The US Open reads "the USOpen", with a plain lowercase "the".
+export function TournamentNameInline({ id, fallback }: { id: string; fallback: string }) {
+  const name = NAME_TEXT[id];
+  if (!name) return <>{fallback}</>;
+  return (
+    <strong style={{ whiteSpace: 'nowrap' }}>
+      {id === 'us-open' ? <span style={{ color: '#111', fontWeight: 800 }}>the </span> : null}
+      {name.parts.map((p) => <span key={p.text} style={{ color: p.color, fontWeight: 800 }}>{p.text}</span>)}
+    </strong>
+  );
+}

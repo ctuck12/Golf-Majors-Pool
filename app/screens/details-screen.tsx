@@ -6,22 +6,24 @@ import type { PoolPage } from '../pool-page-state';
 import { ordinal, type PayoutPlan } from '@/app/lib/payout-plan';
 import { REPORT_TOURNAMENTS } from '../pool-data';
 import { HowToVideoCard } from '../how-to-video';
+import { TournamentNameInline } from '../tournament-wordmark';
 
-// A payout plan in plain words: "1st 67.5% of the pot, 2nd the rest, 3rd double their entry".
+// A payout plan in plain words. Fixed amounts come first, since the percentages are of what's left:
+// "3rd place doubles their entry fee, then 1st place gets 70% of the remaining pot and 2nd place gets the rest".
 function describePlan(plan: PayoutPlan, feeWord: string) {
   const hasFixed = plan.places.some((r) => r.mode === 'fixed' || r.mode === 'fee');
-  return plan.places
-    .map((r, i) => {
-      const what = r.mode === 'percent'
-        ? `${r.value}% of the ${hasFixed ? 'rest of the pot' : 'pot'}`
-        : r.mode === 'fixed'
-          ? formatMoney(r.value)
-          : r.mode === 'fee'
-            ? r.value === 2 ? `double their ${feeWord}` : `${r.value}× the ${feeWord}`
-            : 'the rest';
-      return `${ordinal(i + 1)} ${what}`;
-    })
-    .join(', ');
+  const say = (r: PayoutPlan['places'][number], i: number) => {
+    const who = `${ordinal(i + 1)} place`;
+    if (r.mode === 'fee') return r.value === 2 ? `${who} doubles their ${feeWord}` : `${who} gets ${r.value}× the ${feeWord}`;
+    if (r.mode === 'fixed') return `${who} gets ${formatMoney(r.value)}`;
+    if (r.mode === 'percent') return `${who} gets ${r.value}% of the ${hasFixed ? 'remaining pot' : 'pot'}`;
+    return `${who} gets the rest`;
+  };
+  const list = (xs: string[]) => xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}` : xs[0] ?? '';
+  const isFixed = (r: PayoutPlan['places'][number]) => r.mode === 'fixed' || r.mode === 'fee';
+  const first = plan.places.map((r, i) => isFixed(r) ? say(r, i) : '').filter(Boolean);
+  const then = plan.places.map((r, i) => !isFixed(r) ? say(r, i) : '').filter(Boolean);
+  return first.length && then.length ? `${list(first)}, then ${list(then)}` : list(first.length ? first : then);
 }
 
 // The Details tab: how the pool works. The scoring and cap are the same everywhere; the money lines
@@ -48,11 +50,11 @@ export function DetailsScreen({ p }: { p: PoolPage }) {
   const seasonPool = season ? pool?.seasonPools?.[season] : undefined;
   const moneyLines = [
     fee > 0 || paid.length > 0
-      ? <>{fee > 0 ? <>Entry fee for {tournamentName}: <strong>{formatMoney(fee)}</strong>. </> : null}{plan && !pool?.payoutInfo?.[selectedTournament]?.manual
+      ? <>{fee > 0 ? <>Entry fee for <TournamentNameInline id={selectedTournament} fallback={tournamentName} />: <strong>{formatMoney(fee)}</strong>. </> : null}{plan && !pool?.payoutInfo?.[selectedTournament]?.manual
           ? <><strong>{plan.places.length === 1 ? 'Winner takes all' : `Top ${plan.places.length} paid`}</strong>: {describePlan(plan, 'entry fee')}.</>
           : paid.length ? <><strong>{paid.length === 1 ? 'Winner takes all' : `Top ${paid.length} paid`}.</strong></> : <>Your commissioner will set the payouts.</>}
           {paid.length ? <> Right now: {paid.map((n, i) => `${ordinal(i + 1)} ${formatMoney(n)}`).join(', ')}{plan && !pool?.payoutInfo?.[selectedTournament]?.manual ? ' (grows as entries come in)' : ''}.</> : null}</>
-      : <>No entry fee for {tournamentName}: <strong>bragging rights only.</strong></>,
+      : <>No entry fee for <TournamentNameInline id={selectedTournament} fallback={tournamentName} />: <strong>bragging rights only.</strong></>,
     fee > 0
       ? venmoOn
         ? <>Pay with one tap on <VenmoMark tone="blue" height="0.9em" /> when you submit your picks{pool?.venmo ? <> (to <strong>{formatVenmo(pool.venmo.handle)}</strong>)</> : null}.</>

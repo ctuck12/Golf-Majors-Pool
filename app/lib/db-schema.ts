@@ -187,6 +187,7 @@ alter table users add column if not exists venmo_declined boolean not null defau
 -- Mobile numbers: each user's own (required at sign-up), and numbers a commissioner filled in for
 -- members who haven't added one, so the commissioner can text the whole pool.
 alter table users add column if not exists phone text;
+alter table users add column if not exists tips jsonb;
 alter table league_members add column if not exists phone text;
 do $$
 declare applied integer;

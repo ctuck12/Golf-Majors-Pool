@@ -5,6 +5,7 @@ import { Check, CheckCircle2, Clock, Receipt } from 'lucide-react';
 import { formatMoney } from './lib/venmo';
 import { PAYMENT_METHODS } from './lib/payment-methods';
 import { VenmoMark } from './venmo-mark';
+import { useTip } from './tips';
 
 // Under a member's submitted picks: their entry fee, as a small statement card. Paying through
 // Submit & Pay, or "I already paid" (which asks how they paid), marks it "pending" until the
@@ -33,6 +34,7 @@ export function EntryFeeStatus({
   const [busy, setBusy] = useState(false);
   const [picking, setPicking] = useState(false);
   const [choice, setChoice] = useState<string | null>(null);
+  const paidTip = useTip<HTMLButtonElement>('entry-paid');
   const report = async (paid: boolean, how: string | null = null) => {
     setBusy(true);
     await onReport(paid, how);
@@ -125,7 +127,7 @@ export function EntryFeeStatus({
                   <span>Pay on <VenmoMark height="0.85em" /></span>
                 </button>
               ) : null}
-              <button type="button" disabled={busy} onClick={() => setPicking(true)} style={canPayInApp ? { ...secondary, flex: 1 } : { ...primary, flex: 1 }}>
+              <button ref={paidTip} type="button" disabled={busy} onClick={() => setPicking(true)} style={canPayInApp ? { ...secondary, flex: 1 } : { ...primary, flex: 1 }}>
                 <CheckCircle2 size={16} /> I already paid
               </button>
             </div>

@@ -31,6 +31,8 @@ export type PublicUser = {
   venmoDeclined?: boolean;
   // Mobile number (+15551234567); null until added.
   phone?: string | null;
+  // App tips: which ones they've seen, and whether tips are off.
+  tips?: { off: boolean; seen: string[] };
   // false until a new account enters the code emailed to it (undefined = not tracked, e.g. Redis).
   emailVerified?: boolean;
   pastSeasons?: PastSeasonPicks;

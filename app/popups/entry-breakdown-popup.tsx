@@ -4,6 +4,7 @@ import { TOURNAMENT_TAB_LOGOS, pgaPhoto, playerPhotoSrc, photoOnError, formatPoi
 import type { PoolPage } from '../pool-page-state';
 import { GmpBadge } from '../gmp-badge';
 import { PoweredBy } from '../powered-by';
+import { useTip } from '../tips';
 
 // Moved out of app/page.tsx unchanged. `p` is the page's state (usePoolPage()).
 export function EntryBreakdownPopup({ p }: { p: PoolPage }) {
@@ -34,6 +35,10 @@ export function EntryBreakdownPopup({ p }: { p: PoolPage }) {
     activeStandingGolfers,
     pool,
   } = p;
+  const cardTip = useTip<HTMLButtonElement>('roster-card');
+  const photoTip = useTip<HTMLDivElement>('roster-photo');
+  const roundTip = useTip<HTMLButtonElement>('roster-round');
+  const missedTip = useTip<HTMLButtonElement>('roster-missed');
   // Shown only when this is true (checked in app/page.tsx too).
   if (!(activeStandingEntry)) return null;
   return (
@@ -92,10 +97,14 @@ export function EntryBreakdownPopup({ p }: { p: PoolPage }) {
                 {activeStandingEntry.golfers.length > 0 ? (
                   activeStandingGolfers.map((golfer, index) => {
                     const isActiveGolfer = activeStandingGolferId === golfer.id;
+                    const isOut = (g: { score: string }) => g.score === 'CUT' || g.score === 'MDF' || g.score === 'WD' || g.score === 'DQ';
+                    const firstLive = activeStandingGolfers.findIndex((g) => !isOut(g)) === index;
+                    const firstOut = activeStandingGolfers.findIndex((g) => isOut(g)) === index;
 
                     return (
                     <button
                       key={golfer.id}
+                      ref={index === 0 ? cardTip : undefined}
                       onClick={() => setActiveStandingGolferId(golfer.id)}
                       style={{
                         width: '100%',
@@ -113,7 +122,7 @@ export function EntryBreakdownPopup({ p }: { p: PoolPage }) {
                     >
                       {isMobile ? (
                         <>
-                          <div onClick={(e) => { e.stopPropagation(); openPlayerPopup({ id: golfer.id, name: golfer.name, pgaTourId: golfer.pgaTourId, photoUrl: golfer.photoUrl, worldRank: golfer.worldRank }); }} style={{ width: 86, flexShrink: 0, alignSelf: 'stretch', position: 'relative', background: selectedTournament === 'open' ? '#F4BC41' : '#fff', cursor: 'pointer' }}>
+                          <div ref={index === 0 ? photoTip : undefined} onClick={(e) => { e.stopPropagation(); openPlayerPopup({ id: golfer.id, name: golfer.name, pgaTourId: golfer.pgaTourId, photoUrl: golfer.photoUrl, worldRank: golfer.worldRank }); }} style={{ width: 86, flexShrink: 0, alignSelf: 'stretch', position: 'relative', background: selectedTournament === 'open' ? '#F4BC41' : '#fff', cursor: 'pointer' }}>
                             <img
                               src={playerPhotoSrc(golfer.name, golfer.pgaTourId, golfer.photoUrl)} data-fb={golfer.photoUrl ?? pgaPhoto(golfer.pgaTourId)} onError={photoOnError}
                               alt={golfer.name}
@@ -138,6 +147,7 @@ export function EntryBreakdownPopup({ p }: { p: PoolPage }) {
                                   </div>
                                   <button
                                     className="breakdown-golfer-subtext"
+                                    ref={firstOut ? missedTip : undefined}
                                     onClick={(e) => { e.stopPropagation(); setCutScorecardGolfer({ name: golfer.name, pgaTourId: golfer.pgaTourId, photoUrl: golfer.photoUrl }); setCutScorecardData(null); setCutScorecardLoading(true); fetch(`/api/scorecard?tournamentId=${tournament.id}&playerName=${encodeURIComponent(golfer.name)}&round=2`).then(r => r.json()).then(setCutScorecardData).catch(() => setCutScorecardData(null)).finally(() => setCutScorecardLoading(false)); }}
                                     style={{ background: '#cc2944', border: '1.5px solid #7b1a13', borderRadius: 999, padding: isMobile ? '3.5px 8.5px' : '1px 6px', cursor: 'pointer', marginTop: 2, fontSize: isMobile ? 9 : 8, fontWeight: 800, color: '#fff', letterSpacing: '0.06em', boxShadow: '0 2px 8px rgba(150,30,30,0.45)', textTransform: 'uppercase' }}
                                   >{golfer.score === 'WD' ? 'WITHDREW' : golfer.score === 'DQ' ? 'DISQUALIFIED' : golfer.score === 'MDF' ? 'MDF' : 'MISSED CUT'}</button>
@@ -151,6 +161,7 @@ export function EntryBreakdownPopup({ p }: { p: PoolPage }) {
                               {golfer.score !== 'CUT' && golfer.score !== 'MDF' && golfer.score !== 'WD' && golfer.score !== 'DQ' && (
                                 <div className="breakdown-golfer-subtext" style={{ marginTop: 2, color: selectedTournament === 'open' ? '#1a1a1a' : '#50616f', fontSize: 12, display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'baseline' }}>
                                   <button
+                                    ref={firstLive ? roundTip : undefined}
                                     onClick={(e) => {
                                       e.stopPropagation();
                                       setScorecardGolferName(golfer.name);
@@ -178,7 +189,7 @@ export function EntryBreakdownPopup({ p }: { p: PoolPage }) {
                         </>
                       ) : (
                         <>
-                          <div onClick={(e) => { e.stopPropagation(); openPlayerPopup({ id: golfer.id, name: golfer.name, pgaTourId: golfer.pgaTourId, photoUrl: golfer.photoUrl, worldRank: golfer.worldRank }); }} style={{ width: 76, flexShrink: 0, alignSelf: 'stretch', position: 'relative', background: selectedTournament === 'open' ? '#F4BC41' : '#fff', cursor: 'pointer' }}>
+                          <div ref={index === 0 ? photoTip : undefined} onClick={(e) => { e.stopPropagation(); openPlayerPopup({ id: golfer.id, name: golfer.name, pgaTourId: golfer.pgaTourId, photoUrl: golfer.photoUrl, worldRank: golfer.worldRank }); }} style={{ width: 76, flexShrink: 0, alignSelf: 'stretch', position: 'relative', background: selectedTournament === 'open' ? '#F4BC41' : '#fff', cursor: 'pointer' }}>
                             <img
                               src={playerPhotoSrc(golfer.name, golfer.pgaTourId, golfer.photoUrl)} data-fb={golfer.photoUrl ?? pgaPhoto(golfer.pgaTourId)} onError={photoOnError}
                               alt={golfer.name}
@@ -203,6 +214,7 @@ export function EntryBreakdownPopup({ p }: { p: PoolPage }) {
                                   </div>
                                   <button
                                     className="breakdown-golfer-subtext"
+                                    ref={firstOut ? missedTip : undefined}
                                     onClick={(e) => { e.stopPropagation(); setCutScorecardGolfer({ name: golfer.name, pgaTourId: golfer.pgaTourId, photoUrl: golfer.photoUrl }); setCutScorecardData(null); setCutScorecardLoading(true); fetch(`/api/scorecard?tournamentId=${tournament.id}&playerName=${encodeURIComponent(golfer.name)}&round=2`).then(r => r.json()).then(setCutScorecardData).catch(() => setCutScorecardData(null)).finally(() => setCutScorecardLoading(false)); }}
                                     style={{ background: '#cc2944', border: '1.5px solid #7b1a13', borderRadius: 999, padding: isMobile ? '3.5px 8.5px' : '1px 6px', cursor: 'pointer', marginTop: 2, fontSize: isMobile ? 9 : 8, fontWeight: 800, color: '#fff', letterSpacing: '0.06em', boxShadow: '0 2px 8px rgba(150,30,30,0.45)', textTransform: 'uppercase' }}
                                   >{golfer.score === 'WD' ? 'WITHDREW' : golfer.score === 'DQ' ? 'DISQUALIFIED' : golfer.score === 'MDF' ? 'MDF' : 'MISSED CUT'}</button>
@@ -216,6 +228,7 @@ export function EntryBreakdownPopup({ p }: { p: PoolPage }) {
                               {golfer.score !== 'CUT' && golfer.score !== 'MDF' && golfer.score !== 'WD' && golfer.score !== 'DQ' && (
                                 <div className="breakdown-golfer-subtext" style={{ marginTop: 2, color: selectedTournament === 'open' ? '#1a1a1a' : '#50616f', fontSize: 11, display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'baseline' }}>
                                   <button
+                                    ref={firstLive ? roundTip : undefined}
                                     onClick={(e) => {
                                       e.stopPropagation();
                                       setScorecardGolferName(golfer.name);

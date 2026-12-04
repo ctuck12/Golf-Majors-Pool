@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Play, X } from 'lucide-react';
 import { siteFileUrl } from './native-bridge';
 import { HOW_TO_STOPS } from './how-to-video-timeline';
+import { OPEN_HOW_TO_EVENT } from './tips';
 
 // The "How to Play" video at the top of the Details tab: a tap-to-watch card that opens the video
 // full screen. The video lives on the website only (public/videos, left out of the app bundle).
@@ -34,12 +35,19 @@ function stopTarget(stops: number[], t: number, dir: 1 | -1): number | null {
 // `gold`: The Open's gold theme, matching the other Details cards.
 // `accent`: the top edge color, the same as the other Details cards.
 // `venmo`: the league collects entry fees with Venmo. `places`: how many places it pays (1-3).
-export function HowToVideoCard({ isMobile, gold = false, accent = '#173b63', venmo = false, places = 3 }: { isMobile: boolean; gold?: boolean; accent?: string; venmo?: boolean; places?: number }) {
+// `buttonRef`: lets a first-time tip point at the card.
+export function HowToVideoCard({ isMobile, gold = false, accent = '#173b63', venmo = false, places = 3, buttonRef }: { isMobile: boolean; gold?: boolean; accent?: string; venmo?: boolean; places?: number; buttonRef?: (el: HTMLButtonElement | null) => void }) {
   const key = videoKey(venmo, Math.min(3, Math.max(1, Math.round(places))));
   const stops = HOW_TO_STOPS[key] ?? [];
   const [open, setOpen] = useState(false);
   const [paused, setPaused] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
+  // The first-visit welcome card's "Watch the how-to" opens the video here.
+  useEffect(() => {
+    const openVideo = () => { setPaused(false); setOpen(true); };
+    window.addEventListener(OPEN_HOW_TO_EVENT, openVideo);
+    return () => window.removeEventListener(OPEN_HOW_TO_EVENT, openVideo);
+  }, []);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -70,6 +78,7 @@ export function HowToVideoCard({ isMobile, gold = false, accent = '#173b63', ven
   return (
     <>
       <button
+        ref={buttonRef}
         type="button"
         onClick={() => { setPaused(false); setOpen(true); }}
         style={{ width: '100%', display: 'flex', alignItems: 'center', gap: isMobile ? 12 : 16, textAlign: 'left', cursor: 'pointer', borderRadius: 20, padding: isMobile ? '10px 12px' : '14px 16px', marginBottom: isMobile ? 10 : 16, background: gold ? '#F4BC41' : 'linear-gradient(135deg, #ffffff 0%, #f2f6fb 100%)', border: gold ? '1px solid #e0a92e' : '1px solid #d3dfec', borderTop: `3px solid ${accent}`, boxShadow: gold ? '0 14px 34px rgba(9,34,51,0.12)' : '0 14px 34px rgba(9,34,51,0.10), inset 0 1px 0 #fff', color: '#0f2a4a' }}

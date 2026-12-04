@@ -48,7 +48,6 @@ export function AdminSetupCard({
   const fees = Object.values(pool.entryFees ?? {}).filter((n): n is number => !!n && n > 0);
   const venmoOn = pool.venmoEnabled !== false;
   const hasPayment = venmoOn ? !!pool.venmo || !!pool.paymentNote : !!pool.paymentNote;
-  const members = pool.memberCount ?? 0;
 
   const steps: Step[] = [];
   if (pool.seasonExpired) {
@@ -97,16 +96,6 @@ export function AdminSetupCard({
     action: pool.payoutPlan ? 'Change' : 'Set up',
     onClick: onPayouts,
   });
-  steps.push({
-    key: 'invite',
-    title: 'Invite members',
-    detail: members > 1 ? `${members} members so far. Add more any time.` : 'Share your league code or link.',
-    done: members > 1,
-    optional: true,
-    action: 'Invite',
-    onClick: onInvite,
-  });
-
   const required = steps.filter((s) => !s.optional);
   const doneCount = required.filter((s) => s.done).length;
   const allSet = doneCount === required.length;

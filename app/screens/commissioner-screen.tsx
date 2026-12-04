@@ -4,7 +4,7 @@ import { type CSSProperties, type ReactNode } from 'react';
 import { VenmoMark } from '../venmo-mark';
 import { formatVenmo } from '@/app/lib/venmo';
 import { currentTournamentMeta, effectiveLockTime } from '@/app/lib/tournament-config';
-import { AlertCircle, ArrowLeft, Award, Layers, BookOpen, ChevronRight, Calendar, CircleUserRound, CheckCircle2, DollarSign, Eye, EyeOff, Lock, LogOut, MessageSquareText, Pencil, RefreshCw, Save, Search, Send, Trophy, Users } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Award, Layers, BookOpen, ChevronRight, Calendar, CircleUserRound, CheckCircle2, DollarSign, Eye, EyeOff, Lock, LogOut, MessageSquareText, Pencil, RefreshCw, Save, Search, Send, ShieldCheck, Trophy, Users } from 'lucide-react';
 import { SALARY_CAP, REQUIRED_GOLFERS, totalParFor, TOURNAMENTS, getFlagSrc, getCountryLabel, TOURNAMENT_TAB_LOGOS, TOURNAMENT_EVENT_LOGOS, eventLogoStyle, pgaPhoto, playerPhotoSrc, photoOnError, MOBILE_TWO_LINE_NAMES, MOBILE_CUSTOM_SPLITS, utcToCentralInput, shouldShowPreTournamentView, fieldStyle, FOUNDER_POOL_ID } from '../pool-data';
 import type { PoolPage } from '../pool-page-state';
 import { TournamentNameText, TournamentWordmark } from '../tournament-wordmark';
@@ -175,17 +175,25 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
       </div>
     </section>
   );
-  // A clear break between parts of the page ("Your league", "Whole app").
-  const partDivider = (label: string, sub: string) => (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: isMobile ? 6 : 10 }}>
-      <div style={{ flex: 1, height: 1, background: '#cfdae5' }} />
-      <div style={{ textAlign: 'center' }}>
-        <div style={{ fontSize: 12, fontWeight: 900, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#173b63' }}>{label}</div>
-        <div style={{ fontSize: 11, fontWeight: 700, color: '#8a99a6', marginTop: 1 }}>{sub}</div>
+  // The banner that starts each part of the app admin's page: their own league (navy), then the
+  // whole-app tools (dark with gold, inside a gold-tinted panel) so the two read as different places.
+  const partBanner = (kind: 'league' | 'app') => {
+    const app = kind === 'app';
+    const Icon = app ? ShieldCheck : Trophy;
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, borderRadius: 16, padding: isMobile ? '11px 14px' : '13px 18px', background: app ? 'linear-gradient(135deg, #23272e 0%, #3b414b 100%)' : 'linear-gradient(135deg, #173b63 0%, #2f5f96 100%)', boxShadow: app ? '0 10px 24px rgba(20,22,26,0.25)' : '0 10px 24px rgba(23,59,99,0.22)' }}>
+        <div style={{ width: isMobile ? 34 : 38, height: isMobile ? 34 : 38, borderRadius: 10, background: app ? 'rgba(242,201,76,0.18)' : 'rgba(255,255,255,0.16)', color: app ? '#f2c94c' : '#fff', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
+          <Icon size={isMobile ? 19 : 21} />
+        </div>
+        <div style={{ minWidth: 0, flex: 1 }}>
+          <div style={{ fontSize: isMobile ? 15 : 16, fontWeight: 900, letterSpacing: '0.06em', textTransform: 'uppercase', color: app ? '#f2c94c' : '#fff' }}>{app ? 'App admin' : 'Your league'}</div>
+          <div style={{ fontSize: isMobile ? 12 : 13, fontWeight: 600, color: 'rgba(255,255,255,0.78)', marginTop: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {app ? 'Affects every league · only you see this' : 'Settings for just this league'}
+          </div>
+        </div>
       </div>
-      <div style={{ flex: 1, height: 1, background: '#cfdae5' }} />
-    </div>
-  );
+    );
+  };
   const openMembers = () => { setCommissionerRosterMemberId(null); setCommissionerMemberSearch(''); setShowAddMemberForm(false); setCommissionerConsoleView('members'); };
   const openPoolTool = (key: 'tiebreak' | 'roundLeader' | 'markStatus') => { setPoolToolConfirm(null); setPoolToolModal(key); };
   const openPoolLock = () => {
@@ -200,7 +208,7 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
     <main style={{ marginTop: isMobile ? 12 : 24, display: 'grid', gap: isMobile ? 12 : 20 }}>
             {commissionerConsoleView === 'dashboard' ? (
               <>
-              {isAppAdmin ? partDivider('Your league', 'Just this pool') : null}
+              {isAppAdmin ? partBanner('league') : null}
               {pool ? (
                 <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? 10 : 12, background: '#fff', border: '1px solid #dbe5ef', borderRadius: 16, padding: isMobile ? '10px 10px 10px 12px' : '12px 14px', boxShadow: '0 6px 18px rgba(23,59,99,0.08)' }}>
                   <div style={{ width: isMobile ? 36 : 40, height: isMobile ? 36 : 40, borderRadius: 11, background: 'linear-gradient(135deg, #e8f1fb 0%, #d6e6f7 100%)', color: '#173b63', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
@@ -216,7 +224,7 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
                   </button>
                 </div>
               ) : null}
-              {pool?.role === 'commissioner' ? (
+              {pool?.role === 'commissioner' && !isAppAdmin ? (
                 <button
                   type="button"
                   onClick={() => setGuideOpen(true)}
@@ -235,7 +243,7 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
                   <ChevronRight size={18} style={{ flexShrink: 0, opacity: 0.8 }} />
                 </button>
               ) : null}
-              {isCommissioner && pool ? (
+              {isCommissioner && pool && !isAppAdmin ? (
                 <AdminSetupCard
                   pool={pool}
                   isMobile={isMobile}
@@ -707,8 +715,8 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
               );
             })()}
             {isAppAdmin ? (
-              <>
-                {partDivider('Whole app', 'Every league · only you see this')}
+              <div style={{ marginTop: isMobile ? 10 : 16, background: '#f7f0dc', border: '1.5px solid #e6d29a', borderRadius: 24, padding: isMobile ? 8 : 12, display: 'grid', gap: isMobile ? 10 : 16 }}>
+                {partBanner('app')}
             <section
               style={{
                 background: '#fff',
@@ -860,7 +868,7 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
                   { key: 'roundLeader', title: 'Round Leader Tools', sub: 'Clear a mis-captured round leader', Icon: RefreshCw, open: () => openPoolTool('roundLeader') },
                   ...(isCommissioner ? [] : [{ key: 'members', title: 'Member Management', sub: 'Everyone in the league', Icon: Users, open: openMembers }]),
                 ])}
-              </>
+              </div>
             ) : null}
             <div style={{ display: 'flex', justifyContent: 'center' }}>
               <button

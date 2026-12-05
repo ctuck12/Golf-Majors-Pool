@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Check, Copy, Share2 } from 'lucide-react';
 import { buildPoolMessage } from './lib/pool-message';
 import type { PayoutPlan } from './lib/payout-plan';
@@ -22,8 +22,7 @@ export type PoolMessageTournament = {
 };
 
 export function PoolMessageModal<S = unknown>({
-  tournaments,
-  initialTournamentId,
+  tournament,
   leagueName,
   joinCode,
   entryFees,
@@ -38,10 +37,12 @@ export function PoolMessageModal<S = unknown>({
   salaryCap,
   onSession,
   showLogo = true,
+  headerBg,
+  logo,
   onClose,
 }: {
-  tournaments: PoolMessageTournament[];
-  initialTournamentId: TournamentId;
+  // The current or upcoming tournament.
+  tournament: PoolMessageTournament;
   leagueName: string;
   joinCode: string | null;
   entryFees: Partial<Record<TournamentId, number>>;
@@ -57,10 +58,12 @@ export function PoolMessageModal<S = unknown>({
   onSession: (payload: S) => void;
   // The GMP badge in the header (every league but Founders).
   showLogo?: boolean;
+  // The header color (the tournament's) and what shows left of the X in place of the GMP badge
+  // (the founder league's white tournament logo).
+  headerBg?: string;
+  logo?: ReactNode;
   onClose: () => void;
 }) {
-  const [tournamentId, setTournamentId] = useState<TournamentId>(initialTournamentId);
-  const tournament = tournaments.find((t) => t.id === tournamentId) ?? tournaments[0];
   const timeZone = typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone : undefined;
   const standard = buildPoolMessage({
     tournamentName: tournament.fullName,
@@ -79,9 +82,9 @@ export function PoolMessageModal<S = unknown>({
     rosterSize,
     salaryCap,
   });
-  // Edits are kept per tournament until the pop-up closes; switching tournaments shows that one's.
-  const [edits, setEdits] = useState<Partial<Record<TournamentId, string>>>({});
-  const text = edits[tournament.id] ?? standard;
+  // An edit is kept until the pop-up closes; otherwise the message follows the league's settings.
+  const [edited, setEdited] = useState<string | null>(null);
+  const text = edited ?? standard;
   const [editing, setEditing] = useState(false);
   const [copied, setCopied] = useState(false);
   const [view, setView] = useState<OutreachView>('main');
@@ -141,7 +144,7 @@ export function PoolMessageModal<S = unknown>({
 
   if (view !== 'main') {
     return (
-      <Modal title={subTitles[view]} subtitle={tournament.fullName} onBack={() => setView('main')} showLogo={showLogo} onClose={onClose} compact>
+      <Modal title={subTitles[view]} subtitle={tournament.fullName} onBack={() => setView('main')} showLogo={showLogo} headerBg={headerBg} logo={logo} onClose={onClose} compact>
         {outreach.error && outreach.status ? <div style={{ fontSize: 13, color: '#a61b1b' }}>{outreach.error}</div> : null}
         {view === 'group' ? <GroupTextView<S> outreach={outreach} message={text} onSession={onSession} onOneByOne={() => { setMode('one'); setView('one'); }} /> : null}
         {view === 'one' ? <OneByOneView<S> outreach={outreach} message={text} onSession={onSession} /> : null}
@@ -151,35 +154,16 @@ export function PoolMessageModal<S = unknown>({
   }
 
   return (
-    <Modal title="Message Your Pool" showLogo={showLogo} onClose={onClose} compact>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-        {tournaments.map((t) => {
-          const active = t.id === tournament.id;
-          return (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setTournamentId(t.id)}
-              style={{ border: active ? '1.5px solid #173b63' : '1px solid #d7e0e8', background: active ? '#173b63' : '#fff', color: active ? '#fff' : '#0f1720', borderRadius: 999, padding: '7px 12px', fontSize: 13, fontWeight: 800, cursor: 'pointer' }}
-            >
-              {t.label}
-            </button>
-          );
-        })}
-      </div>
-
-      {!tournament.picksOpen ? (
-        <div style={{ background: '#fff7e6', border: '1px solid #f3d38b', borderRadius: 12, padding: '10px 12px', fontSize: 13, color: '#5c4310', lineHeight: 1.45 }}>
-          Picks aren&apos;t open yet for {tournament.label}. They open once the field is set, usually the Monday of tournament week; send this then.
-        </div>
-      ) : null}
-
-      <div style={{ border: '1px solid #e2e9ef', borderRadius: 14, background: '#f7fafc', padding: '11px 13px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+    <Modal title="Message Your Pool" showLogo={showLogo} headerBg={headerBg} logo={logo} onClose={onClose} compact>
+      <div style={{ border: '1px solid #e2e9ef', borderRadius: 14, background: '#f7fafc', padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-          <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.08em', color: '#5b6b79' }}>YOUR MESSAGE</div>
+          <div style={{ minWidth: 0, display: 'grid', gap: 1 }}>
+            <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.08em', color: '#5b6b79', whiteSpace: 'nowrap' }}>{tournament.label.toUpperCase()}</div>
+            {!tournament.picksOpen ? <div style={{ fontSize: 11.5, fontWeight: 700, color: '#9a5212' }}>Picks aren&apos;t open yet; send once they are</div> : null}
+          </div>
           <div style={{ display: 'flex', gap: 14 }}>
-            {edits[tournament.id] !== undefined ? (
-              <button type="button" onClick={() => setEdits((current) => ({ ...current, [tournament.id]: undefined }))} style={{ ...linkButton, color: '#6b7b88', fontWeight: 700 }}>
+            {edited !== null ? (
+              <button type="button" onClick={() => setEdited(null)} style={{ ...linkButton, color: '#6b7b88', fontWeight: 700 }}>
                 Reset
               </button>
             ) : null}
@@ -199,28 +183,20 @@ export function PoolMessageModal<S = unknown>({
           </div>
         </div>
         {editing ? (
-          <>
-            <textarea
-              ref={textRef}
-              aria-label="Message"
-              value={text}
-              onChange={(event) => setEdits((current) => ({ ...current, [tournament.id]: event.target.value }))}
-              rows={10}
-              style={{ width: '100%', boxSizing: 'border-box', borderRadius: 10, border: '1px solid #d7e0e8', padding: '10px 12px', fontSize: 16, lineHeight: 1.45, color: '#0f1720', background: '#fff', resize: 'vertical', fontFamily: 'inherit' }}
-            />
-            <div style={{ fontSize: 12, color: '#6b7b88', lineHeight: 1.4 }}>
-              The entry fee, how to pay and payouts come from your pool settings, and the lock time is in your time zone.
-            </div>
-          </>
+          <textarea
+            ref={textRef}
+            aria-label="Message"
+            value={text}
+            onChange={(event) => setEdited(event.target.value)}
+            style={{ width: '100%', height: 96, boxSizing: 'border-box', borderRadius: 10, border: '1px solid #d7e0e8', padding: '8px 10px', fontSize: 16, lineHeight: 1.45, color: '#0f1720', background: '#fff', resize: 'none', fontFamily: 'inherit' }}
+          />
         ) : (
-          <button
-            type="button"
+          <div
             onClick={() => setEditing(true)}
-            aria-label="Edit message"
-            style={{ background: 'none', border: 'none', padding: 0, textAlign: 'left', cursor: 'pointer', fontSize: 13, color: '#3d4b58', lineHeight: 1.45, display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden', whiteSpace: 'pre-line', fontFamily: 'inherit' }}
+            style={{ maxHeight: 96, overflowY: 'auto', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain', background: '#fff', border: '1px solid #e2e9ef', borderRadius: 10, padding: '8px 10px', fontSize: 13.5, color: '#1d2a36', lineHeight: 1.5, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', cursor: 'text' }}
           >
-            {text.replace(/\n{2,}/g, '\n')}
-          </button>
+            {text}
+          </div>
         )}
       </div>
 

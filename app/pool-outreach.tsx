@@ -312,7 +312,7 @@ export function OutreachCards({
               {sent
                 ? `Sent ${shortTime(sent.sentAt)} · ${opened} of ${sent.recipients} opened`
                 : pushable.length
-                  ? `Not sent yet · ${pushable.length} ${pushable.length === 1 ? 'member gets' : 'members get'} app notifications`
+                  ? `Not sent yet · ${pushable.length} can get it`
                   : 'No one has app notifications on yet'}
             </div>
           </div>
@@ -333,9 +333,7 @@ export function OutreachCards({
         ) : null}
         {sent ? (
           <button type="button" onClick={() => onView('notify')} style={link}>See who opened it</button>
-        ) : pushable.length ? (
-          <div style={{ fontSize: 12, color: '#6b7b88', lineHeight: 1.4 }}>Shows on their phone right away. You&apos;ll see who opened it.</div>
-        ) : (
+        ) : pushable.length ? null : (
           <div style={{ fontSize: 12, color: '#6b7b88', lineHeight: 1.4 }}>Members get these once they use the iPhone app with notifications on. Text everyone for now.</div>
         )}
       </div>
@@ -378,13 +376,6 @@ export function OutreachCards({
               ? `Keep texting (${texted} of ${withPhone.length} done)`
               : `Text one by one (${withPhone.length})`}
         </button>
-        <div style={{ fontSize: 12, color: '#6b7b88', lineHeight: 1.4 }}>
-          {mode === 'group' ? (
-            <>Everyone in one text; replies go to the group. Want private texts? Pick <b>One by one</b>.</>
-          ) : (
-            <>Each member gets their own text, opened for you one at a time. Your progress is saved.</>
-          )}
-        </div>
       </div>
     </>
   );

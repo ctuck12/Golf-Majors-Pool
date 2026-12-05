@@ -62,7 +62,7 @@ export function DetailsScreen({ p }: { p: PoolPage }) {
       : <>No entry fee for <TournamentNameInline id={selectedTournament} fallback={tournamentName} />: <strong>bragging rights only.</strong></>,
     fee > 0
       ? venmoOn
-        ? <>Pay with one tap on <VenmoMark tone="blue" height="0.9em" /> when you submit your picks{pool?.venmo ? <> (to <strong>{formatVenmo(pool.venmo.handle)}</strong>)</> : null}.</>
+        ? <>Pay with one tap on <VenmoMark tone="blue" height="0.9em" /> when you submit your picks<br />(paid to commissioner)</>
         : pool?.paymentNote
           ? <>How to pay: <strong>{pool.paymentNote}</strong></>
           : <>Ask your commissioner how to pay.</>

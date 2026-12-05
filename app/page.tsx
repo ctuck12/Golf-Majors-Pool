@@ -10,6 +10,7 @@ import { PhoneStep, VenmoSetupStep, VerifyEmailGate } from './onboarding';
 import { AdminLeaguesModal } from './admin-leagues';
 import { VenmoMark } from './venmo-mark';
 import { PoolMessageModal } from './pool-message';
+import { ResetCodeStep } from './reset-code';
 import { MESSAGE_TOURNAMENT_NAMES } from './lib/pool-message';
 import { AnnouncementPopup, PoolAnnouncementModal } from './pool-announcement';
 import { FounderPopupLogo } from './founder-popup-logo';
@@ -962,9 +963,15 @@ export default function Page() {
                     onClick={(e) => e.stopPropagation()}
                     style={{ background: '#fff', borderRadius: 20, padding: 28, width: '100%', maxWidth: 400, boxShadow: '0 18px 48px rgba(9,34,51,0.25)' }}
                   >
-                    <div style={{ fontSize: 18, fontWeight: 900, color: '#0f1720', marginBottom: 16 }}>Forgot Password</div>
+                    {forgotSent && !forgotEmailExists ? null : <div style={{ fontSize: 18, fontWeight: 900, color: '#0f1720', marginBottom: 16 }}>Forgot Password</div>}
 
-                    {!forgotEmailExists ? (
+                    {forgotSent && !forgotEmailExists ? (
+                      <ResetCodeStep
+                        email={forgotEmail.trim()}
+                        onBack={() => { setForgotSent(false); setForgotMessage(''); }}
+                        onVerified={(token) => { setResetToken(token); setForgotEmailExists(true); setForgotNewPassword(''); setForgotMessage(''); }}
+                      />
+                    ) : !forgotEmailExists ? (
                       <>
                         <input
                           type="email"
@@ -1063,6 +1070,7 @@ export default function Page() {
                         </button>
                       </>
                     )}
+                    {forgotSent && !forgotEmailExists ? null : (
                     <button
                       type="button"
                       onClick={() => setForgotOpen(false)}
@@ -1070,6 +1078,7 @@ export default function Page() {
                     >
                       Cancel
                     </button>
+                    )}
                   </div>
                 </div>
               )}

@@ -240,7 +240,7 @@ export async function confirmEmailWithCode(userId: string, code: string) {
   await (await postgresOnly()).markEmailVerified(userId);
 }
 
-// Issues a one-time reset token for the account using this email. Returns null when no account
+// Issues a one-time reset token (and code) for the account using this email. Returns null when no account
 // matches, or when a link was already sent to this email in the last minute (stops email floods).
 export async function createPasswordResetToken(email: string) {
   const normalized = normalizeEmail(email);
@@ -263,7 +263,33 @@ export async function createPasswordResetToken(email: string) {
 
   const token = randomBytes(32).toString('hex');
   await redis.setex(passwordResetKey(token), PASSWORD_RESET_TTL_SECONDS, user.id);
-  return { token, email: user.email, displayName: user.displayName };
+  // The same email also carries a 6-digit code, for typing into the app instead of tapping the link.
+  // A newer request replaces the older code. Only its hash is stored; 5 wrong tries uses it up.
+  const code = String(randomBytes(4).readUInt32BE(0) % 1_000_000).padStart(6, '0');
+  await redis.set(passwordResetCodeKey(normalized), JSON.stringify({ userId: user.id, hash: hashEmailCode(user.id, code), attempts: 0 }), 'EX', PASSWORD_RESET_TTL_SECONDS);
+  return { token, code, email: user.email, displayName: user.displayName };
+}
+
+function passwordResetCodeKey(email: string) {
+  return `password-reset-code:${email}`;
+}
+
+// Trades a correct reset code for a one-time reset token (the same kind the email link carries).
+export async function exchangePasswordResetCode(email: string, code: string) {
+  const key = passwordResetCodeKey(normalizeEmail(email));
+  const raw = await redis.get(key);
+  if (!raw) throw new Error('That code has expired. Tap Resend email for a new one.');
+  const stored = JSON.parse(raw) as { userId: string; hash: string; attempts: number };
+  if (stored.attempts >= EMAIL_CODE_MAX_ATTEMPTS) throw new Error('Too many tries. Tap Resend email for a new code.');
+  if (stored.hash !== hashEmailCode(stored.userId, code.trim())) {
+    const ttl = await redis.ttl(key);
+    await redis.set(key, JSON.stringify({ ...stored, attempts: stored.attempts + 1 }), 'EX', Math.max(ttl, 1));
+    throw new Error("That code isn't right. Check the email and try again.");
+  }
+  await redis.del(key);
+  const token = randomBytes(32).toString('hex');
+  await redis.setex(passwordResetKey(token), PASSWORD_RESET_TTL_SECONDS, stored.userId);
+  return token;
 }
 
 // Lets the next request through right away, e.g. after the reset email failed to send.

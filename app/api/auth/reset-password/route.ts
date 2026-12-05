@@ -5,19 +5,26 @@ import {
   clearPasswordResetThrottle,
   createPasswordResetToken,
   createSession,
+  exchangePasswordResetCode,
   getSessionContext,
   resetPasswordWithToken,
   SESSION_COOKIE_NAME,
 } from '../../../lib/pool-store';
 
-const SENT_MESSAGE = 'If an account exists for that email, we sent a password reset link. It expires in 1 hour.';
+const SENT_MESSAGE = 'If an account exists for that email, we sent a reset code and link. They expire in 1 hour.';
 const NOT_CONFIGURED_MESSAGE = 'Password resets are handled by your commissioner for now. Ask them to set a new password for you.';
 
-// POST { email }               → emails a one-time reset link (same reply whether or not the account exists)
+// POST { email }               → emails a one-time reset code and link (same reply whether or not the account exists)
+// POST { email, code }         → trades the code for a reset token: { token }
 // POST { token, newPassword }  → sets the new password from that link and signs the user in
 export async function POST(request: Request) {
   try {
-    const body = (await request.json()) as { email?: string; token?: string; newPassword?: string };
+    const body = (await request.json()) as { email?: string; code?: string; token?: string; newPassword?: string };
+
+    if (body.code !== undefined && !body.token) {
+      const token = await exchangePasswordResetCode(body.email ?? '', String(body.code));
+      return NextResponse.json({ token });
+    }
 
     if (body.token) {
       const user = await resetPasswordWithToken(body.token, body.newPassword ?? '');
@@ -50,7 +57,7 @@ export async function POST(request: Request) {
     const reset = await createPasswordResetToken(email);
     if (reset) {
       try {
-        await sendPasswordResetEmail({ to: reset.email, displayName: reset.displayName, token: reset.token });
+        await sendPasswordResetEmail({ to: reset.email, displayName: reset.displayName, token: reset.token, code: reset.code });
       } catch (error) {
         console.error('Password reset email failed', error);
         await clearPasswordResetThrottle(reset.email);

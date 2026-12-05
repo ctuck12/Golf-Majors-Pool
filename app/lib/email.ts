@@ -43,31 +43,33 @@ async function sendEmail(input: { to: string; subject: string; html: string; tex
   }
 }
 
-export async function sendPasswordResetEmail(input: { to: string; displayName: string; token: string }) {
+export async function sendPasswordResetEmail(input: { to: string; displayName: string; token: string; code: string }) {
   const link = `${appBaseUrl()}/?reset=${encodeURIComponent(input.token)}`;
   const name = escapeHtml(input.displayName);
 
   await sendEmail({
     to: input.to,
-    subject: 'Reset your Golf Majors Pool password',
+    subject: `${input.code} is your Golf Majors Pool reset code`,
     text: [
       `Hi ${input.displayName},`,
       '',
-      'Use this link to set a new password for Golf Majors Pool:',
+      `Your password reset code is ${input.code}. Enter it in the app, or use this link to set a new password:`,
       link,
       '',
-      "The link works once and expires in 1 hour. If you didn't ask for this, you can ignore this email.",
+      "The code and link work once and expire in 1 hour. If you didn't ask for this, you can ignore this email.",
     ].join('\n'),
     html: `
       <div style="font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#0f1720">
         ${emailHeader()}
         <h2 style="margin:0 0 16px">Reset your password</h2>
         <p>Hi ${name},</p>
-        <p>Tap the button below to set a new password for Golf Majors Pool.</p>
+        <p>Enter this code in the app:</p>
+        <p style="margin:16px 0;font-size:32px;font-weight:800;letter-spacing:8px;color:#173b63">${input.code}</p>
+        <p>Or tap the button below to set a new password for Golf Majors Pool.</p>
         <p style="margin:24px 0">
           <a href="${link}" style="background:#315f95;color:#fff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:12px;display:inline-block">Set a new password</a>
         </p>
-        <p style="font-size:13px;color:#5b6b79">The link works once and expires in 1 hour. If you didn't ask for this, you can ignore this email.</p>
+        <p style="font-size:13px;color:#5b6b79">The code and link work once and expire in 1 hour. If you didn't ask for this, you can ignore this email.</p>
       </div>`,
   });
 }

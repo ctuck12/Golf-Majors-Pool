@@ -1,4 +1,4 @@
-import { formatMoney, formatVenmo } from './venmo';
+import { formatMoney } from './venmo';
 import { ordinal, type PayoutPlan, type PayoutRule } from './payout-plan';
 
 // The text a commissioner copies and sends to their pool the week of a tournament. Lines for an
@@ -41,77 +41,51 @@ export type PoolMessageInput = {
 export function formatLockTime(iso: string, timeZone?: string) {
   const d = new Date(iso);
   const opts = timeZone ? { timeZone } : {};
-  const day = d.toLocaleDateString('en-US', { ...opts, weekday: 'long', month: 'short', day: 'numeric' });
+  const day = d.toLocaleDateString('en-US', { ...opts, weekday: 'short', month: 'short', day: 'numeric' });
   const time = d.toLocaleTimeString('en-US', { ...opts, hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
-  return `${day} at ${time}`;
+  return `${day}, ${time}`;
 }
 
-// How a place is paid, in words for members ("67.5% of the pot after 3rd place is paid").
-function describeForMembers(rule: PayoutRule, fixedPlaces: number[], fee: number) {
-  if (rule.mode === 'rest') return 'the rest of the pot';
+const pct = (value: number) => `${Number.isInteger(value) ? value : value.toFixed(1)}%`;
+
+// One place's share, short ("70%", "the rest", "$60").
+function share(rule: PayoutRule, fee: number) {
+  if (rule.mode === 'rest') return 'the rest';
   if (rule.mode === 'fixed') return formatMoney(rule.value);
-  if (rule.mode === 'fee') {
-    const multiple = Number.isInteger(rule.value) ? String(rule.value) : rule.value.toFixed(1);
-    const why = rule.value === 1 ? 'their entry fee back' : rule.value === 2 ? 'doubles their money' : rule.value === 3 ? 'triples their money' : `${multiple}× the entry fee`;
-    return fee > 0 ? `${formatMoney(rule.value * fee)} (${why})` : why;
-  }
-  const pct = `${Number.isInteger(rule.value) ? rule.value : rule.value.toFixed(1)}%`;
-  if (fixedPlaces.length === 0) return `${pct} of the pot`;
-  const names = fixedPlaces.map((p) => ordinal(p));
-  return `${pct} of the pot after ${names.join(' and ')} ${names.length > 1 ? 'are' : 'is'} paid`;
+  if (rule.mode === 'fee') return fee > 0 ? formatMoney(rule.value * fee) : `${rule.value}× entry`;
+  return pct(rule.value);
 }
 
-// Which places get paid and how. Plan amounts depend on how many enter, so the plan is described
-// rather than priced; typed-in amounts are listed as they are.
-function payoutLines(input: PoolMessageInput): string[] {
+// Who gets paid, on one line. The plan (preferred) is described, since its amounts grow with
+// entries; otherwise the amounts typed in for this tournament.
+function payoutLine(input: PoolMessageInput): string | null {
   const plan = input.payoutPlan;
+  const off = input.passShare && input.passShare > 0 ? ` (after ${formatMoney(input.passShare)} for the season pass)` : '';
   if (plan && plan.places.length) {
-    if (plan.places.length === 1) return [input.passShare && input.passShare > 0 ? `🏆 Winner takes all: the whole pot, after ${formatMoney(input.passShare)} for the league's season pass` : '🏆 Winner takes all: the whole pot'];
-    const fixedPlaces = plan.places.map((rule, i) => (rule.mode === 'fixed' || rule.mode === 'fee' ? i + 1 : 0)).filter(Boolean);
-    return [
-      `🏆 Top ${plan.places.length} get paid:`,
-      ...plan.places.map((rule, i) => `${['🥇', '🥈', '🥉'][i]} ${ordinal(i + 1)}: ${describeForMembers(rule, fixedPlaces, input.entryFee ?? 0)}`),
-      ...(input.passShare && input.passShare > 0 ? [`(${formatMoney(input.passShare)} comes off the top first to cover the league's season pass for the app.)`] : []),
-      'The pot grows with every entry, and the app shows the amounts live on the leaderboard.',
-    ];
+    if (plan.places.length === 1) return `🏆 Winner takes all${off}`;
+    return `🏆 ${plan.places.map((rule, i) => `${ordinal(i + 1)} ${share(rule, input.entryFee ?? 0)}`).join(' · ')}${off}`;
   }
   const p = input.payouts;
-  if (!p) return [];
+  if (!p) return null;
   const paid = [p.first, p.second, p.third].map((amount, i) => ({ place: ordinal(i + 1), amount })).filter((x) => x.amount > 0);
-  if (paid.length === 0) return [];
-  return [`🏆 Payouts: ${paid.map((x) => `${x.place} ${formatMoney(x.amount)}`).join(' · ')}`];
+  return paid.length ? `🏆 ${paid.map((x) => `${x.place} ${formatMoney(x.amount)}`).join(' · ')}` : null;
 }
 
+// A short message: each line comes from the league's settings and is left out when not set.
 export function buildPoolMessage(input: PoolMessageInput) {
   const lines: string[] = [];
-  lines.push(`⛳ It's ${input.tournamentName} week! ⛳`);
-  lines.push('');
-  lines.push(
-    `Picks are open for ${input.leagueName}. Choose ${input.rosterSize} golfers under the ${formatMoney(input.salaryCap)} salary cap and guess the winner's total strokes for the tiebreaker.`,
-  );
-  lines.push('');
-  if (input.lockAtIso) {
-    lines.push(`🔒 Picks lock ${formatLockTime(input.lockAtIso, input.timeZone)}, the first tee time. No changes after that.`);
-  }
+  lines.push(`⛳ ${input.tournamentName}: picks are open for ${input.leagueName}!`);
+  lines.push(`Pick ${input.rosterSize} golfers under the ${formatMoney(input.salaryCap)} cap.`);
+  if (input.lockAtIso) lines.push(`🔒 Locks ${formatLockTime(input.lockAtIso, input.timeZone)}`);
   if (input.entryFee && input.entryFee > 0) {
     const fee = formatMoney(input.entryFee);
-    if (input.venmoHandle) {
-      lines.push(`💵 Entry fee: ${fee}. Once your ${input.rosterSize} golfers are set in the salary cap sheet, tap Submit & Pay. It submits your picks, then Venmo opens automatically with the ${fee}, the note and ${formatVenmo(input.venmoHandle)} already filled in. Just tap Pay.`);
-    } else if (input.paymentNote) {
-      lines.push(`💵 Entry fee: ${fee}. Once your ${input.rosterSize} golfers are set in the salary cap sheet, tap Submit, then pay: ${input.paymentNote.trim().replace(/\.?$/, '.')}`);
-    } else {
-      lines.push(`💵 Entry fee: ${fee}. Once your ${input.rosterSize} golfers are set in the salary cap sheet, tap Submit, then pay ${input.commissionerName ?? 'your commissioner'}.`);
-    }
+    if (input.venmoHandle) lines.push(`💵 ${fee} entry: tap Submit & Pay and Venmo opens ready to send`);
+    else if (input.paymentNote?.trim()) lines.push(`💵 ${fee} entry: ${input.paymentNote.trim().replace(/\.$/, '')}`);
+    else lines.push(`💵 ${fee} entry: pay ${input.commissionerName ?? 'your commissioner'}`);
   }
-  lines.push(...payoutLines(input));
-  lines.push('');
-  lines.push(`📲 Make your picks in the Golf Majors Pool app. Download it here: ${DOWNLOAD_LINK}`);
-  if (input.joinCode) {
-    lines.push('');
-    lines.push(`New to the pool? Download the app using the link above, create an account and enter league code ${input.joinCode}.`);
-  }
-  lines.push('');
-  lines.push('Good luck! 🏌️');
-  if (input.signOff) lines.push(input.signOff);
+  const payouts = payoutLine(input);
+  if (payouts) lines.push(payouts);
+  lines.push(`📲 ${DOWNLOAD_LINK}${input.joinCode ? ` (new? use code ${input.joinCode})` : ''}`);
+  lines.push(input.signOff ? `Good luck! – ${input.signOff}` : 'Good luck! 🏌️');
   return lines.join('\n');
 }

@@ -5,7 +5,7 @@ import { formatMoney, placeLabel } from './venmo';
 import { readLeaderboardCache } from './scorecard-store';
 import { currentTournamentMeta, effectiveLockTime } from './tournament-config';
 import { getLockTimeOverrides } from './lock-time-store';
-import { allLeagueMemberIds, leaguesForPlacingAlerts, membersMissingPicks, membersWhoPicked, membersWithPicks, pushTokensByUser, type TournamentId } from './pool-store';
+import { allCommissionerIds, allLeagueMemberIds, leaguesForPlacingAlerts, membersMissingPicks, membersWhoPicked, membersWithPicks, pushTokensByUser, type TournamentId } from './pool-store';
 import { isPushConfigured, sendPushOnce, sendPushToTokens } from './push';
 import { leaguePlacings, nextAlert, type AlertState } from './placing-alerts';
 import redis from './redis';
@@ -29,14 +29,22 @@ const TITLE: Record<TournamentId, string> = {
 };
 const DAY = 24 * 60 * 60;
 
-// Picks opened (by the app admin, for every league at once): to everyone in any league.
+// Picks opened (by the app admin, for every league at once, the Monday of tournament week): every
+// member gets "picks are open"; commissioners get their own version instead, reminding them to send
+// their pool the details, which opens Message Your Pool when tapped.
 export async function pushPicksOpen(input: { tournamentId: TournamentId; season: number; adminId: string }) {
   if (!isPushConfigured()) return;
-  const members = (await allLeagueMemberIds()).filter((id) => id !== input.adminId);
+  const commissioners = new Set((await allCommissionerIds()).filter((id) => id !== input.adminId));
+  const members = (await allLeagueMemberIds()).filter((id) => id !== input.adminId && !commissioners.has(id));
   await sendPushOnce(`picks-open:all:${input.tournamentId}:${input.season}`, 30 * DAY, members, {
     title: `${TITLE[input.tournamentId]} picks are open ⛳`,
     body: 'The field is set. Pick your 6 golfers before the first tee time.',
     data: { tab: 'My Entries' },
+  });
+  await sendPushOnce(`picks-open:commissioners:${input.tournamentId}:${input.season}`, 30 * DAY, [...commissioners], {
+    title: `${TITLE[input.tournamentId]} picks are open: tell your pool ⛳`,
+    body: 'Your members got a heads-up. Tap to send them the details (lock time, entry fee, payouts, link) by text or app notification.',
+    data: { tab: 'Commissioner Hub', open: 'message' },
   });
 }
 

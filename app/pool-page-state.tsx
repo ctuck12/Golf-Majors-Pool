@@ -2858,8 +2858,10 @@ export function usePoolPage() {
 
   // Push notifications in the iPhone app: keep this device registered, and open the tab a tapped
   // notification points to.
-  const openTabFromPush = (tab: string) => {
+  // A tapped notification: its tab, and for commissioners "open: message" opens Message Your Pool.
+  const openTabFromPush = (tab: string, open?: string) => {
     if ((MAIN_TABS as readonly string[]).includes(tab)) handleMainTabChange(tab as MainTab);
+    if (open === 'message') setPoolMessageOpen(true);
   };
   usePushRegistration(sessionUser?.id ?? null, openTabFromPush);
 

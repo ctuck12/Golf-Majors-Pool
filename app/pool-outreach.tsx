@@ -302,44 +302,6 @@ export function OutreachCards({
     <>
       <div style={{ fontSize: 13.5, color: '#0f1720', fontWeight: 800, marginBottom: -6 }}>Send it one way or both:</div>
 
-      {/* App notification */}
-      <div style={{ border: sent ? '1.5px solid #cfe9db' : '1px solid #d7e0e8', background: sent ? '#f4fbf7' : '#fff', borderRadius: 14, padding: '12px 13px', display: 'flex', flexDirection: 'column', gap: 9 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <CardIcon done={!!sent}><Bell size={15} /></CardIcon>
-          <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-            <div style={{ fontSize: 15, fontWeight: 900, color: '#0f1720' }}>App notification</div>
-            <div style={{ fontSize: 12.5, color: sent ? '#14532d' : '#5b6b79' }}>
-              {sent
-                ? `Sent ${shortTime(sent.sentAt)} · ${opened} of ${sent.recipients} opened`
-                : pushable.length
-                  ? `Not sent yet · ${pushable.length} ${pushable.length === 1 ? 'member gets' : 'members get'} app notifications`
-                  : 'No one has app notifications on yet'}
-            </div>
-          </div>
-        </div>
-        {!sent && pushable.length ? (
-          <button type="button" disabled={busy} onClick={onSendPush} style={{ ...primaryButton(busy), display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
-            <Bell size={17} />
-            {busy ? 'Sending…' : `Send notification (${pushable.length})`}
-          </button>
-        ) : null}
-        {unreachable.length && (sent || pushable.length) ? (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#fff9eb', border: '1px solid #f3dfa8', borderRadius: 10, padding: '8px 10px' }}>
-            <div style={{ flex: 1, fontSize: 12.5, color: '#6b4a00' }}>
-              <b>{unreachable.length} {unreachable.length === 1 ? 'member' : 'members'}</b>{' '}can&apos;t get notifications
-            </div>
-            <button type="button" onClick={() => onView('notify')} style={link}>Text them</button>
-          </div>
-        ) : null}
-        {sent ? (
-          <button type="button" onClick={() => onView('notify')} style={link}>See who opened it</button>
-        ) : pushable.length ? (
-          <div style={{ fontSize: 12, color: '#6b7b88', lineHeight: 1.4 }}>Shows on their phone right away. You&apos;ll see who opened it.</div>
-        ) : (
-          <div style={{ fontSize: 12, color: '#6b7b88', lineHeight: 1.4 }}>Members get these once they use the iPhone app with notifications on. Text everyone for now.</div>
-        )}
-      </div>
-
       {/* Text message */}
       <div style={{ border: textDone ? '1.5px solid #cfe9db' : '1px solid #d7e0e8', background: textDone ? '#f4fbf7' : '#fff', borderRadius: 14, padding: '12px 13px', display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -378,14 +340,43 @@ export function OutreachCards({
               ? `Keep texting (${texted} of ${withPhone.length} done)`
               : `Text one by one (${withPhone.length})`}
         </button>
-        <div style={{ fontSize: 12, color: '#6b7b88', lineHeight: 1.4 }}>
-          {mode === 'group' ? (
-            <>Everyone in one text; replies go to the group. Want private texts? Pick <b>One by one</b>.</>
-          ) : (
-            <>Each member gets their own text, opened for you one at a time. Your progress is saved.</>
-          )}
-        </div>
       </div>
+      {/* App notification */}
+      <div style={{ border: sent ? '1.5px solid #cfe9db' : '1px solid #d7e0e8', background: sent ? '#f4fbf7' : '#fff', borderRadius: 14, padding: '12px 13px', display: 'flex', flexDirection: 'column', gap: 9 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <CardIcon done={!!sent}><Bell size={15} /></CardIcon>
+          <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+            <div style={{ fontSize: 15, fontWeight: 900, color: '#0f1720' }}>App notification</div>
+            <div style={{ fontSize: 12.5, color: sent ? '#14532d' : '#5b6b79' }}>
+              {sent
+                ? `Sent ${shortTime(sent.sentAt)} · ${opened} of ${sent.recipients} opened`
+                : pushable.length
+                  ? `Not sent yet · ${pushable.length} can get it`
+                  : 'No one has app notifications on yet'}
+            </div>
+          </div>
+        </div>
+        {!sent && pushable.length ? (
+          <button type="button" disabled={busy} onClick={onSendPush} style={{ ...primaryButton(busy), display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
+            <Bell size={17} />
+            {busy ? 'Sending…' : `Send notification (${pushable.length})`}
+          </button>
+        ) : null}
+        {unreachable.length && (sent || pushable.length) ? (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#fff9eb', border: '1px solid #f3dfa8', borderRadius: 10, padding: '8px 10px' }}>
+            <div style={{ flex: 1, fontSize: 12.5, color: '#6b4a00' }}>
+              <b>{unreachable.length} {unreachable.length === 1 ? 'member' : 'members'}</b>{' '}can&apos;t get notifications
+            </div>
+            <button type="button" onClick={() => onView('notify')} style={link}>Text them</button>
+          </div>
+        ) : null}
+        {sent ? (
+          <button type="button" onClick={() => onView('notify')} style={link}>See who opened it</button>
+        ) : pushable.length ? null : (
+          <div style={{ fontSize: 12, color: '#6b7b88', lineHeight: 1.4 }}>Members get these once they use the iPhone app with notifications on. Text everyone for now.</div>
+        )}
+      </div>
+
     </>
   );
 }

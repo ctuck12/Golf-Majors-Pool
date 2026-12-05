@@ -32,7 +32,13 @@ export type TipId =
   | 'live-cut'
   | 'lb-picked'
   | 'lb-total'
-  | 'reports-menu';
+  | 'reports-menu'
+  | 'commish-message'
+  | 'commish-invite'
+  | 'commish-fees'
+  | 'commish-tracker'
+  | 'commish-payouts'
+  | 'commish-guide';
 
 // In priority order: when two could show at once, the earlier one goes first.
 const TIPS: { id: TipId; text: ReactNode }[] = [
@@ -54,7 +60,19 @@ const TIPS: { id: TipId; text: ReactNode }[] = [
   { id: 'entry-paid', text: <>Already paid your commissioner? Tap <b>I already paid</b> so they know.</> },
   { id: 'details-intro', text: <>Everything about your pool lives here: the entry fee, payouts and how scoring works.</> },
   { id: 'reports-menu', text: <><b>Reports</b> has season standings, everyone&apos;s pick history and the Hall of Champions.</> },
+  // Commissioners, the first time they open their hub: their most important tools, one after another.
+  { id: 'commish-message', text: <>Tournament week: <b>Message Your Pool</b> sends your members a ready-made text or app notification with the lock time, fee, payouts and link.</> },
+  { id: 'commish-invite', text: <>Add members here: share your <b>invite link</b> or league code.</> },
+  { id: 'commish-fees', text: <>Set your <b>entry fee</b> and how members pay you.</> },
+  { id: 'commish-tracker', text: <>See <b>who has paid</b> and send reminders to who hasn&apos;t.</> },
+  { id: 'commish-payouts', text: <>Choose how the pot is split. Members see the <b>payouts</b> live on the leaderboard.</> },
+  { id: 'commish-guide', text: <>New to running a pool? The <b>Commissioner Guide</b> walks through a season, start to finish.</> },
 ];
+// Commissioner tips are a short tour: each one follows the last right away (not waiting for
+// something new on screen), and they show even if member tips were turned off. Their own
+// "Turn off tips" stops just these.
+const isCommish = (id: string) => id.startsWith('commish-');
+const COMMISH_OFF = 'commish-off';
 const ORDER = new Map(TIPS.map((t, i) => [t.id, i]));
 const WELCOME = 'welcome';
 const STORE_KEY = 'gmp-tips';
@@ -157,11 +175,12 @@ export function TipsProvider({
 
   const seen = useMemo(() => new Set(state?.seen ?? []), [state]);
   const enabled = !!userId && !!state && !state.off;
+  const commishEnabled = !!userId && !!state && !seen.has(COMMISH_OFF);
   const welcomeOpen = enabled && !seen.has(WELCOME);
 
   // Re-check positions while a tip could show (scrolling, pop-ups opening, live updates).
   useEffect(() => {
-    if (!enabled || anchors.size === 0) return;
+    if ((!enabled && !commishEnabled) || anchors.size === 0) return;
     const bump = () => setTick((t) => t + 1);
     const timer = window.setInterval(bump, 700);
     window.addEventListener('scroll', bump, true);
@@ -171,12 +190,12 @@ export function TipsProvider({
       window.removeEventListener('scroll', bump, true);
       window.removeEventListener('resize', bump);
     };
-  }, [enabled, anchors.size]);
+  }, [enabled, commishEnabled, anchors.size]);
 
   let active: { id: TipId; el: HTMLElement; rect: DOMRect } | null = null;
-  if (enabled && !welcomeOpen && typeof window !== 'undefined') {
+  if ((enabled || commishEnabled) && !welcomeOpen && typeof window !== 'undefined') {
     const candidates = [...anchors.entries()]
-      .filter(([id]) => !seen.has(id) && !quiet.has(id))
+      .filter(([id]) => !seen.has(id) && !quiet.has(id) && (isCommish(id) ? commishEnabled : enabled))
       .sort((a, b) => (ORDER.get(a[0]) ?? 99) - (ORDER.get(b[0]) ?? 99));
     for (const [id, el] of candidates) {
       if (!el.isConnected) continue;
@@ -193,12 +212,13 @@ export function TipsProvider({
 
   const dismiss = (id: TipId) => {
     if (!state) return;
-    setQuiet(new Set(anchors.keys()));
+    setQuiet(new Set([...anchors.keys()].filter((other) => !(isCommish(id) && isCommish(other)))));
     update({ ...state, seen: [...new Set([...state.seen, id])] }, { seen: [id] });
   };
-  const turnOff = () => {
+  const turnOff = (id: TipId) => {
     if (!state) return;
-    update({ ...state, off: true }, { off: true });
+    if (isCommish(id)) update({ ...state, seen: [...new Set([...state.seen, COMMISH_OFF])] }, { seen: [COMMISH_OFF] });
+    else update({ ...state, off: true }, { off: true });
   };
 
   const ctx: Ctx = {
@@ -222,7 +242,7 @@ export function TipsProvider({
               rect={active.rect}
               text={TIPS[ORDER.get(active.id)!].text}
               onGotIt={() => dismiss(active!.id)}
-              onTurnOff={turnOff}
+              onTurnOff={() => turnOff(active!.id)}
             />,
             document.body,
           )

@@ -10,6 +10,7 @@ import { PhoneStep, VenmoSetupStep, VerifyEmailGate } from './onboarding';
 import { AdminLeaguesModal } from './admin-leagues';
 import { VenmoMark } from './venmo-mark';
 import { PoolMessageModal } from './pool-message';
+import { FounderPopupLogo } from './founder-popup-logo';
 import { PayoutPlanModal } from './payout-plan-ui';
 import { CommissionerGuide } from './commissioner-guide';
 import { PushPrompt } from './push-client';
@@ -1259,18 +1260,17 @@ export default function Page() {
 
         {poolMessageOpen && pool && pool.role === 'commissioner' ? (
           <PoolMessageModal
-            tournaments={TOURNAMENTS.map((t) => ({
-              id: t.id as TournamentId,
-              label: t.name,
-              fullName: WEEK_NAMES[t.id as TournamentId],
-              lockAtIso: effectiveLockTime(lockTimeOverrides[t.id as TournamentId], currentTournamentMeta(t.id)?.lockAtUtc),
-              picksOpen: pool.picksOpen?.[t.id as TournamentId] === true && pool.lineupLocks?.[t.id as TournamentId] !== true,
-            }))}
-            initialTournamentId={entriesTournamentId}
+            tournament={{
+              id: entriesTournamentId,
+              label: TOURNAMENTS.find((t) => t.id === entriesTournamentId)?.name ?? 'This tournament',
+              fullName: WEEK_NAMES[entriesTournamentId],
+              lockAtIso: effectiveLockTime(lockTimeOverrides[entriesTournamentId], currentTournamentMeta(entriesTournamentId)?.lockAtUtc),
+              picksOpen: pool.picksOpen?.[entriesTournamentId] === true && pool.lineupLocks?.[entriesTournamentId] !== true,
+            }}
             leagueName={pool.name}
             joinCode={pool.joinCode || null}
             entryFees={pool.entryFees ?? {}}
-            venmoHandle={pool.venmo?.handle ?? null}
+            venmoHandle={pool.venmoEnabled !== false ? pool.venmo?.handle ?? null : null}
             payoutPlan={pool.payoutPlan ?? null}
             payouts={pool.payouts ?? {}}
             passShares={Object.fromEntries(Object.entries(pool.payoutInfo ?? {}).map(([id, info]) => [id, info?.manual ? 0 : info?.passShare ?? 0]))}
@@ -1280,7 +1280,8 @@ export default function Page() {
             rosterSize={REQUIRED_GOLFERS}
             salaryCap={SALARY_CAP}
             onSession={applySession}
-            showLogo={!isFounderPool}
+            headerBg={entriesTournamentBg}
+            logo={isFounderPool ? <FounderPopupLogo id={entriesTournamentId} isMobile={isMobile} /> : undefined}
             onClose={() => setPoolMessageOpen(false)}
           />
         ) : null}

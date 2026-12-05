@@ -1451,6 +1451,7 @@ export async function updateUserPhone(userId: string, phoneInput: unknown) {
 }
 
 // A commissioner fills in (or clears, with "") a number for a member who hasn't added their own.
+// It's saved on the league membership and, when the member has none, on their account too.
 export async function setMemberPhone(userId: string, memberId: string, phoneInput: unknown) {
   const sql = db();
   const league = await findActiveLeague(sql, userId);
@@ -1458,6 +1459,9 @@ export async function setMemberPhone(userId: string, memberId: string, phoneInpu
   const phone = typeof phoneInput === 'string' && phoneInput.trim() === '' ? null : normalizePhone(phoneInput);
   const rows = await sql`update league_members set phone = ${phone} where league_id = ${league.id} and user_id = ${memberId} returning user_id`;
   if (rows.length === 0) throw new Error('That member is not in your league.');
+  // Also put it on their account if they don't have one yet, so they stop being asked for it.
+  // A number they saved themselves is never overwritten, and clearing here leaves their account alone.
+  if (phone) await sql`update users set phone = ${phone} where id = ${memberId} and phone is null`;
 }
 
 // Saves (or clears, with null / "") the user's own Venmo username.

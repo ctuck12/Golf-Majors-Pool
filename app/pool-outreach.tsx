@@ -195,6 +195,11 @@ export function useOutreach(tournamentId: string) {
     refresh,
     sendPush: (title: string, body: string) => post({ action: 'push', title, body }),
     startOver: () => post({ action: 'clear' }),
+    // Marked texted by mistake (opened Messages but never sent): back to not texted.
+    undoText: (memberIds: string[]) => {
+      setStatus((current) => (current ? { ...current, members: current.members.map((m) => (memberIds.includes(m.id) ? { ...m, textedAt: null } : m)) } : current));
+      void call({ method: 'POST', tournamentId, body: JSON.stringify({ tournamentId, action: 'undo', memberIds }) }).then(setStatus).catch(() => {});
+    },
     logText,
   };
 }
@@ -208,6 +213,16 @@ function CardIcon({ done, children }: { done: boolean; children: ReactNode }) {
     <div style={{ width: 28, height: 28, borderRadius: '50%', background: done ? '#1f7a4a' : '#e8f0f8', color: done ? '#fff' : navy, display: 'grid', placeItems: 'center', flexShrink: 0 }}>
       {done ? <Check size={16} strokeWidth={3} /> : children}
     </div>
+  );
+}
+
+// "Texted 8:14 AM", with Undo in case the text was opened but never sent.
+function TextedMark({ member, onUndo }: { member: OutreachMember; onUndo: (ids: string[]) => void }) {
+  return (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
+      <span style={{ fontSize: 12, color: '#1f7a4a', fontWeight: 700 }}>{`Texted ${shortTime(member.textedAt!)}`}</span>
+      <button type="button" onClick={() => onUndo([member.id])} style={{ ...link, fontSize: 12, color: '#6b7b88', fontWeight: 700 }}>Undo</button>
+    </span>
   );
 }
 
@@ -291,7 +306,7 @@ export function AddNumber<S>({ member, onSession, onSaved, onCancel }: { member:
         </button>
       </div>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-        <span style={{ fontSize: 12, color: error ? '#a61b1b' : '#6b7b88' }}>{error || (canPick ? 'Type it, or tap the book to pick from your contacts.' : 'Saved for next time.')}</span>
+        <span style={{ fontSize: 12, color: error ? '#a61b1b' : '#6b7b88' }}>{error || (canPick ? 'Type it, or tap the book to pick from your contacts.' : 'Saved to their account.')}</span>
         <button type="button" onClick={onCancel} style={{ ...link, color: '#6b7b88', fontWeight: 700, fontSize: 12 }}>Cancel</button>
       </div>
     </div>
@@ -449,13 +464,29 @@ export function GroupTextView<S>({ outreach, message, onSession, onOneByOne }: {
       ) : null}
       {need.length ? (
         <div style={listBox}>
-          {sectionHead(`STILL NEED TO PICK · ${need.length}`, texted.length ? <span style={{ letterSpacing: 0, fontWeight: 700, color: '#1f7a4a' }}>{`${texted.length} texted`}</span> : null)}
+          {sectionHead(
+            `STILL NEED TO PICK · ${need.length}`,
+            texted.length ? (
+              <span style={{ letterSpacing: 0, display: 'inline-flex', gap: 10 }}>
+                <span style={{ fontWeight: 700, color: '#1f7a4a' }}>{`${texted.length} texted`}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (window.confirm(`Undo all ${texted.length}? Use this if the group text was opened but never sent.`)) outreach.undoText(texted.map((m) => m.id));
+                  }}
+                  style={{ ...link, fontSize: 12, color: '#6b7b88', fontWeight: 700 }}
+                >
+                  Undo all
+                </button>
+              </span>
+            ) : null,
+          )}
           {need.map((m) =>
             m.phone ? (
               <div key={m.id} style={{ ...row, padding: '9px 12px', background: m.textedAt ? '#f4fbf7' : '#fff' }}>
                 {m.textedAt ? <CheckCircle2 size={18} color="#1f7a4a" /> : <Circle size={18} color="#c3cfda" strokeWidth={2.4} />}
                 <div style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 700, color: '#0f1720', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.name}</div>
-                <span style={{ fontSize: 12, fontWeight: 700, color: m.textedAt ? '#1f7a4a' : '#6b7b88', flexShrink: 0 }}>{m.textedAt ? `Texted ${shortTime(m.textedAt)}` : 'In the group text'}</span>
+                {m.textedAt ? <TextedMark member={m} onUndo={outreach.undoText} /> : <span style={{ fontSize: 12, fontWeight: 700, color: '#6b7b88', flexShrink: 0 }}>In the group text</span>}
               </div>
             ) : (
               <MissingRow<S> key={m.id} member={m} onSession={onSession} onSaved={() => void outreach.refresh()} />
@@ -533,9 +564,7 @@ export function OneByOneView<S>({ outreach, message, onSession }: { outreach: Ou
               {m.textedAt ? <CheckCircle2 size={20} color="#1f7a4a" /> : <Circle size={20} color={isNext ? navy : '#c3cfda'} strokeWidth={2.4} />}
               <div style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: isNext ? 800 : 700, color: '#0f1720', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.name}</div>
               {m.textedAt ? (
-                <a href={smsLink([m.phone], message)} onClick={() => outreach.logText([m.id])} style={{ fontSize: 12, color: '#1f7a4a', fontWeight: 700, textDecoration: 'none', flexShrink: 0 }}>
-                  Texted {shortTime(m.textedAt)}
-                </a>
+                <TextedMark member={m} onUndo={outreach.undoText} />
               ) : (
                 <TextLink member={m} message={message} onText={outreach.logText} filled={isNext} />
               )}

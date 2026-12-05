@@ -1236,13 +1236,14 @@ export default function Page() {
             tournamentId={entriesTournamentId}
             tournamentLabel={TOURNAMENTS.find((t) => t.id === entriesTournamentId)?.name ?? 'This tournament'}
             fee={pool.entryFees?.[entriesTournamentId] ?? 0}
-            members={poolEntries.map((entry) => ({ id: entry.id, name: entry.name }))}
+            members={poolEntries.map((entry) => ({ id: entry.id, name: entry.name, hasVenmo: Boolean(entry.venmo) }))}
             commissionerId={sessionUser.id}
             entrants={pool.payoutInfo?.[entriesTournamentId]?.entrants ?? []}
             payments={pool.entryPayments?.[entriesTournamentId] ?? {}}
             methods={pool.entryPaymentMethods?.[entriesTournamentId] ?? {}}
             onPool={(next) => setPool((current) => (current ? { ...current, ...next } : next))}
             onOpenEntryFees={() => { setFeeTrackerOpen(false); setEntryFeesOpen(true); }}
+            usesVenmo={pool.venmoEnabled !== false && Boolean(pool.venmo)}
             onClose={() => setFeeTrackerOpen(false)}
           />
         ) : null}

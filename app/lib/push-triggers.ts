@@ -73,7 +73,22 @@ export async function pushYouWerePaid(input: { userId: string; commissionerName:
   });
 }
 
-// From the score refresh: the 2-hour warning, a new solo leader, and final results.
+// 7:00 PM Central the evening before picks lock (the calendar day before, in Central time), as a UTC ms.
+export function nightBeforeLockMs(lockIso: string) {
+  const zone = 'America/Chicago';
+  const parts = (ms: number) => {
+    const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' }).formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
+    return { y: Number(p.year), m: Number(p.month), d: Number(p.day), h: Number(p.hour), min: Number(p.minute) };
+  };
+  const lock = parts(Date.parse(lockIso));
+  // 7 PM that evening as if it were UTC, then shifted by Central's offset on that date.
+  const guess = Date.UTC(lock.y, lock.m - 1, lock.d - 1, 19, 0);
+  const wall = parts(guess);
+  const offset = Date.UTC(wall.y, wall.m - 1, wall.d, wall.h, wall.min) - guess;
+  return guess - offset;
+}
+
+// From the score refresh: the night-before reminder, the 2-hour warning, a new solo leader, and final results.
 export async function pushFromScoreRefresh(tournamentId: TournamentId, refreshResult: string) {
   if (!isPushConfigured()) return;
   const meta = currentTournamentMeta(tournamentId);
@@ -85,6 +100,18 @@ export async function pushFromScoreRefresh(tournamentId: TournamentId, refreshRe
   const lockIso = effectiveLockTime(overrides[tournamentId as keyof typeof overrides], meta.lockAtUtc);
   if (lockIso) {
     const untilLock = Date.parse(lockIso) - Date.now();
+    // The evening before picks lock (7 PM Central): to members of leagues with picks open who
+    // haven't saved any picks. Sent once; if the refresh was down at 7, up to 11 PM still counts.
+    const evening = nightBeforeLockMs(lockIso);
+    const sinceEvening = Date.now() - evening;
+    if (sinceEvening >= 0 && sinceEvening < 4 * 60 * 60 * 1000 && untilLock > 2 * 60 * 60 * 1000) {
+      const missing = await membersMissingPicks(tournamentId, season);
+      await sendPushOnce(`lock-tomorrow:${tournamentId}:${season}`, 7 * DAY, missing, {
+        title: `${TITLE[tournamentId]} picks lock tomorrow ⛳`,
+        body: `You haven't made your picks yet. They lock at the first tee time tomorrow, so get your roster in tonight!`,
+        data: { tab: 'My Entries' },
+      });
+    }
     if (untilLock > 0 && untilLock <= 2 * 60 * 60 * 1000) {
       const missing = await membersMissingPicks(tournamentId, season);
       await sendPushOnce(`lock-soon:${tournamentId}:${season}`, 7 * DAY, missing, {

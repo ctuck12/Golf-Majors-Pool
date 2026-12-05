@@ -1930,8 +1930,11 @@ export async function leaveLeague(userId: string, leagueId: string) {
 // member counts as "opened" once they open the app (or tap the notification) after it was sent.
 
 export type OutreachMember = { id: string; name: string; phone: string | null; canPush: boolean; picked: boolean; textedAt: string | null; openedAt: string | null };
+// Which text: 'open' (picks are open) or 'last-call' (picks lock soon). Tracked separately.
+export type OutreachKind = 'open' | 'last-call';
 export type OutreachStatus = {
   tournamentId: string;
+  kind: OutreachKind;
   pushConfigured: boolean;
   members: OutreachMember[];
   push: { sentAt: string; recipients: number } | null;
@@ -1955,7 +1958,7 @@ async function outreachMembers(sql: AnySql, leagueId: string, exceptUserId: stri
   `;
 }
 
-export async function getOutreachStatus(userId: string, tournamentId: string): Promise<OutreachStatus> {
+export async function getOutreachStatus(userId: string, tournamentId: string, kind: OutreachKind = 'open'): Promise<OutreachStatus> {
   const sql = db();
   const league = await requireCommissionerLeague(sql, userId);
   const season = picksSeason(tournamentId);
@@ -1971,7 +1974,7 @@ export async function getOutreachStatus(userId: string, tournamentId: string): P
   const openedAt = new Map(opens.map((o) => [o.user_id, o.opened_at.toISOString()]));
   const texts = await sql<{ user_id: string | null; texted_at: Date }[]>`
     select user_id, max(texted_at) as texted_at from league_texts
-    where league_id = ${league.id} and tournament_id = ${tournamentId} and season = ${season}
+    where league_id = ${league.id} and tournament_id = ${tournamentId} and season = ${season} and kind = ${kind}
     group by user_id
   `;
   const textedAt = new Map(texts.filter((t) => t.user_id).map((t) => [t.user_id!, t.texted_at.toISOString()]));
@@ -1979,6 +1982,7 @@ export async function getOutreachStatus(userId: string, tournamentId: string): P
   const { isPushConfigured } = await import('./push');
   return {
     tournamentId,
+    kind,
     pushConfigured: isPushConfigured(),
     members: members.map((m) => ({
       id: m.id,
@@ -2016,27 +2020,27 @@ export async function sendOutreachPush(userId: string, tournamentId: string, mes
 }
 
 // The commissioner opened a text from the app: one member, or (memberId null) the group text.
-export async function recordOutreachText(userId: string, tournamentId: string, memberIds: (string | null)[]) {
+export async function recordOutreachText(userId: string, tournamentId: string, memberIds: (string | null)[], kind: OutreachKind = 'open') {
   const sql = db();
   const league = await requireCommissionerLeague(sql, userId);
   const season = picksSeason(tournamentId);
   for (const memberId of memberIds) {
-    await sql`insert into league_texts (league_id, tournament_id, season, user_id) values (${league.id}, ${tournamentId}, ${season}, ${memberId})`;
+    await sql`insert into league_texts (league_id, tournament_id, season, user_id, kind) values (${league.id}, ${tournamentId}, ${season}, ${memberId}, ${kind})`;
   }
 }
 
 // "Undo": these members go back to not texted (the text was opened but never sent).
-export async function undoOutreachTexts(userId: string, tournamentId: string, memberIds: string[]) {
+export async function undoOutreachTexts(userId: string, tournamentId: string, memberIds: string[], kind: OutreachKind = 'open') {
   const sql = db();
   const league = await requireCommissionerLeague(sql, userId);
-  await sql`delete from league_texts where league_id = ${league.id} and tournament_id = ${tournamentId} and season = ${picksSeason(tournamentId)} and user_id = any(${memberIds})`;
+  await sql`delete from league_texts where league_id = ${league.id} and tournament_id = ${tournamentId} and season = ${picksSeason(tournamentId)} and kind = ${kind} and user_id = any(${memberIds})`;
 }
 
 // "Start over" on the one-by-one list.
-export async function clearOutreachTexts(userId: string, tournamentId: string) {
+export async function clearOutreachTexts(userId: string, tournamentId: string, kind: OutreachKind = 'open') {
   const sql = db();
   const league = await requireCommissionerLeague(sql, userId);
-  await sql`delete from league_texts where league_id = ${league.id} and tournament_id = ${tournamentId} and season = ${picksSeason(tournamentId)} and user_id is not null`;
+  await sql`delete from league_texts where league_id = ${league.id} and tournament_id = ${tournamentId} and season = ${picksSeason(tournamentId)} and kind = ${kind} and user_id is not null`;
 }
 
 // A member opened the app (or tapped the notification): mark the commissioner's recent

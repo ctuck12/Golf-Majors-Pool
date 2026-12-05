@@ -1,22 +1,19 @@
 'use client';
 
 import { useState, type CSSProperties } from 'react';
-import { Check, Clock, Mail } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { formatMoney } from './lib/venmo';
-import { ErrorText, Modal, secondaryButton, sectionLabel } from './venmo-ui';
+import { ErrorText, Modal, openVenmoAccount, VenmoFallbackNotice } from './venmo-ui';
+import { VenmoMark } from './venmo-mark';
 import type { TournamentId } from './lib/pool-store-shared';
 
-// Commissioner tool: who has paid the entry fee for this tournament. Members who paid through
-// Submit & Pay (or tapped "I already paid") show as "says paid" until the commissioner confirms
-// it against their Venmo. Reminder emails go to members with picks in who haven't paid, or to
-// members who haven't made picks.
+// Commissioner tool: who has paid this tournament's entry fee. Only members who've submitted picks
+// are listed. In a Venmo league, Venmo opens for members when they submit (and they show as "Sent
+// on Venmo"); the commissioner checks it came through and marks them paid. Members without Venmo
+// are flagged so the commissioner knows to collect from them directly.
 
 type Status = 'reported' | 'confirmed' | null;
-type Member = { id: string; name: string };
-
-const chip = (bg: string, color: string): CSSProperties => ({
-  display: 'inline-flex', alignItems: 'center', gap: 4, borderRadius: 999, padding: '3px 9px', background: bg, color, fontSize: 12, fontWeight: 800, whiteSpace: 'nowrap',
-});
+type Member = { id: string; name: string; hasVenmo?: boolean };
 
 async function send<T>(url: string, method: string, body: unknown): Promise<T> {
   const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -24,6 +21,13 @@ async function send<T>(url: string, method: string, body: unknown): Promise<T> {
   if (!res.ok) throw new Error(payload.error ?? 'Something went wrong. Please try again.');
   return payload;
 }
+
+function initials(name: string) {
+  const parts = name.trim().split(/\s+/);
+  return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase() || '?';
+}
+
+const dot = (color: string): CSSProperties => ({ width: 7, height: 7, borderRadius: '50%', background: color, flexShrink: 0 });
 
 export function EntryFeeTracker<P>({
   tournamentId,
@@ -36,6 +40,7 @@ export function EntryFeeTracker<P>({
   methods,
   onPool,
   onOpenEntryFees,
+  usesVenmo = false,
   onClose,
 }: {
   tournamentId: TournamentId;
@@ -49,22 +54,27 @@ export function EntryFeeTracker<P>({
   methods?: Record<string, string>;
   onPool: (pool: P) => void;
   onOpenEntryFees: () => void;
+  // The league collects through Venmo: offer a button to open the commissioner's Venmo.
+  usesVenmo?: boolean;
   onClose: () => void;
 }) {
+  const [venmoFallback, setVenmoFallback] = useState<string | null>(null);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
-  const [note, setNote] = useState('');
 
   const entered = new Set(entrants);
-  // The commissioner collects the money, so they're not on the list.
-  const withPicks = members.filter((m) => entered.has(m.id) && m.id !== commissionerId);
-  const noPicks = members.filter((m) => !entered.has(m.id) && m.id !== commissionerId);
   const statusOf = (id: string): Status => payments[id] ?? null;
-  const order = { null: 0, reported: 1, confirmed: 2 } as const;
-  const rows = [...withPicks].sort((a, b) => order[String(statusOf(a.id)) as keyof typeof order] - order[String(statusOf(b.id)) as keyof typeof order] || a.name.localeCompare(b.name));
-  const confirmed = withPicks.filter((m) => statusOf(m.id) === 'confirmed').length;
-  const reported = withPicks.filter((m) => statusOf(m.id) === 'reported').length;
-  const unpaid = withPicks.length - confirmed - reported;
+  // Who needs a look first: unpaid without Venmo, unpaid, says paid, then paid.
+  const rank = (m: Member) => {
+    const status = statusOf(m.id);
+    if (status === 'confirmed') return 3;
+    if (status === 'reported') return 2;
+    return usesVenmo && !m.hasVenmo ? 0 : 1;
+  };
+  // The commissioner collects the money, so they're not on the list.
+  const rows = members
+    .filter((m) => entered.has(m.id) && m.id !== commissionerId)
+    .sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
 
   const setStatus = async (userId: string, status: Status) => {
     setBusy(userId);
@@ -74,20 +84,6 @@ export function EntryFeeTracker<P>({
       onPool(payload.pool);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to save.');
-    } finally {
-      setBusy('');
-    }
-  };
-
-  const remind = async (kind: 'pay' | 'picks') => {
-    setBusy(kind);
-    setError('');
-    setNote('');
-    try {
-      const result = await send<{ sent: number; failed: number }>('/api/commissioner/reminders', 'POST', { tournamentId, kind });
-      setNote(`Reminder emailed to ${result.sent} ${result.sent === 1 ? 'member' : 'members'}${result.failed ? ` (${result.failed} couldn't be sent)` : ''}.`);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to send reminders.');
     } finally {
       setBusy('');
     }
@@ -104,88 +100,79 @@ export function EntryFeeTracker<P>({
     );
   }
 
+  const statusLine = (m: Member): [string, string] => {
+    const status = statusOf(m.id);
+    const method = methods?.[m.id];
+    if (status === 'confirmed') return [method ? `Paid · ${method}` : 'Paid', '#1f7a46'];
+    if (status === 'reported') {
+      if (!method || method === 'Venmo') return ['Sent on Venmo', '#2f5f96'];
+      return [`Says paid · ${method}`, '#2f5f96'];
+    }
+    if (usesVenmo && !m.hasVenmo) return ['No Venmo · collect', '#b45309'];
+    return ['Not paid yet', '#b45309'];
+  };
+
   return (
-    <Modal title={`Entry Fees · ${tournamentLabel}`} onClose={onClose}>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
-        {[
-          ['Paid', confirmed, '#1f7a46'],
-          ['Says paid', reported, '#2f5f96'],
-          ['Not paid', unpaid, '#a3540d'],
-        ].map(([label, count, color]) => (
-          <div key={String(label)} style={{ border: '1px solid #e2e9ef', borderRadius: 12, padding: '9px 6px', textAlign: 'center' }}>
-            <div style={{ fontSize: 22, fontWeight: 900, color: String(color) }}>{count}</div>
-            <div style={{ fontSize: 11, fontWeight: 800, color: '#5b6b79', textTransform: 'uppercase' }}>{label}</div>
-          </div>
-        ))}
-      </div>
-      <div style={{ fontSize: 13.5, color: '#3d4b58', lineHeight: 1.5 }}>
-        {formatMoney(confirmed * fee)} confirmed of a {formatMoney(withPicks.length * fee)} pot ({withPicks.length} {withPicks.length === 1 ? 'entry' : 'entries'} × {formatMoney(fee)}).
-        &ldquo;Says paid&rdquo; means they paid through Submit &amp; Pay or tapped &ldquo;I already paid&rdquo; and told us how: check that account, then confirm.
-      </div>
-
-      <div>
-        <div style={sectionLabel}>Picks in</div>
-        {rows.length === 0 ? (
-          <div style={{ fontSize: 13.5, color: '#6b7b88' }}>No one has made picks yet.</div>
-        ) : (
-          <div style={{ display: 'grid', gap: 6 }}>
-            {rows.map((m) => {
-              const status = statusOf(m.id);
-              return (
-                <div key={m.id} style={{ display: 'flex', alignItems: 'center', gap: 8, border: '1px solid #e8eef3', borderRadius: 12, padding: '8px 10px' }}>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 14, fontWeight: 800, color: '#0f1720', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.name}</div>
-                    <div style={{ marginTop: 3 }}>
-                      {status === 'confirmed' ? (
-                        <span style={chip('#e9f7ef', '#1f7a46')}><Check size={12} /> Paid{methods?.[m.id] ? ` · ${methods[m.id]}` : ''}</span>
-                      ) : status === 'reported' ? (
-                        <span style={chip('#eef4ff', '#2f5f96')}><Clock size={12} /> Says paid{methods?.[m.id] ? ` · ${methods[m.id]}` : ''}</span>
-                      ) : (
-                        <span style={chip('#fff1e0', '#a3540d')}>Not paid</span>
-                      )}
-                    </div>
-                  </div>
-                  {status === 'confirmed' ? (
-                    <button type="button" disabled={busy === m.id} onClick={() => void setStatus(m.id, null)} style={{ ...secondaryButton, padding: '6px 10px', fontSize: 12.5 }}>Undo</button>
-                  ) : (
-                    <>
-                      {status === 'reported' ? (
-                        <button type="button" disabled={busy === m.id} onClick={() => void setStatus(m.id, null)} style={{ ...secondaryButton, padding: '6px 10px', fontSize: 12.5 }}>Not paid</button>
-                      ) : null}
-                      <button type="button" disabled={busy === m.id} onClick={() => void setStatus(m.id, 'confirmed')} style={{ border: 'none', borderRadius: 10, padding: '7px 11px', background: '#1f8d4e', color: '#fff', fontWeight: 800, fontSize: 12.5, cursor: 'pointer' }}>
-                        {status === 'reported' ? 'Confirm' : 'Mark paid'}
-                      </button>
-                    </>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      {noPicks.length ? (
-        <div>
-          <div style={sectionLabel}>No picks yet ({noPicks.length})</div>
-          <div style={{ fontSize: 13.5, color: '#3d4b58', lineHeight: 1.5 }}>{noPicks.map((m) => m.name).join(', ')}</div>
-        </div>
+    <Modal title="Entry Fees" subtitle={`${tournamentLabel} · ${formatMoney(fee)} entry`} onClose={onClose}>
+      {usesVenmo ? (
+        <>
+          <button
+            type="button"
+            onClick={() => openVenmoAccount(setVenmoFallback)}
+            style={{ width: '100%', border: 'none', borderRadius: 14, padding: '13px 14px', background: '#008CFF', color: '#fff', fontSize: 15, fontWeight: 800, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, boxShadow: '0 8px 18px rgba(0,140,255,0.25)' }}
+          >
+            Check my <VenmoMark height="0.95em" /> payments
+          </button>
+          <VenmoFallbackNotice url={venmoFallback} onClose={() => setVenmoFallback(null)} linkText="Check on venmo.com instead" />
+        </>
       ) : null}
 
-      <div style={{ display: 'grid', gap: 8 }}>
-        <div style={sectionLabel}>Reminders</div>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-          <button type="button" disabled={!!busy || unpaid === 0} onClick={() => void remind('pay')} style={{ ...secondaryButton, opacity: unpaid === 0 ? 0.5 : 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontSize: 13 }}>
-            <Mail size={15} /> {busy === 'pay' ? 'Sending…' : `Email unpaid (${unpaid})`}
-          </button>
-          <button type="button" disabled={!!busy || noPicks.length === 0} onClick={() => void remind('picks')} style={{ ...secondaryButton, opacity: noPicks.length === 0 ? 0.5 : 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontSize: 13 }}>
-            <Mail size={15} /> {busy === 'picks' ? 'Sending…' : `Email no picks (${noPicks.length})`}
-          </button>
+      {rows.length === 0 ? (
+        <div style={{ border: '1px dashed #d7e0e8', borderRadius: 14, padding: '22px 16px', textAlign: 'center', fontSize: 14, color: '#6b7b88', lineHeight: 1.5 }}>
+          Members show up here once they submit their picks.
         </div>
-        <div style={{ fontSize: 12.5, color: '#6b7b88', lineHeight: 1.4 }}>
-          A short email from the app, signed with your name. Each reminder can be sent once every 6 hours.
+      ) : (
+        <div style={{ border: '1px solid #e2e9ef', borderRadius: 14, overflow: 'hidden' }}>
+          {rows.map((m, i) => {
+            const status = statusOf(m.id);
+            const paid = status === 'confirmed';
+            const [label, color] = statusLine(m);
+            return (
+              <div key={m.id} style={{ display: 'flex', alignItems: 'center', gap: 11, padding: '11px 12px', borderTop: i ? '1px solid #eef2f6' : 'none', background: paid ? '#fbfefc' : '#fff' }}>
+                <div style={{ width: 36, height: 36, borderRadius: '50%', background: paid ? '#e3f4ea' : '#eef3f8', color: paid ? '#1f7a46' : '#173b63', display: 'grid', placeItems: 'center', fontSize: 13, fontWeight: 900, flexShrink: 0 }}>
+                  {paid ? <Check size={17} strokeWidth={3} /> : initials(m.name)}
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 14.5, fontWeight: 800, color: '#0f1720', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.name}</div>
+                  <div style={{ marginTop: 2, display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, fontWeight: 700, color }}>
+                    <span style={dot(color)} />
+                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
+                  </div>
+                </div>
+                {paid ? (
+                  <button
+                    type="button"
+                    disabled={busy === m.id}
+                    onClick={() => { if (window.confirm(`Mark ${m.name} as not paid?`)) void setStatus(m.id, null); }}
+                    style={{ border: 'none', borderRadius: 999, padding: '7px 12px', background: '#e3f4ea', color: '#1f7a46', fontWeight: 800, fontSize: 13, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4, flexShrink: 0 }}
+                  >
+                    <Check size={14} strokeWidth={3} /> Paid
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={busy === m.id}
+                    onClick={() => void setStatus(m.id, 'confirmed')}
+                    style={{ border: '1.5px solid #1f8d4e', borderRadius: 999, padding: '6px 12px', background: '#fff', color: '#1f7a46', fontWeight: 800, fontSize: 13, cursor: 'pointer', flexShrink: 0 }}
+                  >
+                    {busy === m.id ? 'Saving…' : 'Mark paid'}
+                  </button>
+                )}
+              </div>
+            );
+          })}
         </div>
-        {note ? <div style={{ fontSize: 13, color: '#1f7a46', fontWeight: 700 }}>{note}</div> : null}
-      </div>
+      )}
       <ErrorText>{error}</ErrorText>
     </Modal>
   );

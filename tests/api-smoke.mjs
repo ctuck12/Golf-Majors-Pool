@@ -154,7 +154,6 @@ await check('entry fee tracking: member says paid, commissioner confirms', async
   r = await call('bob', '/api/entry-payments', 'POST', { tournamentId: 'masters', paid: false });
   assert.equal(r.json.pool.entryPayments.masters[jar.bobId], 'confirmed');
   assert.equal((await call('bob', '/api/commissioner/entry-payments', 'PATCH', { tournamentId: 'masters', userId: jar.bobId, status: null })).status, 403);
-  assert.equal((await call('bob', '/api/commissioner/reminders', 'POST', { tournamentId: 'masters', kind: 'pay' })).status, 403);
 });
 
 await check('push notification tokens register and unregister', async () => {

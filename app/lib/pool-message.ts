@@ -104,3 +104,19 @@ export function buildPoolMessage(input: PoolMessageInput) {
   lines.push('Good luck!');
   return lines.join('\n');
 }
+
+// "Last call": a short nudge for members who still haven't made their picks, before picks lock.
+export function buildLastCallMessage(input: Pick<PoolMessageInput, 'tournamentName' | 'leagueName' | 'lockAtIso' | 'timeZone' | 'joinCode'>) {
+  const lines: string[] = [];
+  lines.push(`⛳ ${input.leagueName}`);
+  lines.push(`⏰ Last call for ${input.tournamentName} picks!`);
+  lines.push('');
+  if (input.lockAtIso) lines.push(`🔒 Picks lock ${formatLockTime(input.lockAtIso, input.timeZone)}`);
+  lines.push(`You haven't made yours yet. Get them in before the deadline!`);
+  lines.push('');
+  lines.push(`📲 ${DOWNLOAD_LINK}`);
+  if (input.joinCode) lines.push('', `New? Create an account & use code: ${input.joinCode}`);
+  lines.push('');
+  lines.push('Good luck!');
+  return lines.join('\n');
+}

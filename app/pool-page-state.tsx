@@ -449,7 +449,7 @@ export function usePoolPage() {
   // before it was asked for add it the next time they open the app.
   const needsPhone = !needsEmailCode && sessionUser?.phone === null;
   // In a league that pays through Venmo, every member needs their Venmo username.
-  const needsVenmo = !needsEmailCode && !needsPhone && !!sessionUser && !sessionUser.venmo && !!pool && pool.venmoEnabled !== false;
+  const needsVenmo = !needsEmailCode && !needsPhone && !!sessionUser && !sessionUser.venmo && !sessionUser.venmoDeclined && !!pool && pool.venmoEnabled !== false;
   const canManagePool = isAppAdmin || pool?.role === 'commissioner';
   const isFounderPool = pool?.id === FOUNDER_POOL_ID;
 
@@ -1913,7 +1913,8 @@ export function usePoolPage() {
   // pay in the app only when both are set (and the collector doesn't pay themselves).
   const entryFee = pool?.entryFees?.[entriesTournamentId] ?? 0;
   const entryFeeVenmo = pool?.venmo ?? null;
-  const paysEntryFeeInApp = entryFee > 0 && !!entryFeeVenmo && entryFeeVenmo.userId !== sessionUser?.id;
+  // Members who said they don't use Venmo pay another way and tap "I already paid".
+  const paysEntryFeeInApp = entryFee > 0 && !!entryFeeVenmo && entryFeeVenmo.userId !== sessionUser?.id && !sessionUser?.venmoDeclined;
   // The member's entry fee status for this event: null (not paid), 'reported' or 'confirmed'.
   const myPaymentStatus = sessionUser ? (pool?.entryPayments?.[entriesTournamentId]?.[sessionUser.id] ?? null) : null;
   const showMyPaymentStatus = hasSubmittedRoster && entryFee > 0 && pool?.role !== 'commissioner' && entryFeeVenmo?.userId !== sessionUser?.id;

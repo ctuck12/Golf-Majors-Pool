@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState, type ReactNode } from 'react';
-import { Check, Copy, Share2 } from 'lucide-react';
+import { Check, Copy, Share2, X } from 'lucide-react';
 import { buildPoolMessage } from './lib/pool-message';
 import type { PayoutPlan } from './lib/payout-plan';
 import { Modal } from './venmo-ui';
@@ -86,6 +86,8 @@ export function PoolMessageModal<S = unknown>({
   const [edited, setEdited] = useState<string | null>(null);
   const text = edited ?? standard;
   const [editing, setEditing] = useState(false);
+  // The whole message in its own pop-up (tap the box), where it can be edited.
+  const [fullOpen, setFullOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [view, setView] = useState<OutreachView>('main');
   const [mode, setModeState] = useState<TextMode>(() => {
@@ -153,6 +155,7 @@ export function PoolMessageModal<S = unknown>({
     } catch {
       // Older browsers: select the text so a long-press copy works.
       setEditing(true);
+      setFullOpen(true);
       window.setTimeout(() => {
         textRef.current?.select();
         document.execCommand?.('copy');
@@ -161,6 +164,48 @@ export function PoolMessageModal<S = unknown>({
     setCopied(true);
     window.setTimeout(() => setCopied(false), 2000);
   };
+
+  const linkButton = { background: 'none', border: 'none', padding: 0, color: '#2f5f96', fontSize: 12.5, fontWeight: 800, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4 } as const;
+  const fullMessage = fullOpen ? (
+    <div
+      onClick={(event) => { event.stopPropagation(); setFullOpen(false); setEditing(false); }}
+      style={{ position: 'fixed', inset: 0, zIndex: 1090, background: 'rgba(9,20,34,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}
+    >
+      <div role="dialog" aria-label="Full message" onClick={(event) => event.stopPropagation()} style={{ width: 'min(440px, 100%)', maxHeight: 'calc(100svh - 32px - var(--safe-y, 0px))', background: '#fff', borderRadius: 18, boxShadow: '0 20px 50px rgba(9,34,51,0.35)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '14px 14px 10px 18px', borderBottom: '1px solid #e8eef3' }}>
+          <div style={{ flex: 1, fontSize: 16, fontWeight: 900, color: '#0f1720' }}>{editing ? 'Edit message' : 'Your message'}</div>
+          <button type="button" aria-label="Close" onClick={() => { setFullOpen(false); setEditing(false); }} style={{ background: '#eef2f6', border: 'none', color: '#3d4b58', borderRadius: 8, width: 30, height: 30, cursor: 'pointer', display: 'grid', placeItems: 'center' }}>
+            <X size={16} />
+          </button>
+        </div>
+        {editing ? (
+          <textarea
+            ref={textRef}
+            aria-label="Message"
+            value={text}
+            onChange={(event) => setEdited(event.target.value)}
+            style={{ margin: 14, height: 300, maxHeight: '50svh', boxSizing: 'border-box', borderRadius: 10, border: '1px solid #d7e0e8', padding: '10px 12px', fontSize: 16, lineHeight: 1.45, color: '#0f1720', background: '#fff', resize: 'none', fontFamily: 'inherit' }}
+          />
+        ) : (
+          <div style={{ overflowY: 'auto', padding: '14px 18px', fontSize: 15, color: '#1d2a36', lineHeight: 1.55, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{text}</div>
+        )}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 18, padding: '10px 18px 14px', borderTop: '1px solid #e8eef3' }}>
+          <button type="button" onClick={() => void copy()} style={{ ...linkButton, fontSize: 14 }}>
+            {copied ? <Check size={15} /> : <Copy size={14} />}
+            {copied ? 'Copied' : 'Copy'}
+          </button>
+          {edited !== null ? (
+            <button type="button" onClick={() => setEdited(null)} style={{ ...linkButton, fontSize: 14, color: '#6b7b88', fontWeight: 700 }}>
+              Reset
+            </button>
+          ) : null}
+          <button type="button" onClick={() => setEditing((e) => !e)} style={{ ...linkButton, fontSize: 14, marginLeft: 'auto' }}>
+            {editing ? 'Done' : 'Edit'}
+          </button>
+        </div>
+      </div>
+    </div>
+  ) : null;
 
   const share = () => guard(() => void shareNow());
   const shareNow = async () => {
@@ -171,7 +216,6 @@ export function PoolMessageModal<S = unknown>({
     }
   };
 
-  const linkButton = { background: 'none', border: 'none', padding: 0, color: '#2f5f96', fontSize: 12.5, fontWeight: 800, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4 } as const;
   const subTitles: Record<Exclude<OutreachView, 'main'>, string> = { group: 'Group text', one: 'Text one by one', notify: 'App notification' };
 
   if (view !== 'main') {
@@ -209,31 +253,27 @@ export function PoolMessageModal<S = unknown>({
                 Share
               </button>
             ) : null}
-            <button type="button" onClick={() => setEditing((e) => !e)} style={linkButton}>
-              {editing ? 'Done' : 'Edit'}
+            <button type="button" onClick={() => { setEditing(true); setFullOpen(true); }} style={linkButton}>
+              Edit
             </button>
           </div>
         </div>
-        {editing ? (
-          <textarea
-            ref={textRef}
-            aria-label="Message"
-            value={text}
-            onChange={(event) => setEdited(event.target.value)}
-            style={{ width: '100%', height: 96, boxSizing: 'border-box', borderRadius: 10, border: '1px solid #d7e0e8', padding: '8px 10px', fontSize: 16, lineHeight: 1.45, color: '#0f1720', background: '#fff', resize: 'none', fontFamily: 'inherit' }}
-          />
-        ) : (
-          <div
-            onClick={() => setEditing(true)}
-            style={{ maxHeight: 96, overflowY: 'auto', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain', background: '#fff', border: '1px solid #e2e9ef', borderRadius: 10, padding: '8px 10px', fontSize: 13.5, color: '#1d2a36', lineHeight: 1.5, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', cursor: 'text' }}
-          >
-            {text}
-          </div>
-        )}
+        <button
+          type="button"
+          onClick={() => { setEditing(false); setFullOpen(true); }}
+          aria-label="See the full message"
+          style={{ position: 'relative', height: 96, overflow: 'hidden', textAlign: 'left', background: '#fff', border: '1px solid #e2e9ef', borderRadius: 10, padding: '8px 10px', fontSize: 13.5, color: '#1d2a36', lineHeight: 1.5, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', cursor: 'pointer', fontFamily: 'inherit' }}
+        >
+          {text}
+          <span style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 46, background: 'linear-gradient(rgba(255,255,255,0) 0%, #fff 45%)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', paddingBottom: 4, fontSize: 11.5, fontWeight: 800, color: '#2f5f96' }}>
+            Tap to see the full message
+          </span>
+        </button>
       </div>
 
       {outreach.error && outreach.status ? <div style={{ fontSize: 13, color: '#a61b1b' }}>{outreach.error}</div> : null}
       <OutreachCards outreach={outreach} mode={mode} onMode={setMode} onView={openView} onSendPush={sendPush} />
+      {fullMessage}
       {confirmDialog}
     </Modal>
   );

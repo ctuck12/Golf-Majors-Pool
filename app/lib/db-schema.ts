@@ -189,6 +189,19 @@ alter table users add column if not exists venmo_declined boolean not null defau
 alter table users add column if not exists phone text;
 alter table users add column if not exists tips jsonb;
 alter table league_members add column if not exists phone text;
+-- One time: numbers commissioners filled in before those also went on the member's account.
+-- Only fills accounts that have no number; a number the member saved themselves is kept.
+do $$
+declare applied integer;
+begin
+  insert into app_migrations (name) values ('league-phones-to-accounts') on conflict do nothing;
+  get diagnostics applied = row_count;
+  if applied = 1 then
+    update users u set phone = m.phone
+    from (select distinct on (user_id) user_id, phone from league_members where phone is not null order by user_id, joined_at desc nulls last) m
+    where u.id = m.user_id and u.phone is null;
+  end if;
+end $$;
 do $$
 declare applied integer;
 begin

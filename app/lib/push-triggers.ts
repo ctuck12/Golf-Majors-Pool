@@ -162,10 +162,10 @@ async function pushEveningReminders(tournamentId: TournamentId, season: number, 
       const at = eveningBeforeLockMs(lockIso, c.zone, 20, 2 * HOUR);
       if (now < at || now >= at + SEND_WINDOW) continue;
       const { when, time } = lockLabel(lockIso, c.zone, now);
-      const who = league.missing === 1 ? '1 member still needs' : `${league.missing} members still need`;
+      const who = league.missing === 1 ? '1 member still needs picks' : `${league.missing} members still need picks`;
       await sendPushOnce(`commish-last-call:${tournamentId}:${season}:${leagueId}:${c.id}`, 7 * DAY, [c.id], {
-        title: `${who} ${TITLE[tournamentId]} picks ⏰`,
-        body: `${league.name}: picks lock ${when} at ${time}. Tap to send them a last call text.`,
+        title: `${TITLE[tournamentId]} last call ⏰`,
+        body: `${who} in ${league.name}. They lock ${when} at ${time}. Tap to send a last call text.`,
         data: { tab: 'Commissioner Hub', open: 'last-call' },
       }).catch(() => 0);
     }

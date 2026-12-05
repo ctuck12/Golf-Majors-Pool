@@ -33,7 +33,6 @@ export type PoolMessageInput = {
   paymentNote?: string | null;
   commissionerName?: string | null;
   joinCode?: string | null;
-  signOff?: string | null;
   rosterSize: number;
   salaryCap: number;
 };
@@ -71,21 +70,28 @@ function payoutLine(input: PoolMessageInput): string | null {
   return paid.length ? `🏆 ${paid.map((x) => `${x.place} ${formatMoney(x.amount)}`).join(' · ')}` : null;
 }
 
-// A short message: each line comes from the league's settings and is left out when not set.
+// A short message laid out for a phone screen: each line comes from the league's settings and is
+// left out when not set, with blank lines between the groups.
 export function buildPoolMessage(input: PoolMessageInput) {
   const lines: string[] = [];
-  lines.push(`⛳ ${input.tournamentName}: picks are open for ${input.leagueName}!`);
-  lines.push(`Pick ${input.rosterSize} golfers under the ${formatMoney(input.salaryCap)} cap.`);
+  lines.push(`⛳ ${input.leagueName}`);
+  lines.push(`${input.tournamentName} picks are open!`);
+  lines.push('');
+  lines.push(`Pick ${input.rosterSize} golfers under ${formatMoney(input.salaryCap)}`);
   if (input.lockAtIso) lines.push(`🔒 Locks ${formatLockTime(input.lockAtIso, input.timeZone)}`);
+  lines.push('');
   if (input.entryFee && input.entryFee > 0) {
     const fee = formatMoney(input.entryFee);
-    if (input.venmoHandle) lines.push(`💵 ${fee} entry: tap Submit & Pay and Venmo opens ready to send`);
+    if (input.venmoHandle) lines.push(`💵 ${fee} entry: Venmo opens when you submit`);
     else if (input.paymentNote?.trim()) lines.push(`💵 ${fee} entry: ${input.paymentNote.trim().replace(/\.$/, '')}`);
     else lines.push(`💵 ${fee} entry: pay ${input.commissionerName ?? 'your commissioner'}`);
   }
   const payouts = payoutLine(input);
   if (payouts) lines.push(payouts);
-  lines.push(`📲 ${DOWNLOAD_LINK}${input.joinCode ? ` (new? use code ${input.joinCode})` : ''}`);
-  lines.push(input.signOff ? `Good luck! – ${input.signOff}` : 'Good luck! 🏌️');
+  if (lines[lines.length - 1] !== '') lines.push('');
+  lines.push(`📲 ${DOWNLOAD_LINK}`);
+  if (input.joinCode) lines.push(`New? Create account and use code: ${input.joinCode}`);
+  lines.push('');
+  lines.push('Good luck!');
   return lines.join('\n');
 }

@@ -188,6 +188,8 @@ alter table users add column if not exists venmo_declined boolean not null defau
 -- members who haven't added one, so the commissioner can text the whole pool.
 alter table users add column if not exists phone text;
 alter table users add column if not exists tips jsonb;
+-- The time zone the member's phone reports, for evening reminders at their own 7 / 8 PM.
+alter table users add column if not exists time_zone text;
 alter table league_members add column if not exists phone text;
 -- One time: numbers commissioners filled in before those also went on the member's account.
 -- Only fills accounts that have no number; a number the member saved themselves is kept.

@@ -17,7 +17,13 @@ let lastOpenedPing = 0;
 function reportOpened(force = false) {
   if (!force && Date.now() - lastOpenedPing < 5 * 60 * 1000) return;
   lastOpenedPing = Date.now();
-  void fetch('/api/push/opened', { method: 'POST' }).catch(() => {});
+  let timeZone = '';
+  try {
+    timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone ?? '';
+  } catch {
+    // Unknown: reminders use Central time.
+  }
+  void fetch('/api/push/opened', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ timeZone }) }).catch(() => {});
 }
 
 function storage() {

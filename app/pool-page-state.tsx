@@ -349,6 +349,8 @@ export function usePoolPage() {
   const [adminLeaguesOpen, setAdminLeaguesOpen] = useState(false);
   const [payWinnersOpen, setPayWinnersOpen] = useState(false);
   const [poolMessageOpen, setPoolMessageOpen] = useState(false);
+  // Opened from the commissioner's evening reminder: start on the Last call text.
+  const [poolMessageLastCall, setPoolMessageLastCall] = useState(false);
   const [announcementOpen, setAnnouncementOpen] = useState(false);
   const [payoutPlanOpen, setPayoutPlanOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
@@ -2863,7 +2865,8 @@ export function usePoolPage() {
   // A tapped notification: its tab, and for commissioners "open: message" opens Message Your Pool.
   const openTabFromPush = (tab: string, open?: string) => {
     if ((MAIN_TABS as readonly string[]).includes(tab)) handleMainTabChange(tab as MainTab);
-    if (open === 'message') setPoolMessageOpen(true);
+    if (open === 'message') { setPoolMessageLastCall(false); setPoolMessageOpen(true); }
+    if (open === 'last-call') { setPoolMessageLastCall(true); setPoolMessageOpen(true); }
     if (open === 'fees') setFeeTrackerOpen(true);
   };
   usePushRegistration(sessionUser?.id ?? null, openTabFromPush);
@@ -3116,6 +3119,8 @@ export function usePoolPage() {
     payWinnersOpen,
     setPayWinnersOpen,
     poolMessageOpen,
+    poolMessageLastCall,
+    setPoolMessageLastCall,
     setPoolMessageOpen,
     announcementOpen,
     setAnnouncementOpen,

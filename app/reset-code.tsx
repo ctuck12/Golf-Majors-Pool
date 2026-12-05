@@ -83,7 +83,7 @@ export function ResetCodeStep({ email, onBack, onVerified }: { email: string; on
     // Fills the Forgot Password card edge to edge (it has 28px of padding).
     <div style={{ margin: -28, display: 'grid' }}>
       <style>{'@keyframes gmpCaret{0%,49%{opacity:1}50%,100%{opacity:0}}'}</style>
-      <div style={{ background: 'linear-gradient(135deg, #0f2744 0%, #173b63 55%, #2f5f96 100%)', borderRadius: '20px 20px 0 0', padding: '16px 18px 48px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+      <div style={{ background: 'linear-gradient(135deg, #0f2744 0%, #173b63 55%, #2f5f96 100%)', borderRadius: '20px 20px 0 0', padding: '16px 18px 48px', position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <button
           type="button"
           onClick={onBack}
@@ -92,9 +92,12 @@ export function ResetCodeStep({ email, onBack, onVerified }: { email: string; on
         >
           <ArrowLeft size={19} />
         </button>
-        <GmpBadge height={52} style={{ margin: "-10px 0" }} />
+        {/* Centered between the top of the pop-up and the bottom of the header. */}
+        <span style={{ position: 'absolute', right: 18, top: '50%', transform: 'translateY(-50%)' }}>
+          <GmpBadge height={52} />
+        </span>
       </div>
-      <div style={{ marginTop: -34, display: 'grid', placeItems: 'center' }}>
+      <div style={{ marginTop: -34, position: 'relative', zIndex: 1, display: 'grid', placeItems: 'center' }}>
         <div style={{ width: 68, height: 68, borderRadius: 22, background: '#fff', border: '1px solid #e2e9ef', boxShadow: '0 12px 28px rgba(15,39,68,0.22)', display: 'grid', placeItems: 'center', color: '#173b63' }}>
           <MailCheck size={32} strokeWidth={2.1} />
         </div>

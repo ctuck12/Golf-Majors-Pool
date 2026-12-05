@@ -103,12 +103,14 @@ export function StandingsScreen({ p }: { p: PoolPage }) {
   const medalPlace = (place: number) => !payoutByPlace.some((amount) => amount > 0) || payoutByPlace[place - 1] > 0;
   // Founder league only: the leaderboard headings show each major's full mark (trophy, seal, golfer, jug).
   const founderLb = pool?.id === FOUNDER_POOL_ID;
-  // Each tournament's "<Event> Leaderboard ⓘ" heading is centered over the search bar as a whole:
+  // Founder league: each tournament's "<Event> Leaderboard ⓘ" heading is centered over the search bar as a whole:
   // from the first thing in it (azalea or the event lettering) to the right edge of the ⓘ, which
   // hangs off the end of "Leaderboard". Measured, so it holds for every event's lettering width.
   useLayoutEffect(() => {
     const row = document.querySelector<HTMLElement>('[data-lb-title="true"]');
     if (!row) return;
+    // Other leagues: just the words are centered (the ⓘ hangs off the end without shifting them).
+    if (!founderLb) { row.style.transform = ''; return; }
     const center = () => {
       const first = row.firstElementChild as HTMLElement | null;
       const info = row.querySelector<HTMLElement>('[data-lb-info="true"]');

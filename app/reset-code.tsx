@@ -83,16 +83,16 @@ export function ResetCodeStep({ email, onBack, onVerified }: { email: string; on
     // Fills the Forgot Password card edge to edge (it has 28px of padding).
     <div style={{ margin: -28, display: 'grid' }}>
       <style>{'@keyframes gmpCaret{0%,49%{opacity:1}50%,100%{opacity:0}}'}</style>
-      <div style={{ background: 'linear-gradient(135deg, #0f2744 0%, #173b63 55%, #2f5f96 100%)', borderRadius: '20px 20px 0 0', padding: '16px 18px 48px', position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+      <div style={{ background: 'linear-gradient(135deg, #0f2744 0%, #173b63 55%, #2f5f96 100%)', borderRadius: '20px 20px 0 0', height: 102, position: 'relative' }}>
         <button
           type="button"
           onClick={onBack}
           aria-label="Back"
-          style={{ width: 38, height: 38, borderRadius: '50%', border: '1px solid rgba(255,255,255,0.25)', background: 'rgba(255,255,255,0.12)', color: '#fff', display: 'grid', placeItems: 'center', cursor: 'pointer', padding: 0 }}
+          style={{ position: 'absolute', left: 18, top: '50%', transform: 'translateY(-50%)', width: 38, height: 38, borderRadius: '50%', border: '1px solid rgba(255,255,255,0.25)', background: 'rgba(255,255,255,0.12)', color: '#fff', display: 'grid', placeItems: 'center', cursor: 'pointer', padding: 0 }}
         >
           <ArrowLeft size={19} />
         </button>
-        {/* Centered between the top of the pop-up and the bottom of the header. */}
+        {/* The back arrow and logo are centered between the top of the pop-up and the bottom of the header. */}
         <span style={{ position: 'absolute', right: 18, top: '50%', transform: 'translateY(-50%)' }}>
           <GmpBadge height={52} />
         </span>

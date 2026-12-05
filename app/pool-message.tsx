@@ -114,7 +114,38 @@ export function PoolMessageModal<S = unknown>({
   const preview = tournament.picksOpen
     ? { title: `${leagueName} · Picks are open`, body: `It's ${tournament.fullName} week! Make your picks${lockText ? ` before ${lockText}` : ''}. Tap to see the details.` }
     : { title: leagueName, body: `${tournament.fullName}: a message from your commissioner. Tap to see the details.` };
-  const sendPush = () => void outreach.sendPush(preview.title, preview.body);
+  // Before picks open, sending asks first (once per pop-up).
+  const [confirmed, setConfirmed] = useState(false);
+  const [pending, setPending] = useState<(() => void) | null>(null);
+  const guard = (action: () => void) => {
+    if (tournament.picksOpen || confirmed) action();
+    else setPending(() => action);
+  };
+  const sendPush = () => guard(() => void outreach.sendPush(preview.title, preview.body));
+  const openView = (next: OutreachView) => guard(() => setView(next));
+  const confirmDialog = pending ? (
+    <div
+      onClick={(event) => { event.stopPropagation(); setPending(null); }}
+      style={{ position: 'fixed', inset: 0, zIndex: 1100, background: 'rgba(9,20,34,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}
+    >
+      <div role="alertdialog" aria-label="Picks aren't open yet" onClick={(event) => event.stopPropagation()} style={{ width: 'min(340px, 100%)', background: '#fff', borderRadius: 18, padding: '20px 18px 14px', boxShadow: '0 20px 50px rgba(9,34,51,0.35)', display: 'grid', gap: 10, textAlign: 'center' }}>
+        <div style={{ fontSize: 17, fontWeight: 900, color: '#0f1720' }}>Picks aren&apos;t open yet</div>
+        <div style={{ fontSize: 14, color: '#3d4b58', lineHeight: 1.45 }}>
+          {`Picks for ${tournament.label} usually open the Monday of tournament week. If you send this now, members can't make picks yet.`}
+        </div>
+        <button
+          type="button"
+          onClick={() => { const action = pending; setPending(null); setConfirmed(true); action(); }}
+          style={{ marginTop: 4, border: 'none', borderRadius: 12, padding: '12px 14px', background: '#173b63', color: '#fff', fontSize: 15, fontWeight: 900, cursor: 'pointer' }}
+        >
+          Send anyway
+        </button>
+        <button type="button" onClick={() => setPending(null)} style={{ border: 'none', background: 'none', color: '#4b5d70', fontSize: 14, fontWeight: 700, cursor: 'pointer', padding: 6 }}>
+          Wait
+        </button>
+      </div>
+    </div>
+  ) : null;
 
   const copy = async () => {
     try {
@@ -131,7 +162,8 @@ export function PoolMessageModal<S = unknown>({
     window.setTimeout(() => setCopied(false), 2000);
   };
 
-  const share = async () => {
+  const share = () => guard(() => void shareNow());
+  const shareNow = async () => {
     try {
       await navigator.share({ text });
     } catch {
@@ -149,6 +181,7 @@ export function PoolMessageModal<S = unknown>({
         {view === 'group' ? <GroupTextView<S> outreach={outreach} message={text} onSession={onSession} onOneByOne={() => { setMode('one'); setView('one'); }} /> : null}
         {view === 'one' ? <OneByOneView<S> outreach={outreach} message={text} onSession={onSession} /> : null}
         {view === 'notify' ? <NotifyView outreach={outreach} message={text} preview={preview} onSendPush={sendPush} /> : null}
+        {confirmDialog}
       </Modal>
     );
   }
@@ -159,7 +192,6 @@ export function PoolMessageModal<S = unknown>({
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
           <div style={{ minWidth: 0, display: 'grid', gap: 1 }}>
             <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.08em', color: '#5b6b79', whiteSpace: 'nowrap' }}>{tournament.label.toUpperCase()}</div>
-            {!tournament.picksOpen ? <div style={{ fontSize: 11.5, fontWeight: 700, color: '#9a5212' }}>Picks aren&apos;t open yet; send once they are</div> : null}
           </div>
           <div style={{ display: 'flex', gap: 14 }}>
             {edited !== null ? (
@@ -201,7 +233,8 @@ export function PoolMessageModal<S = unknown>({
       </div>
 
       {outreach.error && outreach.status ? <div style={{ fontSize: 13, color: '#a61b1b' }}>{outreach.error}</div> : null}
-      <OutreachCards outreach={outreach} mode={mode} onMode={setMode} onView={setView} onSendPush={sendPush} />
+      <OutreachCards outreach={outreach} mode={mode} onMode={setMode} onView={openView} onSendPush={sendPush} />
+      {confirmDialog}
     </Modal>
   );
 }

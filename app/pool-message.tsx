@@ -252,7 +252,8 @@ export function PoolMessageModal<S = unknown>({
           aria-label="Open the message to copy or edit it"
           style={{ textAlign: 'left', background: '#fff', border: '1px solid #e2e9ef', borderRadius: 10, padding: '8px 10px', fontSize: 13.5, color: '#1d2a36', lineHeight: 1.5, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', cursor: 'pointer', fontFamily: 'inherit' }}
         >
-          {text}
+          {/* Blank lines are drawn shorter here so the whole message fits; the text itself is unchanged. */}
+          {text.split('\n').map((line, i) => (line.trim() ? <span key={i} style={{ display: 'block' }}>{line}</span> : <span key={i} aria-hidden style={{ display: 'block', height: 7 }} />))}
         </button>
       </div>
 

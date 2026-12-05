@@ -10,6 +10,7 @@ import { PhoneStep, VenmoSetupStep, VerifyEmailGate } from './onboarding';
 import { AdminLeaguesModal } from './admin-leagues';
 import { VenmoMark } from './venmo-mark';
 import { PoolMessageModal } from './pool-message';
+import { MESSAGE_TOURNAMENT_NAMES } from './lib/pool-message';
 import { AnnouncementPopup, PoolAnnouncementModal } from './pool-announcement';
 import { FounderPopupLogo } from './founder-popup-logo';
 import { PayoutPlanModal } from './payout-plan-ui';
@@ -1276,7 +1277,7 @@ export default function Page() {
             tournament={{
               id: entriesTournamentId,
               label: TOURNAMENTS.find((t) => t.id === entriesTournamentId)?.name ?? 'This tournament',
-              fullName: WEEK_NAMES[entriesTournamentId],
+              fullName: MESSAGE_TOURNAMENT_NAMES[entriesTournamentId] ?? WEEK_NAMES[entriesTournamentId],
               lockAtIso: effectiveLockTime(lockTimeOverrides[entriesTournamentId], currentTournamentMeta(entriesTournamentId)?.lockAtUtc),
               picksOpen: pool.picksOpen?.[entriesTournamentId] === true && pool.lineupLocks?.[entriesTournamentId] !== true,
             }}

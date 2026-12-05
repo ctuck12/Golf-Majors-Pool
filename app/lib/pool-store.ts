@@ -134,6 +134,9 @@ export const redeemPass = async (userId: string, productId: string, action: Pass
   (await postgresOnly()).redeemPass(userId, productId, action);
 export const regenerateJoinCode = async (requestingUserId: string) =>
   (await postgresOnly()).regenerateJoinCode(requestingUserId);
+export const getAnnouncementStatus = async (userId: string) => (await postgresOnly()).getAnnouncementStatus(userId);
+export const sendAnnouncement = async (userId: string, input: { title: string; body: string }) => (await postgresOnly()).sendAnnouncement(userId, input);
+export const markAnnouncementSeen = async (userId: string, id: string) => (await postgresOnly()).markAnnouncementSeen(userId, id);
 export const getOutreachStatus = async (userId: string, tournamentId: string) =>
   (await postgresOnly()).getOutreachStatus(userId, tournamentId);
 export const sendOutreachPush = async (userId: string, tournamentId: string, message: { title: string; body: string }) =>

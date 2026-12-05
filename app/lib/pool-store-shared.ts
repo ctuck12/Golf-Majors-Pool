@@ -58,6 +58,8 @@ export type PastSeasonPicks = Record<number, {
   tieBreaks: Partial<Record<TournamentId, number>>;
 }>;
 
+export type PoolAnnouncement = { id: string; title: string; body: string; sentAt: string; fromName: string | null };
+
 export type PublicPool = {
   id: string;
   name: string;
@@ -126,6 +128,8 @@ export type SessionPool = Omit<PublicPool, 'winnerScores'> & {
   venmo?: LeagueVenmo | null;
   // Commissioners only: winners already paid this season, per tournament.
   payoutsSent?: Partial<Record<TournamentId, PayoutSent[]>>;
+  // The latest announcement from the commissioner this member hasn't seen yet (last 7 days).
+  announcement?: PoolAnnouncement | null;
 };
 
 export type LeagueSummary = { id: string; name: string; role: LeagueRole };

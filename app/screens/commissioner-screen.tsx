@@ -4,7 +4,7 @@ import { useState, type CSSProperties, type ReactNode } from 'react';
 import { VenmoMark } from '../venmo-mark';
 import { formatVenmo } from '@/app/lib/venmo';
 import { currentTournamentMeta, effectiveLockTime } from '@/app/lib/tournament-config';
-import { AlertCircle, ArrowLeft, ArrowUpDown, Award, Layers, BookOpen, ChevronDown, ChevronRight, Calendar, CircleUserRound, CheckCircle2, DollarSign, Eye, EyeOff, Lock, LogOut, MessageSquareText, Pencil, RefreshCw, Save, Search, Send, ShieldCheck, Trophy, Users } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ArrowUpDown, Award, Layers, BookOpen, ChevronDown, ChevronRight, Calendar, CircleUserRound, CheckCircle2, DollarSign, Eye, EyeOff, Lock, LogOut, Megaphone, MessageSquareText, Pencil, RefreshCw, Save, Search, Send, ShieldCheck, Trophy, Users } from 'lucide-react';
 import { SALARY_CAP, REQUIRED_GOLFERS, totalParFor, TOURNAMENTS, getFlagSrc, getCountryLabel, TOURNAMENT_TAB_LOGOS, TOURNAMENT_EVENT_LOGOS, eventLogoStyle, pgaPhoto, playerPhotoSrc, photoOnError, MOBILE_TWO_LINE_NAMES, MOBILE_CUSTOM_SPLITS, utcToCentralInput, shouldShowPreTournamentView, fieldStyle, FOUNDER_POOL_ID } from '../pool-data';
 import type { PoolPage } from '../pool-page-state';
 import { TournamentNameText, TournamentWordmark } from '../tournament-wordmark';
@@ -57,6 +57,7 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
     setAdminLeaguesOpen,
     setPayWinnersOpen,
     setPoolMessageOpen,
+    setAnnouncementOpen,
     setPayoutPlanOpen,
     setGuideOpen,
     setFeeTrackerOpen,
@@ -350,6 +351,7 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
                   { key: 'members', title: 'Member Management', sub: 'Everyone in the league, their picks and payments', Icon: Users, open: openMembers },
                   { key: 'invite', title: 'Invite & Leagues', sub: 'Your league code and link, or switch leagues', Icon: Layers, open: () => setLeagueModalOpen(true), tip: 'commish-invite' },
                   { key: 'message', title: 'Message Your Pool', sub: `Tournament-week text for ${entriesTournament.name}`, Icon: MessageSquareText, open: () => setPoolMessageOpen(true), tip: 'commish-message' },
+                  { key: 'announce', title: 'Pool Announcement', sub: 'Send everyone a quick update, any time', Icon: Megaphone, open: () => setAnnouncementOpen(true) },
                 ])}
                 {toolGroup('Money', [
                   { key: 'entryFees', title: pool?.venmoEnabled === false ? 'Entry Fees' : <span>Entry Fees &amp; <VenmoMark tone="blue" /></span>, sub: pool?.venmoEnabled === false ? 'Fees and how members pay you' : pool?.venmo ? `Members pay ${formatVenmo(pool.venmo.handle)}` : 'Fees and who collects them', Icon: DollarSign, open: () => setEntryFeesOpen(true), tip: 'commish-fees' },

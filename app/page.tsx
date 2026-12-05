@@ -10,6 +10,7 @@ import { PhoneStep, VenmoSetupStep, VerifyEmailGate } from './onboarding';
 import { AdminLeaguesModal } from './admin-leagues';
 import { VenmoMark } from './venmo-mark';
 import { PoolMessageModal } from './pool-message';
+import { AnnouncementPopup, PoolAnnouncementModal } from './pool-announcement';
 import { FounderPopupLogo } from './founder-popup-logo';
 import { PayoutPlanModal } from './payout-plan-ui';
 import { CommissionerGuide } from './commissioner-guide';
@@ -153,6 +154,8 @@ export default function Page() {
     setPayWinnersOpen,
     poolMessageOpen,
     setPoolMessageOpen,
+    announcementOpen,
+    setAnnouncementOpen,
     payoutPlanOpen,
     setPayoutPlanOpen,
     guideOpen,
@@ -1176,6 +1179,16 @@ export default function Page() {
         ) : null}
 
         <FinalResultsPopup p={p} />
+        <AnnouncementPopup announcement={pool?.announcement} onSeen={() => setPool((current) => (current ? { ...current, announcement: null } : current))} />
+        {announcementOpen && pool && pool.role === 'commissioner' ? (
+          <PoolAnnouncementModal
+            leagueName={pool.name}
+            showLogo={!isFounderPool}
+            headerBg={entriesTournamentBg}
+            logo={isFounderPool ? <FounderPopupLogo id={entriesTournamentId} isMobile={isMobile} /> : undefined}
+            onClose={() => setAnnouncementOpen(false)}
+          />
+        ) : null}
 
         {payWinnersOpen && pool ? (
           <PayWinnersModal<PoolInfo>

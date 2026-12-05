@@ -1,15 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
-import { Bell, BookUser, Check, CheckCircle2, ChevronDown, Circle, MessageCircle } from 'lucide-react';
+import { BookUser, Check, CheckCircle2, ChevronDown, Circle, MessageCircle } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import { formatPhoneInput, normalizePhone } from './lib/phone';
 import { primaryButton, secondaryButton } from './venmo-ui';
 
-// Message Your Pool, the sending part. The commissioner can send the message one way or both:
-//  - App notification: one tap reaches everyone with the iPhone app and notifications on. Apple
-//    gives no read receipts, so "opened" means the member opened the app after it was sent.
-//    Anyone it can't reach gets a Text button.
+// Message Your Pool, the sending part, by text. (Members already get an automatic app notification
+// when picks open; a commissioner's own notification to everyone is Pool Announcement.)
 //  - Text message: a group text (one tap opens Messages with every number and the message), or one
 //    by one (a "Next up" button walks through the list; progress is saved). Phones don't let an app
 //    send texts by itself without a paid texting service, so the commissioner taps Send each time,
@@ -27,7 +25,7 @@ export type OutreachStatus = {
   push: { sentAt: string; recipients: number } | null;
   groupTextedAt: string | null;
 };
-export type OutreachView = 'main' | 'group' | 'one' | 'notify';
+export type OutreachView = 'main' | 'group' | 'one';
 export type TextMode = 'group' | 'one';
 
 const GROUP_SIZE = 25;
@@ -317,40 +315,35 @@ function MissingRow<S>({ member, onSession, onSaved }: { member: OutreachMember;
   );
 }
 
-// ── Main screen: the two cards ───────────────────────────────────────────────
+// ── Main screen: the text card ────────────────────────────────────────────────
 
 export function OutreachCards({
   outreach,
   mode,
   onMode,
   onView,
-  onSendPush,
 }: {
   outreach: Outreach;
   mode: TextMode;
   onMode: (mode: TextMode) => void;
   onView: (view: OutreachView) => void;
-  onSendPush: () => void;
 }) {
-  const { status, busy } = outreach;
+  const { status } = outreach;
   if (!status) {
     return <div style={{ fontSize: 13, color: '#6b7b88', padding: '8px 0' }}>{outreach.error || 'Loading…'}</div>;
   }
   const { need: members, picked } = split(status.members);
-  const pushable = members.filter((m) => m.canPush);
-  const unreachable = members.filter((m) => !m.canPush);
   const withPhone = members.filter((m) => m.phone);
+  const noNumber = members.length - withPhone.length;
   const texted = withPhone.filter((m) => m.textedAt).length;
   const left = withPhone.length - texted;
-  const opened = members.filter((m) => m.canPush && m.openedAt).length;
-  const sent = status.push;
+  // Some still need to pick, but none of them has a number saved: adding numbers comes first.
+  const needNumbers = members.length > 0 && withPhone.length === 0;
   const allPicked = members.length === 0 && picked.length > 0;
   const textDone = allPicked || (withPhone.length > 0 && left === 0);
 
   return (
     <>
-      <div style={{ fontSize: 13.5, color: '#0f1720', fontWeight: 800, marginBottom: -6 }}>Send it one way or both:</div>
-
       {/* Text message */}
       <div style={{ border: textDone ? '1.5px solid #cfe9db' : '1px solid #d7e0e8', background: textDone ? '#f4fbf7' : '#fff', borderRadius: 14, padding: '12px 13px', display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -360,7 +353,9 @@ export function OutreachCards({
             <div style={{ fontSize: 12.5, color: textDone ? '#14532d' : '#5b6b79' }}>
               {allPicked
                 ? 'Everyone has made their picks'
-                : textDone
+                : needNumbers
+                  ? `No numbers saved yet · ${noNumber} ${noNumber === 1 ? 'member needs' : 'members need'} one`
+                  : textDone
                   ? `All ${withPhone.length} who still need to pick have been texted`
                   : texted
                     ? `${texted} texted · ${left} left to text`
@@ -381,11 +376,13 @@ export function OutreachCards({
             </button>
           ))}
         </div>
-        <button type="button" disabled={allPicked} onClick={() => onView(mode)} style={{ ...primaryButton(allPicked), display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
-          <MessageCircle size={17} />
+        <button type="button" disabled={allPicked} onClick={() => onView(needNumbers ? 'one' : mode)} style={{ ...primaryButton(allPicked), display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
+          {needNumbers ? <BookUser size={17} /> : <MessageCircle size={17} />}
           {allPicked
             ? 'No one left to text'
-            : mode === 'group'
+            : needNumbers
+              ? 'Add phone numbers'
+              : mode === 'group'
               ? left ? `Open group text (${left})` : 'See who was texted'
               : texted && left
                 ? `Keep texting (${left} left)`
@@ -397,43 +394,12 @@ export function OutreachCards({
             {`${picked.length} already picked, so they're left out`}
           </div>
         ) : null}
-      </div>
-      {/* App notification */}
-      <div style={{ border: sent ? '1.5px solid #cfe9db' : '1px solid #d7e0e8', background: sent ? '#f4fbf7' : '#fff', borderRadius: 14, padding: '12px 13px', display: 'flex', flexDirection: 'column', gap: 9 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <CardIcon done={!!sent}><Bell size={15} /></CardIcon>
-          <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-            <div style={{ fontSize: 15, fontWeight: 900, color: '#0f1720' }}>App notification</div>
-            <div style={{ fontSize: 12.5, color: sent ? '#14532d' : '#5b6b79' }}>
-              {sent
-                ? `Sent ${shortTime(sent.sentAt)} · ${opened} of ${sent.recipients} opened`
-                : pushable.length
-                  ? `Not sent yet · ${pushable.length} can get it`
-                  : 'No one has app notifications on yet'}
-            </div>
-          </div>
-        </div>
-        {!sent && pushable.length ? (
-          <button type="button" disabled={busy} onClick={onSendPush} style={{ ...primaryButton(busy), display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
-            <Bell size={17} />
-            {busy ? 'Sending…' : `Send notification (${pushable.length})`}
+        {noNumber > 0 && !needNumbers ? (
+          <button type="button" onClick={() => onView('one')} style={{ ...link, fontSize: 12, color: '#8a5a00', marginTop: -4 }}>
+            {`${noNumber} ${noNumber === 1 ? 'member has' : 'members have'} no number yet · Add`}
           </button>
         ) : null}
-        {unreachable.length && (sent || pushable.length) ? (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#fff9eb', border: '1px solid #f3dfa8', borderRadius: 10, padding: '8px 10px' }}>
-            <div style={{ flex: 1, fontSize: 12.5, color: '#6b4a00' }}>
-              <b>{unreachable.length} {unreachable.length === 1 ? 'member' : 'members'}</b>{' '}can&apos;t get notifications
-            </div>
-            <button type="button" onClick={() => onView('notify')} style={link}>Text them</button>
-          </div>
-        ) : null}
-        {sent ? (
-          <button type="button" onClick={() => onView('notify')} style={link}>See who opened it</button>
-        ) : pushable.length ? null : (
-          <div style={{ fontSize: 12, color: '#6b7b88', lineHeight: 1.4 }}>Members get these once they use the iPhone app with notifications on. Text everyone for now.</div>
-        )}
       </div>
-
     </>
   );
 }
@@ -599,124 +565,3 @@ export function OneByOneView<S>({ outreach, message, onSession }: { outreach: Ou
   );
 }
 
-// ── Notification screen ──────────────────────────────────────────────────────
-
-export function NotifyView({
-  outreach,
-  message,
-  preview,
-  onSendPush,
-}: {
-  outreach: Outreach;
-  message: string;
-  preview: { title: string; body: string };
-  onSendPush: () => void;
-}) {
-  const [showAll, setShowAll] = useState(false);
-  const status = outreach.status;
-  if (!status) return <div style={{ fontSize: 13, color: '#6b7b88' }}>{outreach.error || 'Loading…'}</div>;
-  const sent = status.push;
-  const { need, picked } = split(status.members);
-  const pushable = need.filter((m) => m.canPush);
-  const unreachable = need.filter((m) => !m.canPush);
-  const opened = pushable.filter((m) => m.openedAt).sort((a, b) => a.openedAt!.localeCompare(b.openedAt!));
-  const notOpened = pushable.filter((m) => !m.openedAt);
-  // A to Z, like every list here.
-  const list = pushable;
-  const LIMIT = 8;
-  const shown = showAll ? list : list.slice(0, LIMIT);
-
-  return (
-    <>
-      <div style={{ border: '1px solid #e2e9ef', borderRadius: 14, padding: '11px 13px', background: '#f7fafc', display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/apple-touch-icon.png" alt="" width={34} height={34} style={{ borderRadius: 8, flexShrink: 0, background: navy }} />
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-          <div style={{ fontSize: 13, fontWeight: 800, color: '#0f1720' }}>{preview.title}</div>
-          <div style={{ fontSize: 12.5, color: '#3d4b58', lineHeight: 1.4 }}>{preview.body}</div>
-        </div>
-      </div>
-      {sent ? (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#f4fbf7', border: '1px solid #cfe9db', borderRadius: 12, padding: '9px 12px' }}>
-          <Check size={18} color="#1f7a4a" strokeWidth={2.6} />
-          <div style={{ flex: 1, fontSize: 13, color: '#14532d' }}>
-            <b>Sent to {sent.recipients} {sent.recipients === 1 ? 'member' : 'members'}</b> · {shortTime(sent.sentAt)}
-          </div>
-          <button
-            type="button"
-            disabled={outreach.busy}
-            onClick={() => {
-              if (window.confirm(`Send the notification again to ${pushable.length} ${pushable.length === 1 ? 'member' : 'members'}?`)) onSendPush();
-            }}
-            style={link}
-          >
-            {outreach.busy ? 'Sending…' : 'Send again'}
-          </button>
-        </div>
-      ) : pushable.length ? (
-        <button type="button" disabled={outreach.busy} onClick={onSendPush} style={{ ...primaryButton(outreach.busy), display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
-          <Bell size={17} />
-          {outreach.busy ? 'Sending…' : `Send notification (${pushable.length})`}
-        </button>
-      ) : null}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
-        {[
-          { n: sent ? opened.length : 0, label: 'Opened', color: '#1f7a4a', warn: false },
-          { n: sent ? notOpened.length : pushable.length, label: sent ? 'Not yet' : 'Will get it', color: navy, warn: false },
-          { n: unreachable.length, label: "Can't reach", color: '#8a5a00', warn: unreachable.length > 0 },
-        ].map((tile) => (
-          <div key={tile.label} style={{ border: tile.warn ? '1.5px solid #e9b949' : '1px solid #e2e9ef', background: tile.warn ? '#fff9eb' : '#fff', borderRadius: 12, padding: '9px 8px', textAlign: 'center' }}>
-            <div style={{ fontSize: 20, fontWeight: 900, color: tile.color }}>{tile.n}</div>
-            <div style={{ fontSize: 11.5, fontWeight: 700, color: tile.warn ? '#6b4a00' : '#5b6b79' }}>{tile.label}</div>
-          </div>
-        ))}
-      </div>
-      {unreachable.length ? (
-        <div style={listBox}>
-          <div style={{ padding: '9px 12px', background: '#fff9eb', fontSize: 11, fontWeight: 800, letterSpacing: '0.08em', color: '#6b4a00' }}>CAN&apos;T GET NOTIFICATIONS · TEXT THEM</div>
-          {unreachable.map((m) => (
-            <div key={m.id} style={{ ...row, borderTop: '1px solid #f3e6c4' }}>
-              <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-                <div style={{ fontSize: 14, fontWeight: 700, color: '#0f1720' }}>{m.name}</div>
-                <div style={{ fontSize: 12, color: m.textedAt ? '#1f7a4a' : '#6b7b88' }}>
-                  {m.textedAt ? `Texted ${shortTime(m.textedAt)}` : m.phone ? 'No app, or notifications off' : 'No number yet'}
-                </div>
-              </div>
-              {m.textedAt ? (
-                <CheckCircle2 size={20} color="#1f7a4a" />
-              ) : m.phone ? (
-                <TextLink member={m} message={message} onText={outreach.logText} filled />
-              ) : null}
-            </div>
-          ))}
-        </div>
-      ) : null}
-      {sent && shown.length ? (
-        <div style={listBox}>
-          {shown.map((m, i) => (
-            <div key={m.id} style={{ ...row, padding: '9px 12px', borderTop: i ? row.borderTop : 'none' }}>
-              <div style={{ width: 9, height: 9, borderRadius: '50%', boxSizing: 'border-box', ...(m.openedAt ? { background: '#1f7a4a' } : { border: '2px solid #8fa3b5' }) }} />
-              <div style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 700, color: '#0f1720', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.name}</div>
-              {m.openedAt ? (
-                <div style={{ fontSize: 12, color: '#1f7a4a', fontWeight: 700 }}>Opened {shortTime(m.openedAt)}</div>
-              ) : m.textedAt ? (
-                <div style={{ fontSize: 12, color: '#1f7a4a', fontWeight: 700 }}>Texted {shortTime(m.textedAt)}</div>
-              ) : m.phone ? (
-                <a href={smsLink([m.phone], message)} onClick={() => outreach.logText([m.id])} style={{ ...link, textDecoration: 'none' }}>Not opened · Text</a>
-              ) : (
-                <div style={{ fontSize: 12, color: '#6b7b88' }}>Not opened</div>
-              )}
-            </div>
-          ))}
-        </div>
-      ) : null}
-      {sent && list.length > LIMIT && !showAll ? (
-        <button type="button" onClick={() => setShowAll(true)} style={{ ...link, fontSize: 13 }}>Show all {list.length}</button>
-      ) : null}
-      <PickedSection picked={picked} />
-      <div style={{ fontSize: 12, color: '#6b7b88', lineHeight: 1.4 }}>
-        &quot;Opened&quot; means they opened the app after you sent it. Phones don&apos;t report whether a notification was read.
-      </div>
-    </>
-  );
-}

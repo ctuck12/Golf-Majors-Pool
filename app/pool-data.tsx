@@ -967,6 +967,8 @@ export type PoolInfo = {
   entryPaymentMethods?: Partial<Record<TournamentId, Record<string, string>>>;
   // Commissioners only: winners already paid this season.
   payoutsSent?: Partial<Record<TournamentId, { place: number; userId: string | null; amount: number; sentAt: string }[]>>;
+  // The commissioner's latest announcement this member hasn't seen (shown as a pop-up once).
+  announcement?: { id: string; title: string; body: string; sentAt: string; fromName: string | null } | null;
 };
 
 export type PoolEntry = {

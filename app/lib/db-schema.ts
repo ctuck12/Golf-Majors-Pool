@@ -308,6 +308,26 @@ create table if not exists league_texts (
 );
 create index if not exists league_texts_lookup on league_texts (league_id, tournament_id, season);
 
+-- Pool announcements: a commissioner's short update to everyone in the league (app notification,
+-- and a pop-up the next time each member opens the app), and who has seen each one.
+create table if not exists league_announcements (
+  id text primary key,
+  league_id text not null references leagues(id) on delete cascade,
+  sent_by text,
+  sender_name text,
+  title text not null,
+  body text not null,
+  sent_at timestamptz not null default now(),
+  recipients text[] not null default '{}'
+);
+create index if not exists league_announcements_lookup on league_announcements (league_id, sent_at desc);
+create table if not exists league_announcement_seen (
+  announcement_id text not null references league_announcements(id) on delete cascade,
+  user_id text not null,
+  seen_at timestamptz not null default now(),
+  primary key (announcement_id, user_id)
+);
+
 -- Each league's final standings per tournament and season ("Past Results"). Saved when a member
 -- views a finished tournament; the larger snapshot wins.
 create table if not exists league_standings_archive (
@@ -345,4 +365,6 @@ alter table push_tokens enable row level security;
 alter table league_push_sends enable row level security;
 alter table league_push_opens enable row level security;
 alter table league_texts enable row level security;
+alter table league_announcements enable row level security;
+alter table league_announcement_seen enable row level security;
 `;

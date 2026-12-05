@@ -320,6 +320,8 @@ create table if not exists league_texts (
   texted_at timestamptz not null default now()
 );
 create index if not exists league_texts_lookup on league_texts (league_id, tournament_id, season);
+-- Which message was texted: 'open' (picks are open) or 'last-call' (lock is coming).
+alter table league_texts add column if not exists kind text not null default 'open';
 
 -- Pool announcements: a commissioner's short update to everyone in the league (app notification,
 -- and a pop-up the next time each member opens the app), and who has seen each one.

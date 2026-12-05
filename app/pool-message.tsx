@@ -2,11 +2,11 @@
 
 import { useRef, useState, type ReactNode } from 'react';
 import { Check, Copy, Share2, X } from 'lucide-react';
-import { buildPoolMessage } from './lib/pool-message';
+import { buildLastCallMessage, buildPoolMessage } from './lib/pool-message';
 import type { PayoutPlan } from './lib/payout-plan';
 import { Modal } from './venmo-ui';
 import type { TournamentId } from './lib/pool-store-shared';
-import { GroupTextView, OneByOneView, OutreachCards, useOutreach, type OutreachView, type TextMode } from './pool-outreach';
+import { GroupTextView, OneByOneView, OutreachCards, useOutreach, type OutreachKind, type OutreachView, type TextMode } from './pool-outreach';
 
 // Commissioner tool: a ready-to-send message for tournament week (lock time, entry fee, Venmo,
 // payouts, the link and the league code), filled in from the league's settings. The commissioner
@@ -63,7 +63,13 @@ export function PoolMessageModal<S = unknown>({
   onClose: () => void;
 }) {
   const timeZone = typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone : undefined;
-  const standard = buildPoolMessage({
+  // Which message: "Picks are open" or, as the lock gets close (it starts there in the last 2 days),
+  // "Last call" for members who still haven't picked. Each one's texts are tracked on their own.
+  const [kind, setKind] = useState<OutreachKind>(() => {
+    const until = tournament.lockAtIso ? Date.parse(tournament.lockAtIso) - Date.now() : NaN;
+    return tournament.picksOpen && until > 0 && until <= 2 * 24 * 60 * 60 * 1000 ? 'last-call' : 'open';
+  });
+  const opening = buildPoolMessage({
     tournamentName: tournament.fullName,
     leagueName,
     lockAtIso: tournament.lockAtIso,
@@ -79,8 +85,12 @@ export function PoolMessageModal<S = unknown>({
     rosterSize,
     salaryCap,
   });
-  // An edit is kept until the pop-up closes; otherwise the message follows the league's settings.
-  const [edited, setEdited] = useState<string | null>(null);
+  const lastCall = buildLastCallMessage({ tournamentName: tournament.fullName, leagueName, lockAtIso: tournament.lockAtIso, timeZone, joinCode });
+  const standard = kind === 'last-call' ? lastCall : opening;
+  // An edit (to each message) is kept until the pop-up closes; otherwise the message follows the league's settings.
+  const [edits, setEdits] = useState<Partial<Record<OutreachKind, string>>>({});
+  const edited = edits[kind] ?? null;
+  const setEdited = (value: string | null) => setEdits((current) => ({ ...current, [kind]: value ?? undefined }));
   const text = edited ?? standard;
   const [editing, setEditing] = useState(false);
   // The whole message in its own pop-up (tap the box), where it can be edited.
@@ -102,7 +112,7 @@ export function PoolMessageModal<S = unknown>({
       // Private mode: just this time.
     }
   };
-  const outreach = useOutreach(tournament.id);
+  const outreach = useOutreach(tournament.id, kind);
   const textRef = useRef<HTMLTextAreaElement>(null);
   const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 
@@ -209,7 +219,7 @@ export function PoolMessageModal<S = unknown>({
 
   if (view !== 'main') {
     return (
-      <Modal title={subTitles[view]} subtitle={tournament.fullName} onBack={() => setView('main')} showLogo={showLogo} headerBg={headerBg} logo={logo} onClose={onClose} compact>
+      <Modal title={subTitles[view]} subtitle={kind === 'last-call' ? `${tournament.fullName} · Last call` : tournament.fullName} onBack={() => setView('main')} showLogo={showLogo} headerBg={headerBg} logo={logo} onClose={onClose} compact>
         {outreach.error && outreach.status ? <div style={{ fontSize: 13, color: '#a61b1b' }}>{outreach.error}</div> : null}
         {view === 'group' ? <GroupTextView<S> outreach={outreach} message={text} onSession={onSession} onOneByOne={() => { setMode('one'); setView('one'); }} /> : null}
         {view === 'one' ? <OneByOneView<S> outreach={outreach} message={text} onSession={onSession} /> : null}
@@ -220,6 +230,20 @@ export function PoolMessageModal<S = unknown>({
 
   return (
     <Modal title="Message Your Pool" showLogo={showLogo} headerBg={headerBg} logo={logo} onClose={onClose} compact>
+      <div role="tablist" aria-label="Which message" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 4, padding: 4, borderRadius: 12, background: '#eef2f6' }}>
+        {([['open', 'Picks are open'], ['last-call', 'Last call ⏰']] as const).map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            role="tab"
+            aria-selected={kind === value}
+            onClick={() => setKind(value)}
+            style={{ border: 'none', borderRadius: 9, padding: '8px 6px', background: kind === value ? '#fff' : 'transparent', color: kind === value ? '#173b63' : '#5b6b79', fontSize: 13.5, fontWeight: 800, cursor: 'pointer', boxShadow: kind === value ? '0 1px 4px rgba(15,39,68,0.15)' : 'none', fontFamily: 'inherit' }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
       <div style={{ border: '1px solid #e2e9ef', borderRadius: 14, background: '#f7fafc', padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
           <div style={{ minWidth: 0, display: 'grid', gap: 1 }}>

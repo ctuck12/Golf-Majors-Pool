@@ -284,7 +284,8 @@ function openVenmoApp() {
 
 // Shown once, right after the email is confirmed. Skipping asks them to think again, since Venmo
 // is how winnings get paid; "I don't have Venmo" stops the app asking.
-// `required`: the league pays through Venmo, so there's no skipping it.
+// `required`: the league pays through Venmo, so there's no "Skip for now", but a member who doesn't
+// use Venmo can say so: they pay their commissioner another way and tap "I already paid".
 export function VenmoSetupStep<T>({
   onSession,
   onDone,
@@ -334,6 +335,27 @@ export function VenmoSetupStep<T>({
     }
   };
 
+  if (warning && required) {
+    return (
+      <section style={{ ...card, textAlign: 'center', justifyItems: 'center', gap: 16 }}>
+        <div style={{ borderRadius: 18, background: venmoBlue, padding: '16px 22px', display: 'grid', placeItems: 'center' }}>
+          <VenmoMark height="26px" />
+        </div>
+        <div style={{ fontSize: 22, fontWeight: 900, color: '#0f1720' }}>No Venmo? No problem.</div>
+        <div style={{ fontSize: 15, color: '#3d4b58', lineHeight: 1.55, maxWidth: 340 }}>
+          Pay your entry fee to your commissioner another way (cash, Zelle, Cash App…). After you submit your picks, tap <b>I already paid</b>{' '}so they know. If you win, they&apos;ll pay you directly.
+        </div>
+        <button type="button" disabled={busy} onClick={() => void noVenmo()} style={{ ...primary(busy, '#173b63'), width: '100%' }}>
+          {busy ? 'Saving…' : 'Continue without Venmo'}
+        </button>
+        <button type="button" onClick={() => setWarning(false)} style={{ width: '100%', border: '1px solid #d7e0e8', borderRadius: 14, padding: '12px 16px', background: '#fff', color: '#0f1720', fontSize: 15, fontWeight: 800, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+          <span>Add my <VenmoMark tone="blue" /> after all</span>
+        </button>
+        {error ? <div style={{ fontSize: 13, color: '#a61b1b' }}>{error}</div> : null}
+      </section>
+    );
+  }
+
   if (warning && !required) {
     return (
       <section style={{ ...card, textAlign: 'center', justifyItems: 'center', gap: 16 }}>
@@ -366,7 +388,7 @@ export function VenmoSetupStep<T>({
       </div>
       {required ? (
         <div style={{ fontSize: 14, color: '#3d4b58', lineHeight: 1.5 }}>
-          {leagueName ?? 'Your league'} uses <VenmoMark tone="blue" />{' '}for entry fees and winnings, so it&apos;s required.
+          {leagueName ?? 'Your league'} uses <VenmoMark tone="blue" />{' '}for entry fees and winnings.
         </div>
       ) : null}
       <div style={{ background: '#f1f7ff', border: '1px solid #cfe3fb', borderRadius: 14, padding: '12px 14px', fontSize: 14, color: '#1d3a5c', lineHeight: 1.5, display: 'grid', gap: 10 }}>
@@ -399,7 +421,12 @@ export function VenmoSetupStep<T>({
         </button>
       </form>
       {required ? (
-        onSignOut ? <button type="button" onClick={onSignOut} style={{ ...link, textAlign: 'center', fontSize: 13, color: '#6b7b88' }}>Sign out</button> : null
+        <>
+          <button type="button" onClick={() => setWarning(true)} style={{ ...link, textAlign: 'center', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
+            I don&apos;t use <VenmoMark tone="blue" height="0.85em" />
+          </button>
+          {onSignOut ? <button type="button" onClick={onSignOut} style={{ ...link, textAlign: 'center', fontSize: 13, color: '#6b7b88' }}>Sign out</button> : null}
+        </>
       ) : (
         <button type="button" onClick={() => setWarning(true)} style={{ ...link, textAlign: 'center' }}>
           Skip for now

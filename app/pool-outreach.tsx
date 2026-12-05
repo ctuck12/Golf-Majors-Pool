@@ -18,8 +18,11 @@ import { primaryButton, secondaryButton } from './venmo-ui';
 // can see who's left.
 
 export type OutreachMember = { id: string; name: string; phone: string | null; canPush: boolean; picked: boolean; textedAt: string | null; openedAt: string | null };
+// Which text: 'open' (picks are open) or 'last-call' (picks lock soon). Each is tracked on its own.
+export type OutreachKind = 'open' | 'last-call';
 export type OutreachStatus = {
   tournamentId: string;
+  kind?: OutreachKind;
   pushConfigured: boolean;
   members: OutreachMember[];
   push: { sentAt: string; recipients: number } | null;
@@ -123,29 +126,29 @@ const sectionHead = (label: string, right?: ReactNode) => (
 
 // ── Data ─────────────────────────────────────────────────────────────────────
 
-async function call(init: RequestInit & { tournamentId: string; body?: string }) {
+async function call(init: RequestInit & { tournamentId: string; kind: OutreachKind; body?: string }) {
   const res = init.method === 'POST'
     ? await fetch('/api/commissioner/outreach', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: init.body })
-    : await fetch(`/api/commissioner/outreach?tournament=${encodeURIComponent(init.tournamentId)}`, { cache: 'no-store' });
+    : await fetch(`/api/commissioner/outreach?tournament=${encodeURIComponent(init.tournamentId)}&kind=${init.kind}`, { cache: 'no-store' });
   const payload = (await res.json().catch(() => ({}))) as OutreachStatus & { error?: string };
   if (!res.ok) throw new Error(payload.error ?? 'Something went wrong. Try again.');
   return payload;
 }
 
-export function useOutreach(tournamentId: string) {
+export function useOutreach(tournamentId: string, kind: OutreachKind = 'open') {
   const [status, setStatus] = useState<OutreachStatus | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
   const refresh = useCallback(async () => {
     try {
-      const next = await call({ tournamentId });
+      const next = await call({ tournamentId, kind });
       setStatus(next);
       setError('');
     } catch (err) {
       setError((err as Error).message);
     }
-  }, [tournamentId]);
+  }, [tournamentId, kind]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- loads the status when the tournament changes
@@ -156,12 +159,12 @@ export function useOutreach(tournamentId: string) {
     };
     document.addEventListener('visibilitychange', onVisible);
     return () => document.removeEventListener('visibilitychange', onVisible);
-  }, [refresh, tournamentId]);
+  }, [refresh]);
 
   const post = async (body: Record<string, unknown>) => {
     setBusy(true);
     try {
-      setStatus(await call({ method: 'POST', tournamentId, body: JSON.stringify({ tournamentId, ...body }) }));
+      setStatus(await call({ method: 'POST', tournamentId, kind, body: JSON.stringify({ tournamentId, kind, ...body }) }));
       setError('');
       return true;
     } catch (err) {
@@ -184,12 +187,12 @@ export function useOutreach(tournamentId: string) {
           }
         : current,
     );
-    void call({ method: 'POST', tournamentId, body: JSON.stringify({ tournamentId, action: 'text', memberIds }) }).then(setStatus).catch(() => {});
+    void call({ method: 'POST', tournamentId, kind, body: JSON.stringify({ tournamentId, kind, action: 'text', memberIds }) }).then(setStatus).catch(() => {});
   };
 
   return {
     // Hide the last tournament's numbers while the new one loads.
-    status: status?.tournamentId === tournamentId ? status : null,
+    status: status?.tournamentId === tournamentId && (status.kind ?? 'open') === kind ? status : null,
     error,
     busy,
     refresh,
@@ -198,7 +201,7 @@ export function useOutreach(tournamentId: string) {
     // Marked texted by mistake (opened Messages but never sent): back to not texted.
     undoText: (memberIds: string[]) => {
       setStatus((current) => (current ? { ...current, members: current.members.map((m) => (memberIds.includes(m.id) ? { ...m, textedAt: null } : m)) } : current));
-      void call({ method: 'POST', tournamentId, body: JSON.stringify({ tournamentId, action: 'undo', memberIds }) }).then(setStatus).catch(() => {});
+      void call({ method: 'POST', tournamentId, kind, body: JSON.stringify({ tournamentId, kind, action: 'undo', memberIds }) }).then(setStatus).catch(() => {});
     },
     logText,
   };

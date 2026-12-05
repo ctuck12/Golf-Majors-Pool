@@ -137,16 +137,17 @@ export const regenerateJoinCode = async (requestingUserId: string) =>
 export const getAnnouncementStatus = async (userId: string) => (await postgresOnly()).getAnnouncementStatus(userId);
 export const sendAnnouncement = async (userId: string, input: { title: string; body: string }) => (await postgresOnly()).sendAnnouncement(userId, input);
 export const markAnnouncementSeen = async (userId: string, id: string) => (await postgresOnly()).markAnnouncementSeen(userId, id);
-export const getOutreachStatus = async (userId: string, tournamentId: string) =>
-  (await postgresOnly()).getOutreachStatus(userId, tournamentId);
+export type { OutreachKind } from './pool-store-postgres';
+export const getOutreachStatus = async (userId: string, tournamentId: string, kind?: import('./pool-store-postgres').OutreachKind) =>
+  (await postgresOnly()).getOutreachStatus(userId, tournamentId, kind);
 export const sendOutreachPush = async (userId: string, tournamentId: string, message: { title: string; body: string }) =>
   (await postgresOnly()).sendOutreachPush(userId, tournamentId, message);
-export const recordOutreachText = async (userId: string, tournamentId: string, memberIds: (string | null)[]) =>
-  (await postgresOnly()).recordOutreachText(userId, tournamentId, memberIds);
-export const undoOutreachTexts = async (userId: string, tournamentId: string, memberIds: string[]) =>
-  (await postgresOnly()).undoOutreachTexts(userId, tournamentId, memberIds);
-export const clearOutreachTexts = async (userId: string, tournamentId: string) =>
-  (await postgresOnly()).clearOutreachTexts(userId, tournamentId);
+export const recordOutreachText = async (userId: string, tournamentId: string, memberIds: (string | null)[], kind?: import('./pool-store-postgres').OutreachKind) =>
+  (await postgresOnly()).recordOutreachText(userId, tournamentId, memberIds, kind);
+export const undoOutreachTexts = async (userId: string, tournamentId: string, memberIds: string[], kind?: import('./pool-store-postgres').OutreachKind) =>
+  (await postgresOnly()).undoOutreachTexts(userId, tournamentId, memberIds, kind);
+export const clearOutreachTexts = async (userId: string, tournamentId: string, kind?: import('./pool-store-postgres').OutreachKind) =>
+  (await postgresOnly()).clearOutreachTexts(userId, tournamentId, kind);
 export const markOutreachOpened = async (userId: string) =>
   userDataBackend() === 'postgres' ? (await postgresOnly()).markOutreachOpened(userId) : undefined;
 export const updateUserTips = async (userId: string, input: { seen?: unknown; off?: unknown; reset?: unknown }) =>

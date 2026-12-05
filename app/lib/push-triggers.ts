@@ -39,7 +39,7 @@ export async function pushPicksOpen(input: { tournamentId: TournamentId; season:
   await sendPushOnce(`picks-open:all:${input.tournamentId}:${input.season}`, 30 * DAY, members, {
     title: `${TITLE[input.tournamentId]} picks are open ⛳`,
     body: 'The field is set. Pick your 6 golfers before the first tee time.',
-    data: { tab: 'My Entries' },
+    data: { tab: 'My Entries', open: 'picks' },
   });
   await sendPushOnce(`picks-open:commissioners:${input.tournamentId}:${input.season}`, 30 * DAY, [...commissioners], {
     title: `${TITLE[input.tournamentId]} picks are open: tell your pool ⛳`,
@@ -144,7 +144,7 @@ async function pushEveningReminders(tournamentId: TournamentId, season: number, 
     await sendPushOnce(`lock-evening:${tournamentId}:${season}:${zone}`, 7 * DAY, [...ids], {
       title: `${TITLE[tournamentId]} picks lock ${when} ⛳`,
       body: `You haven't made your picks yet. They lock at ${time}, so get your roster in ${when === 'tonight' ? 'soon' : 'tonight'}!`,
-      data: { tab: 'My Entries' },
+      data: { tab: 'My Entries', open: 'picks' },
     }).catch(() => 0);
   }
 
@@ -200,7 +200,7 @@ export async function pushFromScoreRefresh(tournamentId: TournamentId, refreshRe
       await sendPushOnce(`lock-soon:${tournamentId}:${season}`, 7 * DAY, missing, {
         title: `${TITLE[tournamentId]} picks lock soon ⏰`,
         body: `Picks lock at the first tee time, about ${untilLock > 90 * 60 * 1000 ? '2 hours' : 'an hour'} from now. You haven't made yours yet.`,
-        data: { tab: 'My Entries' },
+        data: { tab: 'My Entries', open: 'picks' },
       });
     }
   }

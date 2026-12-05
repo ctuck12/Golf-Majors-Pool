@@ -1051,6 +1051,12 @@ export async function allLeagueMemberIds() {
 }
 
 // Everyone who runs a league (for the commissioner's own "picks are open" notification).
+// The commissioners of one league.
+export async function leagueCommissionerIds(leagueId: string) {
+  const rows = await db()<{ user_id: string }[]>`select user_id from league_members where league_id = ${leagueId} and role = 'commissioner'`;
+  return rows.map((row) => row.user_id);
+}
+
 export async function allCommissionerIds() {
   const rows = await db()<{ user_id: string }[]>`select distinct user_id from league_members where role = 'commissioner'`;
   return rows.map((row) => row.user_id);

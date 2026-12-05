@@ -56,6 +56,7 @@ export const renewSession = async (token: string) =>
   (await store()).renewSession(token);
 export const joinPoolForUser = async (userId: string, joinCode: string) =>
   (await store()).joinPoolForUser(userId, joinCode);
+export const leagueCommissionerIds = async (leagueId: string) => (await postgresOnly()).leagueCommissionerIds(leagueId);
 export const saveRosterForUser = async (userId: string, tournamentId: TournamentId, roster: unknown) =>
   (await store()).saveRosterForUser(userId, tournamentId, roster);
 export const saveTieBreakForUser = async (userId: string, tournamentId: TournamentId, tieBreak: number) =>

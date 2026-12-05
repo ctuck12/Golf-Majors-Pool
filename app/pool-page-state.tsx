@@ -11,6 +11,7 @@ import { currentTournamentMeta, effectiveLockTime, getTournamentMeta, latestStar
 import { History, Lock, Save } from 'lucide-react';
 import { buildPlaceholderScoreBreakdown } from './lib/scoring';
 import { unregisterPushToken, usePushRegistration } from './push-client';
+import { savePendingOpen, takePendingOpen, useAppLinks, type PendingOpen } from './app-links';
 import { MAIN_TABS, SALARY_CAP, REQUIRED_GOLFERS, espnEventIdFor, COMMISSIONER_DISPLAY_NAME, FOUNDER_POOL_ID, TOURNAMENTS, PLAYER_FLAGS, canonicalName, cutShowAt, cutHideAt, pgaPhoto, playerPhotoSrc, photoOnError, PLAYER_POOL, ORIGINAL_WORLD_RANK_BY_ID, DEFAULT_ROSTERS, REPORT_TOURNAMENTS, POOL_SEASONS, rosterInSeason, tieBreakInSeason, withSeasonPicks, STATIC_ENTRIES, NO_SESSION_FLAGS, buildPricedPlayers, normalizeName, formatRosterField, parseRosterField, clearStoredMainTab, readStoredSession, writeStoredSession, clearStoredSession, purgeStoredAccounts, readRoster, saveGuestRoster, readFeedCache, writeFeedCache, getCurrentRoundLabel, centralInputToUtc, getTournamentEventWindow, getDisplayTournamentWindow, getTournamentCardStatuses, getDefaultTournamentId, formatTournamentStartDate, readJson, resetViewAfterMainTabChange, formatTeeTime, teeTimeIsPast, type TournamentId, type MainTab, type ReportType, type FeedRow, type FullFieldPlayer, type ScorecardData, type ArchivedStandingRow, type ArchivedStandingsData, type FeedResponse, type AuthUser, type PoolInfo, type PoolEntry, type CommissionerMember, type AuthMode, type StandingEntry, type SessionPayload, type SessionFlags, setCommissionerPreTournamentView, setLockTimeOverrides, registerLearnedFlags } from './pool-data';
 
 export type SalaryMaps = { salaries: Record<number, number>; worldRanks: Record<number, number> };
@@ -2863,13 +2864,33 @@ export function usePoolPage() {
   // Push notifications in the iPhone app: keep this device registered, and open the tab a tapped
   // notification points to.
   // A tapped notification: its tab, and for commissioners "open: message" opens Message Your Pool.
+  const [pendingOpen, setPendingOpen] = useState<PendingOpen | null>(null);
   const openTabFromPush = (tab: string, open?: string) => {
     if ((MAIN_TABS as readonly string[]).includes(tab)) handleMainTabChange(tab as MainTab);
     if (open === 'message') { setPoolMessageLastCall(false); setPoolMessageOpen(true); }
     if (open === 'last-call') { setPoolMessageLastCall(true); setPoolMessageOpen(true); }
     if (open === 'fees') setFeeTrackerOpen(true);
+    if (open === 'picks') { savePendingOpen('picks'); setPendingOpen('picks'); }
   };
   usePushRegistration(sessionUser?.id ?? null, openTabFromPush);
+
+  // Open the pick list for a pool text link or a "picks lock" notification: right away when signed
+  // in (and past the account setup steps), otherwise as soon as they sign in.
+  useAppLinks((target) => setPendingOpen(target));
+  useEffect(() => {
+    if (!sessionUser || !pool || needsEmailCode || needsPhone || needsVenmo) return;
+    const target = pendingOpen ?? takePendingOpen();
+    if (target !== 'picks') return;
+    takePendingOpen();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- a one-time jump requested by a link or notification
+    setPendingOpen(null);
+    // The pick list when picks are open for the event; otherwise My Entry (locked, or not open yet).
+    const picksOpen = pool.picksOpen?.[entriesTournamentId] === true && pool.lineupLocks?.[entriesTournamentId] !== true;
+    if (picksOpen) openMyEntriesEditor();
+    else handleMainTabChange('My Entries');
+    // Runs when sign-in finishes or a new request comes in; the helpers are page functions.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionUser?.id, pool, pendingOpen, needsEmailCode, needsPhone, needsVenmo]);
 
   return {
     showPayWinnersPrompt,

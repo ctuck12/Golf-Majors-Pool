@@ -3,7 +3,8 @@
 import { useState, type CSSProperties } from 'react';
 import { Check, Clock, Mail } from 'lucide-react';
 import { formatMoney } from './lib/venmo';
-import { ErrorText, Modal, secondaryButton, sectionLabel } from './venmo-ui';
+import { ErrorText, Modal, openVenmoAccount, secondaryButton, sectionLabel, VenmoFallbackNotice } from './venmo-ui';
+import { VenmoMark } from './venmo-mark';
 import type { TournamentId } from './lib/pool-store-shared';
 
 // Commissioner tool: who has paid the entry fee for this tournament. Members who paid through
@@ -36,6 +37,7 @@ export function EntryFeeTracker<P>({
   methods,
   onPool,
   onOpenEntryFees,
+  usesVenmo = false,
   onClose,
 }: {
   tournamentId: TournamentId;
@@ -49,8 +51,11 @@ export function EntryFeeTracker<P>({
   methods?: Record<string, string>;
   onPool: (pool: P) => void;
   onOpenEntryFees: () => void;
+  // The league collects through Venmo: offer a button to open the commissioner's Venmo.
+  usesVenmo?: boolean;
   onClose: () => void;
 }) {
+  const [venmoFallback, setVenmoFallback] = useState<string | null>(null);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [note, setNote] = useState('');
@@ -122,6 +127,19 @@ export function EntryFeeTracker<P>({
         {formatMoney(confirmed * fee)} confirmed of a {formatMoney(withPicks.length * fee)} pot ({withPicks.length} {withPicks.length === 1 ? 'entry' : 'entries'} × {formatMoney(fee)}).
         &ldquo;Says paid&rdquo; means they paid through Submit &amp; Pay or tapped &ldquo;I already paid&rdquo; and told us how: check that account, then confirm.
       </div>
+
+      {usesVenmo ? (
+        <>
+          <button
+            type="button"
+            onClick={() => openVenmoAccount(setVenmoFallback)}
+            style={{ width: '100%', border: 'none', borderRadius: 12, padding: '12px 14px', background: '#008CFF', color: '#fff', fontSize: 15, fontWeight: 800, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, boxShadow: '0 8px 18px rgba(0,140,255,0.25)' }}
+          >
+            Check my <VenmoMark height="0.95em" /> payments
+          </button>
+          <VenmoFallbackNotice url={venmoFallback} onClose={() => setVenmoFallback(null)} linkText="Check on venmo.com instead" />
+        </>
+      ) : null}
 
       <div>
         <div style={sectionLabel}>Picks in</div>

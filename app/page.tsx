@@ -1243,6 +1243,7 @@ export default function Page() {
             methods={pool.entryPaymentMethods?.[entriesTournamentId] ?? {}}
             onPool={(next) => setPool((current) => (current ? { ...current, ...next } : next))}
             onOpenEntryFees={() => { setFeeTrackerOpen(false); setEntryFeesOpen(true); }}
+            usesVenmo={pool.venmoEnabled !== false && Boolean(pool.venmo)}
             onClose={() => setFeeTrackerOpen(false)}
           />
         ) : null}

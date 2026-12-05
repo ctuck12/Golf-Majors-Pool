@@ -116,8 +116,33 @@ export function openVenmoPayment(payment: VenmoPayment, onNotOpened?: (webUrl: s
   }, 2500);
 }
 
+// Opens the commissioner's own Venmo to check recent payments: the Venmo app on a phone (Venmo has
+// no public link to a specific screen, so it opens to the app's home), their account on venmo.com
+// on a computer or when the app doesn't open.
+export const VENMO_ACCOUNT_URL = 'https://account.venmo.com/';
+export function openVenmoAccount(onNotOpened?: (webUrl: string) => void) {
+  if (!onPhone()) {
+    const tab = window.open(VENMO_ACCOUNT_URL, '_blank');
+    if (tab) tab.opener = null;
+    else onNotOpened?.(VENMO_ACCOUNT_URL);
+    return;
+  }
+  let left = false;
+  const markLeft = () => {
+    if (document.visibilityState === 'hidden') left = true;
+  };
+  document.addEventListener('visibilitychange', markLeft);
+  window.addEventListener('pagehide', markLeft);
+  window.location.href = 'venmo://';
+  window.setTimeout(() => {
+    document.removeEventListener('visibilitychange', markLeft);
+    window.removeEventListener('pagehide', markLeft);
+    if (!left && document.visibilityState === 'visible') onNotOpened?.(VENMO_ACCOUNT_URL);
+  }, 2500);
+}
+
 // Shown when the Venmo app didn't open: a link to the same payment on venmo.com.
-export function VenmoFallbackNotice({ url, onClose }: { url: string | null; onClose: () => void }) {
+export function VenmoFallbackNotice({ url, onClose, linkText = 'Pay on venmo.com instead' }: { url: string | null; onClose: () => void; linkText?: string }) {
   if (!url) return null;
   return (
     <div
@@ -148,7 +173,7 @@ export function VenmoFallbackNotice({ url, onClose }: { url: string | null; onCl
         <div style={{ flex: 1, minWidth: 0, fontSize: 14, lineHeight: 1.4 }}>
           <VenmoMark /> didn&apos;t open.{' '}
           <a href={url} target="_blank" rel="noopener noreferrer" style={{ color: '#7cc4ff', fontWeight: 800 }}>
-            Pay on venmo.com instead
+            {linkText}
           </a>
         </div>
         <button

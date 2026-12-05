@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, MailCheck } from 'lucide-react';
+import { MailCheck, X } from 'lucide-react';
 import { GmpBadge } from './gmp-badge';
 
 const CODE_LENGTH = 6;
@@ -9,7 +9,7 @@ const RESEND_SECONDS = 60;
 
 // Step 2 of Forgot Password: "Check your inbox", with the 6-digit code from the reset email.
 // A right code is traded for a reset token, which unlocks the new-password step.
-export function ResetCodeStep({ email, onBack, onVerified }: { email: string; onBack: () => void; onVerified: (token: string) => void }) {
+export function ResetCodeStep({ email, onBack, onClose, onVerified }: { email: string; onBack: () => void; onClose: () => void; onVerified: (token: string) => void }) {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -84,18 +84,18 @@ export function ResetCodeStep({ email, onBack, onVerified }: { email: string; on
     <div style={{ margin: -28, display: 'grid' }}>
       <style>{'@keyframes gmpCaret{0%,49%{opacity:1}50%,100%{opacity:0}}'}</style>
       <div style={{ background: 'linear-gradient(135deg, #0f2744 0%, #173b63 55%, #2f5f96 100%)', borderRadius: '20px 20px 0 0', padding: '16px 18px 48px', position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <button
-          type="button"
-          onClick={onBack}
-          aria-label="Back"
-          style={{ width: 38, height: 38, borderRadius: '50%', border: '1px solid rgba(255,255,255,0.25)', background: 'rgba(255,255,255,0.12)', color: '#fff', display: 'grid', placeItems: 'center', cursor: 'pointer', padding: 0 }}
-        >
-          <ArrowLeft size={19} />
-        </button>
         {/* Centered between the top of the pop-up and the bottom of the header. */}
-        <span style={{ position: 'absolute', right: 18, top: '50%', transform: 'translateY(-50%)' }}>
+        <span style={{ position: 'absolute', left: 18, top: '50%', transform: 'translateY(-50%)' }}>
           <GmpBadge height={52} />
         </span>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close"
+          style={{ marginLeft: 'auto', width: 38, height: 38, borderRadius: '50%', border: '1px solid rgba(255,255,255,0.25)', background: 'rgba(255,255,255,0.12)', color: '#fff', display: 'grid', placeItems: 'center', cursor: 'pointer', padding: 0 }}
+        >
+          <X size={19} />
+        </button>
       </div>
       <div style={{ marginTop: -34, position: 'relative', zIndex: 1, display: 'grid', placeItems: 'center' }}>
         <div style={{ width: 68, height: 68, borderRadius: 22, background: '#fff', border: '1px solid #e2e9ef', boxShadow: '0 12px 28px rgba(15,39,68,0.22)', display: 'grid', placeItems: 'center', color: '#173b63' }}>

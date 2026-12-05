@@ -969,6 +969,7 @@ export default function Page() {
                       <ResetCodeStep
                         email={forgotEmail.trim()}
                         onBack={() => { setForgotSent(false); setForgotMessage(''); }}
+                        onClose={() => setForgotOpen(false)}
                         onVerified={(token) => { setResetToken(token); setForgotEmailExists(true); setForgotNewPassword(''); setForgotMessage(''); }}
                       />
                     ) : !forgotEmailExists ? (

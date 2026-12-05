@@ -6,7 +6,7 @@ import { buildPoolMessage } from './lib/pool-message';
 import type { PayoutPlan } from './lib/payout-plan';
 import { Modal } from './venmo-ui';
 import type { TournamentId } from './lib/pool-store-shared';
-import { GroupTextView, NotifyView, OneByOneView, OutreachCards, useOutreach, type OutreachView, type TextMode } from './pool-outreach';
+import { GroupTextView, OneByOneView, OutreachCards, useOutreach, type OutreachView, type TextMode } from './pool-outreach';
 
 // Commissioner tool: a ready-to-send message for tournament week (lock time, entry fee, Venmo,
 // payouts, the link and the league code), filled in from the league's settings. The commissioner
@@ -109,13 +109,6 @@ export function PoolMessageModal<S = unknown>({
   const textRef = useRef<HTMLTextAreaElement>(null);
   const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 
-  // The notification is short: phones show a couple of lines.
-  const lockText = tournament.lockAtIso
-    ? new Date(tournament.lockAtIso).toLocaleString(undefined, { weekday: 'long', hour: 'numeric', minute: '2-digit', timeZone })
-    : null;
-  const preview = tournament.picksOpen
-    ? { title: `${leagueName} · Picks are open`, body: `It's ${tournament.fullName} week! Make your picks${lockText ? ` before ${lockText}` : ''}. Tap to see the details.` }
-    : { title: leagueName, body: `${tournament.fullName}: a message from your commissioner. Tap to see the details.` };
   // Before picks open, sending asks first (once per pop-up).
   const [confirmed, setConfirmed] = useState(false);
   const [pending, setPending] = useState<(() => void) | null>(null);
@@ -123,7 +116,6 @@ export function PoolMessageModal<S = unknown>({
     if (tournament.picksOpen || confirmed) action();
     else setPending(() => action);
   };
-  const sendPush = () => guard(() => void outreach.sendPush(preview.title, preview.body));
   const openView = (next: OutreachView) => guard(() => setView(next));
   const confirmDialog = pending ? (
     <div
@@ -216,7 +208,7 @@ export function PoolMessageModal<S = unknown>({
     }
   };
 
-  const subTitles: Record<Exclude<OutreachView, 'main'>, string> = { group: 'Group text', one: 'Text one by one', notify: 'App notification' };
+  const subTitles: Record<Exclude<OutreachView, 'main'>, string> = { group: 'Group text', one: 'Text one by one' };
 
   if (view !== 'main') {
     return (
@@ -224,7 +216,6 @@ export function PoolMessageModal<S = unknown>({
         {outreach.error && outreach.status ? <div style={{ fontSize: 13, color: '#a61b1b' }}>{outreach.error}</div> : null}
         {view === 'group' ? <GroupTextView<S> outreach={outreach} message={text} onSession={onSession} onOneByOne={() => { setMode('one'); setView('one'); }} /> : null}
         {view === 'one' ? <OneByOneView<S> outreach={outreach} message={text} onSession={onSession} /> : null}
-        {view === 'notify' ? <NotifyView outreach={outreach} message={text} preview={preview} onSendPush={sendPush} /> : null}
         {confirmDialog}
       </Modal>
     );
@@ -261,18 +252,15 @@ export function PoolMessageModal<S = unknown>({
         <button
           type="button"
           onClick={() => { setEditing(false); setFullOpen(true); }}
-          aria-label="See the full message"
-          style={{ position: 'relative', height: 96, overflow: 'hidden', textAlign: 'left', background: '#fff', border: '1px solid #e2e9ef', borderRadius: 10, padding: '8px 10px', fontSize: 13.5, color: '#1d2a36', lineHeight: 1.5, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', cursor: 'pointer', fontFamily: 'inherit' }}
+          aria-label="Open the message to copy or edit it"
+          style={{ textAlign: 'left', background: '#fff', border: '1px solid #e2e9ef', borderRadius: 10, padding: '8px 10px', fontSize: 13.5, color: '#1d2a36', lineHeight: 1.5, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', cursor: 'pointer', fontFamily: 'inherit' }}
         >
           {text}
-          <span style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 46, background: 'linear-gradient(rgba(255,255,255,0) 0%, #fff 45%)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', paddingBottom: 4, fontSize: 11.5, fontWeight: 800, color: '#2f5f96' }}>
-            Tap to see the full message
-          </span>
         </button>
       </div>
 
       {outreach.error && outreach.status ? <div style={{ fontSize: 13, color: '#a61b1b' }}>{outreach.error}</div> : null}
-      <OutreachCards outreach={outreach} mode={mode} onMode={setMode} onView={openView} onSendPush={sendPush} />
+      <OutreachCards outreach={outreach} mode={mode} onMode={setMode} onView={openView} />
       {fullMessage}
       {confirmDialog}
     </Modal>

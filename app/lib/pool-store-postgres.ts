@@ -589,10 +589,11 @@ export async function getSessionContext(token: string | undefined): Promise<Sess
   }
 
   const isCommissioner = league.role === 'commissioner';
-  const [pool, members, payoutsSent] = await Promise.all([
+  const [pool, members, payoutsSent, announcement] = await Promise.all([
     loadPool(sql, league),
     loadLeagueMembers(sql, league.id),
     isCommissioner ? loadPayoutsSent(sql, league.id) : Promise.resolve(undefined),
+    loadUnseenAnnouncement(sql, league.id, user.id),
   ]);
   const memberIds = members.map((member) => member.id);
   const [rosterData, poolIds] = await Promise.all([
@@ -662,6 +663,7 @@ export async function getSessionContext(token: string | undefined): Promise<Sess
       demoSalaries: league.is_demo ? league.demo_salaries ?? null : null,
       venmo: league.venmo_enabled !== false ? leagueVenmo(members) : null,
       payoutsSent,
+      announcement,
     },
     entries,
     ...userFlags,
@@ -2044,4 +2046,79 @@ export async function updateUserTips(userId: string, input: { seen?: unknown; of
     : { off: typeof input.off === 'boolean' ? input.off : current.off, seen: [...new Set([...current.seen, ...add])].slice(0, 100) };
   await sql`update users set tips = ${sql.json(next as never)} where id = ${userId}`;
   return next;
+}
+
+// ── Pool announcements ───────────────────────────────────────────────────────
+
+const ANNOUNCE_LIMIT = 3; // per league, per 7 days, so members don't tune them out
+const ANNOUNCE_WINDOW = "7 days";
+
+// The newest announcement this member was sent in the last week and hasn't seen yet.
+async function loadUnseenAnnouncement(sql: AnySql, leagueId: string, userId: string) {
+  const [row] = await sql<{ id: string; title: string; body: string; sent_at: Date; sender_name: string | null }[]>`
+    select a.id, a.title, a.body, a.sent_at, a.sender_name from league_announcements a
+    where a.league_id = ${leagueId} and ${userId} = any(a.recipients) and a.sent_at > now() - interval '7 days'
+      and not exists (select 1 from league_announcement_seen s where s.announcement_id = a.id and s.user_id = ${userId})
+    order by a.sent_at desc limit 1
+  `.catch(() => []);
+  return row ? { id: row.id, title: row.title, body: row.body, sentAt: row.sent_at.toISOString(), fromName: row.sender_name } : null;
+}
+
+export async function getAnnouncementStatus(userId: string) {
+  const sql = db();
+  const league = await requireCommissionerLeague(sql, userId);
+  const [{ count }] = await sql<{ count: number }[]>`select count(*)::int as count from league_members where league_id = ${league.id} and user_id <> ${userId}`;
+  const recent = await sql<{ id: string; title: string; body: string; sent_at: Date; recipients: string[]; seen: number }[]>`
+    select a.id, a.title, a.body, a.sent_at, a.recipients,
+      (select count(*)::int from league_announcement_seen s where s.announcement_id = a.id) as seen
+    from league_announcements a where a.league_id = ${league.id} and a.sent_at > now() - interval '30 days'
+    order by a.sent_at desc limit 5
+  `;
+  // This week's, counted by the database's clock (the same one the send limit uses).
+  const [week] = await sql<{ used: number; oldest: Date | null }[]>`
+    select count(*)::int as used, min(sent_at) as oldest from league_announcements
+    where league_id = ${league.id} and sent_at > now() - ${ANNOUNCE_WINDOW}::interval
+  `;
+  return {
+    memberCount: count,
+    limit: ANNOUNCE_LIMIT,
+    left: Math.max(0, ANNOUNCE_LIMIT - week.used),
+    // When another one frees up, once the limit is reached.
+    nextAt: week.used >= ANNOUNCE_LIMIT && week.oldest ? new Date(week.oldest.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString() : null,
+    recent: recent.map((a) => ({ id: a.id, title: a.title, body: a.body, sentAt: a.sent_at.toISOString(), recipients: a.recipients.length, seen: a.seen })),
+  };
+}
+
+// Sends it: an app notification to everyone who has one on, and a pop-up for every member the next
+// time they open the app.
+export async function sendAnnouncement(userId: string, input: { title: string; body: string }) {
+  const sql = db();
+  const league = await requireCommissionerLeague(sql, userId);
+  const title = input.title.trim().slice(0, 60);
+  const body = input.body.trim().slice(0, 400);
+  if (!title || !body) throw new Error('Add a title and a message.');
+  const [{ used }] = await sql<{ used: number }[]>`
+    select count(*)::int as used from league_announcements where league_id = ${league.id} and sent_at > now() - ${ANNOUNCE_WINDOW}::interval
+  `;
+  if (used >= ANNOUNCE_LIMIT) throw new Error(`You can send ${ANNOUNCE_LIMIT} announcements a week. Try again in a few days.`);
+  const members = await sql<{ user_id: string }[]>`select user_id from league_members where league_id = ${league.id} and user_id <> ${userId}`;
+  const recipients = members.map((m) => m.user_id);
+  if (recipients.length === 0) throw new Error('No one else is in your league yet.');
+  const [sender] = await sql<{ display_name: string }[]>`select display_name from users where id = ${userId}`;
+  const id = randomBytes(12).toString('hex');
+  await sql`
+    insert into league_announcements (id, league_id, sent_by, sender_name, title, body, recipients)
+    values (${id}, ${league.id}, ${userId}, ${sender?.display_name ?? null}, ${title}, ${body}, ${recipients})
+  `;
+  const { sendPushToUsers } = await import('./push');
+  await sendPushToUsers(recipients, { title, body: body.slice(0, 180), data: { tab: 'Standings' } }).catch(() => 0);
+  return id;
+}
+
+export async function markAnnouncementSeen(userId: string, announcementId: string) {
+  await db()`
+    insert into league_announcement_seen (announcement_id, user_id)
+    select id, ${userId} from league_announcements where id = ${announcementId} and ${userId} = any(recipients)
+    on conflict do nothing
+  `;
 }

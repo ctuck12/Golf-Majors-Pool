@@ -349,6 +349,7 @@ export function usePoolPage() {
   const [adminLeaguesOpen, setAdminLeaguesOpen] = useState(false);
   const [payWinnersOpen, setPayWinnersOpen] = useState(false);
   const [poolMessageOpen, setPoolMessageOpen] = useState(false);
+  const [announcementOpen, setAnnouncementOpen] = useState(false);
   const [payoutPlanOpen, setPayoutPlanOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const [feeTrackerOpen, setFeeTrackerOpen] = useState(false);
@@ -3114,6 +3115,8 @@ export function usePoolPage() {
     setPayWinnersOpen,
     poolMessageOpen,
     setPoolMessageOpen,
+    announcementOpen,
+    setAnnouncementOpen,
     payoutPlanOpen,
     setPayoutPlanOpen,
     guideOpen,

@@ -1917,7 +1917,7 @@ export async function leaveLeague(userId: string, leagueId: string) {
 // Everything is per league, tournament and season. Apple gives no delivery or read receipts, so a
 // member counts as "opened" once they open the app (or tap the notification) after it was sent.
 
-export type OutreachMember = { id: string; name: string; phone: string | null; canPush: boolean; textedAt: string | null; openedAt: string | null };
+export type OutreachMember = { id: string; name: string; phone: string | null; canPush: boolean; picked: boolean; textedAt: string | null; openedAt: string | null };
 export type OutreachStatus = {
   tournamentId: string;
   pushConfigured: boolean;
@@ -1926,10 +1926,17 @@ export type OutreachStatus = {
   groupTextedAt: string | null;
 };
 
-async function outreachMembers(sql: AnySql, leagueId: string, exceptUserId: string) {
-  return sql<{ id: string; display_name: string; phone: string | null; league_phone: string | null; can_push: boolean }[]>`
+// Each member (but the commissioner), whether the app can notify them, and whether they've
+// already made their picks for this tournament (they don't need the message).
+async function outreachMembers(sql: AnySql, leagueId: string, exceptUserId: string, tournamentId: string, season: number) {
+  return sql<{ id: string; display_name: string; phone: string | null; league_phone: string | null; can_push: boolean; picked: boolean }[]>`
     select u.id, u.display_name, u.phone, m.phone as league_phone,
-      exists (select 1 from push_tokens p where p.user_id = u.id) as can_push
+      exists (select 1 from push_tokens p where p.user_id = u.id) as can_push,
+      exists (
+        select 1 from rosters r
+        where r.league_id = m.league_id and r.user_id = u.id and r.tournament_id = ${tournamentId} and r.season = ${season}
+          and r.golfer_ids is not null and cardinality(r.golfer_ids) > 0
+      ) as picked
     from league_members m join users u on u.id = m.user_id
     where m.league_id = ${leagueId} and m.user_id <> ${exceptUserId}
     order by lower(u.display_name) asc
@@ -1940,7 +1947,7 @@ export async function getOutreachStatus(userId: string, tournamentId: string): P
   const sql = db();
   const league = await requireCommissionerLeague(sql, userId);
   const season = picksSeason(tournamentId);
-  const members = await outreachMembers(sql, league.id, userId);
+  const members = await outreachMembers(sql, league.id, userId, tournamentId, season);
   const [send] = await sql<{ id: string; sent_at: Date; recipients: string[] }[]>`
     select id, sent_at, recipients from league_push_sends
     where league_id = ${league.id} and tournament_id = ${tournamentId} and season = ${season}
@@ -1966,6 +1973,7 @@ export async function getOutreachStatus(userId: string, tournamentId: string): P
       name: m.display_name,
       phone: m.phone ?? m.league_phone ?? null,
       canPush: m.can_push,
+      picked: m.picked,
       textedAt: textedAt.get(m.id) ?? null,
       openedAt: openedAt.get(m.id) ?? null,
     })),
@@ -1979,10 +1987,12 @@ export async function sendOutreachPush(userId: string, tournamentId: string, mes
   const sql = db();
   const league = await requireCommissionerLeague(sql, userId);
   const season = picksSeason(tournamentId);
-  const members = await outreachMembers(sql, league.id, userId);
-  const recipients = members.filter((m) => m.can_push).map((m) => m.id);
-  const unreachable = members.filter((m) => !m.can_push).map((m) => m.id);
-  if (recipients.length === 0) throw new Error('No one in your pool can get app notifications yet. Text them instead.');
+  const members = await outreachMembers(sql, league.id, userId, tournamentId, season);
+  // Members who already made their picks don't get it.
+  const needed = members.filter((m) => !m.picked);
+  const recipients = needed.filter((m) => m.can_push).map((m) => m.id);
+  const unreachable = needed.filter((m) => !m.can_push).map((m) => m.id);
+  if (recipients.length === 0) throw new Error(needed.length ? 'No one who still needs to pick can get app notifications. Text them instead.' : 'Everyone has already made their picks.');
   const id = randomBytes(12).toString('hex');
   await sql`
     insert into league_push_sends (id, league_id, tournament_id, season, sent_by, recipients, unreachable)

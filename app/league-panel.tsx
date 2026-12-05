@@ -1,12 +1,13 @@
 'use client';
 
-import { useState, type CSSProperties } from 'react';
-import { Check, Copy, LogOut, Plus, RefreshCw, Trash2, Users, X } from 'lucide-react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
+import { Check, ChevronDown, ChevronRight, Copy, KeyRound, LogOut, Plus, RefreshCw, Users, X } from 'lucide-react';
 import { PUBLIC_SITE } from './lib/pool-message';
 import { tierForLimit, type LeagueTier } from './lib/league-passes';
 import type { PaywallMode } from './paywall';
 import { GmpBadge } from './gmp-badge';
 import { FitTitle } from './fit-title';
+import { VenmoMark } from './venmo-mark';
 
 // League screens: the gate shown to a signed-in user who isn't in a league yet, and the
 // "Leagues" panel (switch, join, create, invite, delete account). Both talk to the API and hand
@@ -29,17 +30,39 @@ const inputStyle: CSSProperties = {
   color: '#0f1720',
 };
 
-const primaryButton = (busy: boolean): CSSProperties => ({
+const primaryButton = (busy: boolean, disabled = false): CSSProperties => ({
   border: 'none',
   borderRadius: 14,
   padding: '12px 16px',
-  background: navy,
+  background: disabled ? '#c9d3de' : navy,
   color: '#fff',
   fontSize: 15,
   fontWeight: 800,
-  cursor: busy ? 'wait' : 'pointer',
+  cursor: busy ? 'wait' : disabled ? 'not-allowed' : 'pointer',
   opacity: busy ? 0.7 : 1,
 });
+
+// A tappable row that opens a form under it (Join a league, Create a league).
+function ActionRow({ icon, title, sub, open, onToggle, children }: { icon: ReactNode; title: string; sub: string; open: boolean; onToggle: () => void; children: ReactNode }) {
+  return (
+    <div style={{ border: open ? `1.5px solid ${navy}` : '1px solid #d7e0e8', borderRadius: 16, background: '#fff', overflow: 'hidden' }}>
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', background: open ? '#f4f8fc' : '#fff', border: 'none', cursor: 'pointer', textAlign: 'left' }}
+      >
+        <span style={{ width: 36, height: 36, borderRadius: 10, background: '#eaf1f8', color: navy, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{icon}</span>
+        <span style={{ flex: 1, minWidth: 0 }}>
+          <span style={{ display: 'block', fontSize: 15, fontWeight: 800, color: '#0f1720' }}>{title}</span>
+          <span style={{ display: 'block', fontSize: 12.5, color: '#5b6b79', marginTop: 1 }}>{sub}</span>
+        </span>
+        <ChevronDown size={18} color="#5b6b79" style={{ flexShrink: 0, transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s ease' }} />
+      </button>
+      {open ? <div style={{ padding: '4px 14px 14px', borderTop: '1px solid #e6ecf2', paddingTop: 14 }}>{children}</div> : null}
+    </div>
+  );
+}
 
 const secondaryButton: CSSProperties = {
   border: '1px solid #d7e0e8',
@@ -120,7 +143,7 @@ function JoinForm<T extends SessionLike>({
         style={{ ...inputStyle, letterSpacing: '0.12em', fontWeight: 800 }}
       />
       {error ? <div style={{ fontSize: 13, color: '#a61b1b' }}>{error}</div> : null}
-      <button type="submit" disabled={busy || !code.trim()} style={primaryButton(busy)}>
+      <button type="submit" disabled={busy || !code.trim()} style={primaryButton(busy, !code.trim())}>
         {busy ? 'Joining…' : submitLabel}
       </button>
     </form>
@@ -132,11 +155,6 @@ function CreateForm<T extends SessionLike>({ onSession }: { onSession: (payload:
   const [venmo, setVenmo] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const choice = (on: boolean) => ({
-    flex: 1, padding: '10px 8px', borderRadius: 10, fontSize: 13.5, fontWeight: 800, cursor: 'pointer',
-    border: venmo === on ? '2px solid #008CFF' : '1px solid #cfd8e3',
-    background: venmo === on ? '#e8f4ff' : '#fff', color: venmo === on ? '#0b3a66' : '#334',
-  });
 
   return (
     <form
@@ -163,23 +181,32 @@ function CreateForm<T extends SessionLike>({ onSession }: { onSession: (payload:
         maxLength={60}
         style={inputStyle}
       />
-      <div style={{ border: '1px solid #dbe4ee', borderRadius: 12, padding: '12px 12px 10px', background: '#f7fafd', textAlign: 'left' }}>
-        <div style={{ fontSize: 14.5, fontWeight: 900, color: '#0b2540', marginBottom: 6 }}>Will your league use Venmo?</div>
-        <div style={{ fontSize: 12.5, color: '#4a5a6b', marginBottom: 6 }}>With Venmo turned on:</div>
-        <ul style={{ margin: '0 0 10px', paddingLeft: 18, fontSize: 12.5, lineHeight: 1.45, color: '#2b3b4c' }}>
-          <li>Members pay their entry fee in one tap right after they submit picks</li>
-          <li>The amount and a note are filled in for them, so nobody types it wrong</li>
-          <li>When a tournament ends, you pay the winners in a few taps from Pay Winners</li>
-          <li>Who has paid, and who you&apos;ve paid, is tracked for you automatically</li>
-        </ul>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <button type="button" onClick={() => setVenmo(true)} style={choice(true)}>Yes, use Venmo</button>
-          <button type="button" onClick={() => setVenmo(false)} style={choice(false)}>No, we&apos;ll pay another way</button>
-        </div>
-        <div style={{ fontSize: 11.5, color: '#6a7a8b', marginTop: 8 }}>You can turn this on or off any time in Admin → Entry Fees.</div>
+      <div style={{ display: 'grid', gap: 8, textAlign: 'left' }}>
+        <div style={{ fontSize: 13.5, fontWeight: 800, color: '#0f1720' }}>How will members pay entry fees?</div>
+        {([
+          { on: true, title: 'Venmo', sub: 'Members pay in one tap after picks, you pay winners in a few taps, and payments are tracked for you.' },
+          { on: false, title: 'Another way', sub: 'Cash, Zelle, whatever you like. You mark who has paid.' },
+        ] as const).map((opt) => {
+          const picked = venmo === opt.on;
+          return (
+            <button
+              key={opt.title}
+              type="button"
+              onClick={() => setVenmo(opt.on)}
+              style={{ display: 'flex', alignItems: 'flex-start', gap: 10, textAlign: 'left', padding: '10px 12px', borderRadius: 12, cursor: 'pointer', border: picked ? `2px solid ${opt.on ? '#008CFF' : navy}` : '1px solid #d7e0e8', background: picked ? (opt.on ? '#eef7ff' : '#f2f6fb') : '#fff', margin: picked ? 0 : '1px' }}
+            >
+              <span style={{ width: 18, height: 18, borderRadius: 999, flexShrink: 0, marginTop: 1, border: picked ? `5px solid ${opt.on ? '#008CFF' : navy}` : '1.5px solid #aab7c4', background: '#fff' }} />
+              <span>
+                <span style={{ display: 'block', fontSize: 14, fontWeight: 800, color: '#0f1720' }}>{opt.on ? <>Use <VenmoMark tone="blue" height="0.8em" /></> : opt.title}</span>
+                <span style={{ display: 'block', fontSize: 12, color: '#5b6b79', lineHeight: 1.4, marginTop: 2 }}>{opt.sub}</span>
+              </span>
+            </button>
+          );
+        })}
+        <div style={{ fontSize: 11.5, color: '#7a8896' }}>You can change this any time in Admin → Entry Fees.</div>
       </div>
       {error ? <div style={{ fontSize: 13, color: '#a61b1b' }}>{error}</div> : null}
-      <button type="submit" disabled={busy || name.trim().length < 3 || venmo === null} style={primaryButton(busy)}>
+      <button type="submit" disabled={busy || name.trim().length < 3 || venmo === null} style={primaryButton(busy, name.trim().length < 3 || venmo === null)}>
         {busy ? 'Creating…' : 'Create League'}
       </button>
     </form>
@@ -203,22 +230,23 @@ function InviteBox<T extends SessionLike>({ joinCode, onSession }: { joinCode: s
   };
 
   return (
-    <div style={{ border: '1.5px solid #d1dae3', borderRadius: 14, padding: 14, background: '#f4f7fa', display: 'grid', gap: 10 }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-        <div>
-          <div style={{ fontSize: 11, textTransform: 'uppercase', fontWeight: 800, color: '#5b6b79' }}>League code</div>
-          <div style={{ fontSize: 22, fontWeight: 900, letterSpacing: '0.14em', color: '#0f1720' }}>{joinCode}</div>
-        </div>
-        <button type="button" onClick={() => void copy('code')} style={{ ...secondaryButton, display: 'flex', alignItems: 'center', gap: 6 }}>
-          {copied === 'code' ? <Check size={16} /> : <Copy size={16} />} Code
+    <div style={{ border: '1px solid #d7e0e8', borderRadius: 16, padding: 14, background: '#f6f9fc', display: 'grid', gap: 12 }}>
+      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 }}>
+        <div style={{ fontSize: 11, textTransform: 'uppercase', fontWeight: 800, letterSpacing: '0.04em', color: '#5b6b79' }}>League code</div>
+        <div style={{ fontSize: 20, fontWeight: 900, letterSpacing: '0.14em', color: '#0f1720' }}>{joinCode}</div>
+      </div>
+      <div style={{ display: 'flex', gap: 8 }}>
+        <button type="button" onClick={() => void copy('link')} style={{ ...primaryButton(false), flex: 1.4, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, padding: '11px 12px' }}>
+          {copied === 'link' ? <Check size={16} /> : <Copy size={16} />}
+          {copied === 'link' ? 'Link copied' : 'Copy invite link'}
+        </button>
+        <button type="button" onClick={() => void copy('code')} style={{ ...secondaryButton, flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, padding: '11px 12px' }}>
+          {copied === 'code' ? <Check size={16} /> : <Copy size={16} />}
+          {copied === 'code' ? 'Copied' : 'Copy code'}
         </button>
       </div>
-      <button type="button" onClick={() => void copy('link')} style={{ ...primaryButton(false), display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-        {copied === 'link' ? <Check size={16} /> : <Copy size={16} />}
-        {copied === 'link' ? 'Invite link copied' : 'Copy invite link'}
-      </button>
-      <div style={{ fontSize: 12, color: '#5b6b79', lineHeight: 1.5 }}>
-        Friends open the link (or enter the code after signing up) to join your league.
+      <div style={{ fontSize: 12, color: '#5b6b79', lineHeight: 1.45 }}>
+        Friends open the link, or enter the code after signing up.
       </div>
       {newDone ? (
         <div style={{ fontSize: 12, fontWeight: 700, color: '#1f8d4e' }}>New code is live. Share the new link; the old one no longer works.</div>
@@ -227,9 +255,9 @@ function InviteBox<T extends SessionLike>({ joinCode, onSession }: { joinCode: s
         <button
           type="button"
           onClick={() => { setConfirmNew(true); setNewError(''); setNewDone(false); }}
-          style={{ ...secondaryButton, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
+          style={{ justifySelf: 'start', background: 'none', border: 'none', padding: 0, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, fontWeight: 700, color: '#4b5d70' }}
         >
-          <RefreshCw size={16} /> New code
+          <RefreshCw size={13} /> Make a new code
         </button>
       ) : (
         <div style={{ display: 'grid', gap: 8, border: '1px solid #fcd9a0', background: '#fff8ee', borderRadius: 12, padding: 12 }}>
@@ -320,6 +348,7 @@ export function LeagueGate<T extends SessionLike>({
   onSignOut: () => void;
   onOpenPaywall: (mode: PaywallMode) => void;
 }) {
+  const [createOpen, setCreateOpen] = useState(false);
   return (
     <section style={{ marginTop: 24, display: 'flex', justifyContent: 'center' }}>
       <div style={{ width: 'min(480px, calc(100vw - 48px))', background: '#fff', borderRadius: 24, padding: 22, boxShadow: '0 18px 40px rgba(9, 34, 51, 0.08)', display: 'grid', gap: 18 }}>
@@ -338,7 +367,9 @@ export function LeagueGate<T extends SessionLike>({
         <div style={{ borderTop: '1px solid #e2e8ef', paddingTop: 16 }}>
           <div style={sectionLabel}>Or start your own</div>
           {canCreateLeague ? (
-            <CreateForm<T> onSession={onSession} />
+            <ActionRow icon={<Plus size={18} />} title="Create a league" sub="Start your own pool and invite friends" open={createOpen} onToggle={() => setCreateOpen((v) => !v)}>
+              <CreateForm<T> onSession={onSession} />
+            </ActionRow>
           ) : (
             <button type="button" onClick={() => onOpenPaywall({ kind: 'create' })} style={{ ...secondaryButton, width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
               <Plus size={16} /> Create a league
@@ -400,6 +431,8 @@ export function LeagueModal<T extends SessionLike>({
   const [leaveConfirm, setLeaveConfirm] = useState(false);
   const [leaveBusy, setLeaveBusy] = useState(false);
   const [leaveError, setLeaveError] = useState('');
+  // Join / Create open only when tapped (an invite link opens Join).
+  const [openRow, setOpenRow] = useState<'join' | 'create' | null>(initialJoinCode ? 'join' : null);
 
   if (!open) return null;
 
@@ -454,8 +487,8 @@ export function LeagueModal<T extends SessionLike>({
                         textAlign: 'left',
                         borderRadius: 14,
                         padding: '12px 14px',
-                        border: active ? `2px solid ${navy}` : '1px solid #d7e0e8',
-                        background: active ? '#eef4fb' : '#fff',
+                        border: active ? `1.5px solid ${navy}` : '1px solid #d7e0e8',
+                        background: active ? '#f4f8fc' : '#fff',
                         cursor: active ? 'default' : 'pointer',
                         display: 'flex',
                         alignItems: 'center',
@@ -469,9 +502,15 @@ export function LeagueModal<T extends SessionLike>({
                           {league.role === 'commissioner' ? 'Commissioner' : 'Member'}
                         </span>
                       </span>
-                      <span style={{ fontSize: 12, fontWeight: 800, color: active ? navy : '#5b6b79' }}>
-                        {active ? 'Viewing' : switching === league.id ? 'Switching…' : 'Switch'}
-                      </span>
+                      {active ? (
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, fontWeight: 800, color: '#1f6b40', background: '#e3f1e8', borderRadius: 999, padding: '3px 9px' }}>
+                          <Check size={13} /> Viewing
+                        </span>
+                      ) : (
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2, fontSize: 12.5, fontWeight: 800, color: '#4b5d70' }}>
+                          {switching === league.id ? 'Switching…' : <>Switch <ChevronRight size={15} /></>}
+                        </span>
+                      )}
                     </button>
                   );
                 })}
@@ -492,21 +531,21 @@ export function LeagueModal<T extends SessionLike>({
           ) : null}
 
           <div>
-            <div style={sectionLabel}>Join another league</div>
-            <JoinForm<T> initialCode={initialJoinCode} onSession={handleSession} />
-          </div>
-
-          <div>
-            <div style={sectionLabel}>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Plus size={12} /> Create a league</span>
+            <div style={sectionLabel}>More leagues</div>
+            <div style={{ display: 'grid', gap: 8 }}>
+              <ActionRow icon={<KeyRound size={18} />} title="Join a league" sub="Have a code from a commissioner?" open={openRow === 'join'} onToggle={() => setOpenRow((r) => (r === 'join' ? null : 'join'))}>
+                <JoinForm<T> initialCode={initialJoinCode} onSession={handleSession} />
+              </ActionRow>
+              {canCreateLeague ? (
+                <ActionRow icon={<Plus size={18} />} title="Create a league" sub="Start your own pool and invite friends" open={openRow === 'create'} onToggle={() => setOpenRow((r) => (r === 'create' ? null : 'create'))}>
+                  <CreateForm<T> onSession={handleSession} />
+                </ActionRow>
+              ) : (
+                <ActionRow icon={<Plus size={18} />} title="Create a league" sub="Start your own pool and invite friends" open={false} onToggle={() => { onClose(); onOpenPaywall({ kind: 'create' }); }}>
+                  {null}
+                </ActionRow>
+              )}
             </div>
-            {canCreateLeague ? (
-              <CreateForm<T> onSession={handleSession} />
-            ) : (
-              <button type="button" onClick={() => { onClose(); onOpenPaywall({ kind: 'create' }); }} style={{ ...secondaryButton, width: '100%' }}>
-                Create a league
-              </button>
-            )}
           </div>
 
           <div style={{ borderTop: '1px solid #e2e8ef', paddingTop: 16 }}>
@@ -542,11 +581,7 @@ export function LeagueModal<T extends SessionLike>({
                 {leaveError ? <div style={{ fontSize: 13, color: '#a61b1b' }}>{leaveError}</div> : null}
               </div>
             ) : null}
-            {!deleteOpen ? (
-              <button type="button" onClick={() => setDeleteOpen(true)} style={{ ...secondaryButton, width: '100%', color: '#a61b1b', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-                <Trash2 size={16} /> Delete my account
-              </button>
-            ) : (
+            {!deleteOpen ? null : (
               <div style={{ display: 'grid', gap: 10 }}>
                 <div style={{ fontSize: 14, color: '#0f1720', lineHeight: 1.5 }}>
                   This permanently deletes your account and your picks in every league. Type <b>DELETE</b> to confirm.
@@ -580,7 +615,12 @@ export function LeagueModal<T extends SessionLike>({
                 </div>
               </div>
             )}
-            <div style={{ marginTop: 12, display: 'flex', justifyContent: 'center', gap: 16, fontSize: 13 }}>
+            <div style={{ marginTop: deleteOpen ? 14 : 0, display: 'flex', justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', gap: 16, fontSize: 13 }}>
+              {!deleteOpen ? (
+                <button type="button" onClick={() => setDeleteOpen(true)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontSize: 13, color: '#a61b1b', textDecoration: 'underline' }}>
+                  Delete my account
+                </button>
+              ) : null}
               <a href="https://golfmajorspool.com/privacy.html" target="_blank" rel="noreferrer" style={{ color: '#5a6876' }}>
                 Privacy Policy
               </a>

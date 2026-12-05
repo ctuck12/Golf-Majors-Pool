@@ -2015,6 +2015,13 @@ export async function recordOutreachText(userId: string, tournamentId: string, m
   }
 }
 
+// "Undo": these members go back to not texted (the text was opened but never sent).
+export async function undoOutreachTexts(userId: string, tournamentId: string, memberIds: string[]) {
+  const sql = db();
+  const league = await requireCommissionerLeague(sql, userId);
+  await sql`delete from league_texts where league_id = ${league.id} and tournament_id = ${tournamentId} and season = ${picksSeason(tournamentId)} and user_id = any(${memberIds})`;
+}
+
 // "Start over" on the one-by-one list.
 export async function clearOutreachTexts(userId: string, tournamentId: string) {
   const sql = db();

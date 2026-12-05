@@ -2,6 +2,7 @@ import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import {
   clearOutreachTexts,
+  undoOutreachTexts,
   getOutreachStatus,
   getSessionContext,
   recordOutreachText,
@@ -14,6 +15,7 @@ import {
 //   GET  ?tournament=masters                         → status
 //   POST { tournamentId, action: 'push', title, body } → sends the app notification
 //   POST { tournamentId, action: 'text', memberIds }   → logs texts opened (null = the group text)
+//   POST { tournamentId, action: 'undo', memberIds } → back to not texted (opened, never sent)
 //   POST { tournamentId, action: 'clear' }             → "Start over" on one-by-one texts
 
 async function commissioner() {
@@ -54,6 +56,10 @@ export async function POST(request: Request) {
       const ids = Array.isArray(body.memberIds) ? body.memberIds.filter((id): id is string | null => id === null || typeof id === 'string').slice(0, 200) : [];
       if (ids.length === 0) throw new Error('No one to log.');
       await recordOutreachText(user.id, tournamentId, ids);
+    } else if (body.action === 'undo') {
+      const ids = Array.isArray(body.memberIds) ? body.memberIds.filter((id): id is string => typeof id === 'string').slice(0, 200) : [];
+      if (ids.length === 0) throw new Error('No one to undo.');
+      await undoOutreachTexts(user.id, tournamentId, ids);
     } else if (body.action === 'clear') {
       await clearOutreachTexts(user.id, tournamentId);
     } else {

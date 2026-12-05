@@ -143,6 +143,8 @@ export const sendOutreachPush = async (userId: string, tournamentId: string, mes
   (await postgresOnly()).sendOutreachPush(userId, tournamentId, message);
 export const recordOutreachText = async (userId: string, tournamentId: string, memberIds: (string | null)[]) =>
   (await postgresOnly()).recordOutreachText(userId, tournamentId, memberIds);
+export const undoOutreachTexts = async (userId: string, tournamentId: string, memberIds: string[]) =>
+  (await postgresOnly()).undoOutreachTexts(userId, tournamentId, memberIds);
 export const clearOutreachTexts = async (userId: string, tournamentId: string) =>
   (await postgresOnly()).clearOutreachTexts(userId, tournamentId);
 export const markOutreachOpened = async (userId: string) =>

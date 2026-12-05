@@ -16,6 +16,15 @@ export const GOOGLE_PLAY_URL: string | null = null;
 // The link in the text: the right store for the phone (see app/download/route.ts).
 export const DOWNLOAD_LINK = `${PUBLIC_SITE}/download`;
 
+// How each event is named in the message.
+export const MESSAGE_TOURNAMENT_NAMES: Record<string, string> = {
+  players: 'The Players',
+  masters: 'The Masters',
+  pga: 'PGA Championship',
+  'us-open': 'US Open',
+  open: 'The Open',
+};
+
 export type PoolMessageInput = {
   tournamentName: string; // e.g. "The Masters Tournament"
   leagueName: string;
@@ -81,16 +90,16 @@ export function buildPoolMessage(input: PoolMessageInput) {
   if (input.lockAtIso) lines.push(`🔒 Locks ${formatLockTime(input.lockAtIso, input.timeZone)}`);
   lines.push('');
   if (input.entryFee && input.entryFee > 0) {
-    const fee = formatMoney(input.entryFee);
-    if (input.venmoHandle) lines.push(`💵 ${fee} entry: Venmo opens when you submit`);
-    else if (input.paymentNote?.trim()) lines.push(`💵 ${fee} entry: ${input.paymentNote.trim().replace(/\.$/, '')}`);
-    else lines.push(`💵 ${fee} entry: pay ${input.commissionerName ?? 'your commissioner'}`);
+    const fee = `${formatMoney(input.entryFee)} entry fee`;
+    if (input.venmoHandle) lines.push(`💵 ${fee}: Venmo opens when you submit your roster`);
+    else if (input.paymentNote?.trim()) lines.push(`💵 ${fee}: ${input.paymentNote.trim().replace(/\.$/, '')}`);
+    else lines.push(`💵 ${fee}: pay ${input.commissionerName ?? 'your commissioner'}`);
+    lines.push('');
   }
   const payouts = payoutLine(input);
-  if (payouts) lines.push(payouts);
-  if (lines[lines.length - 1] !== '') lines.push('');
+  if (payouts) lines.push(payouts, '');
   lines.push(`📲 ${DOWNLOAD_LINK}`);
-  if (input.joinCode) lines.push(`New? Create account and use code: ${input.joinCode}`);
+  if (input.joinCode) lines.push('', `New? Create account and use code: ${input.joinCode}`);
   lines.push('');
   lines.push('Good luck!');
   return lines.join('\n');

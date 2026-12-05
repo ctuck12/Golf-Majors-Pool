@@ -92,7 +92,7 @@ export function ResetCodeStep({ email, onBack, onVerified }: { email: string; on
         >
           <ArrowLeft size={19} />
         </button>
-        <GmpBadge height={44} style={{ margin: "-6px 0" }} />
+        <GmpBadge height={52} style={{ margin: "-10px 0" }} />
       </div>
       <div style={{ marginTop: -34, display: 'grid', placeItems: 'center' }}>
         <div style={{ width: 68, height: 68, borderRadius: 22, background: '#fff', border: '1px solid #e2e9ef', boxShadow: '0 12px 28px rgba(15,39,68,0.22)', display: 'grid', placeItems: 'center', color: '#173b63' }}>

@@ -755,9 +755,6 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
                   <div style={sectionHeading}>
                     Pool Status
                   </div>
-                  {TOURNAMENT_TAB_LOGOS[tournament.id] && (
-                    <TournamentWordmark id={tournament.id} alt={tournament.name} width={isMobile ? 172 : 240} height={isMobile ? 40 : 52} />
-                  )}
                 </div>
               </div>
               {/* Data source, last sync, lineup lock and picks open/closed are the app admin's to run, so
@@ -843,6 +840,8 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
                       const busy = preTournamentBusy === t.id;
                       const logo = TOURNAMENT_TAB_LOGOS[t.id];
                       const index = TOURNAMENTS.indexOf(t);
+                      // The tournament the lock and picks boxes above are for: outlined.
+                      const current = t.id === tournament.id;
                       return (
                         <button
                           key={t.id}
@@ -852,7 +851,8 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
                             ...(isMobile
                               ? { border: 'none', borderTop: index ? '1px solid #edf1f5' : 'none', borderRadius: 0, padding: '4px 12px' }
                               : { border: `1.5px solid ${isPre ? '#a9c2e0' : '#d9e2ea'}`, borderRadius: 14, padding: '9px 12px' }),
-                            background: isMobile ? '#fff' : isPre ? '#eef4fb' : '#f7f9fb',
+                            background: isMobile ? (current ? '#f2f7fd' : '#fff') : isPre ? '#eef4fb' : '#f7f9fb',
+                            ...(current ? { boxShadow: `inset 0 0 0 2px ${'#2f5f96'}`, borderRadius: isMobile ? 12 : 14, position: 'relative' as const, zIndex: 1 } : {}),
                             textAlign: 'left',
                             cursor: !canManagePool || busy ? 'not-allowed' : 'pointer',
                             display: 'flex',

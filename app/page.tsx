@@ -21,6 +21,7 @@ import { formatVenmo } from '@/app/lib/venmo';
 import { AlertCircle, CircleUserRound, CheckCircle2, ChevronDown, Eye, EyeOff, LogIn, UserPlus, } from 'lucide-react';
 import { FOUNDER_POOL_ID, REGISTRATION_OPEN, SALARY_CAP, REQUIRED_GOLFERS, TOURNAMENTS, TOURNAMENT_TAB_LOGOS, TOURNAMENT_TAB_WORDMARKS, KNOCKOUT_TAB_LOGOS, TOURNAMENT_TAB_LOGO_HEIGHTS, TOURNAMENT_CARD_WIDTH, TOURNAMENT_CARD_HEIGHT, MAIN_TABS, REPORT_OPTIONS, REPORT_TOURNAMENT_SOLID, NO_SESSION_FLAGS, clearStoredMainTab, clearStoredSession, fieldStyle, type TournamentId, type ReportType, type PoolInfo, type SessionPayload } from './pool-data';
 import { usePoolPage } from './pool-page-state';
+import { usePopupScrollLock } from './popup-scroll-lock';
 import { OPEN_HOW_TO_EVENT, TipSpot, TipsProvider } from './tips';
 import { DetailsScreen } from './screens/details-screen';
 import { ReportsScreen } from './screens/reports-screen';
@@ -58,6 +59,7 @@ const WEEK_NAMES: Record<TournamentId, string> = {
 // The app's one page. Its state and logic live in usePoolPage() (app/pool-page-state.tsx).
 export default function Page() {
   const p = usePoolPage();
+  usePopupScrollLock();
   const {
     mainTab,
     setMainTab,

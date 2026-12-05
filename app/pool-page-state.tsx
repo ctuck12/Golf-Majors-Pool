@@ -2863,6 +2863,7 @@ export function usePoolPage() {
   const openTabFromPush = (tab: string, open?: string) => {
     if ((MAIN_TABS as readonly string[]).includes(tab)) handleMainTabChange(tab as MainTab);
     if (open === 'message') setPoolMessageOpen(true);
+    if (open === 'fees') setFeeTrackerOpen(true);
   };
   usePushRegistration(sessionUser?.id ?? null, openTabFromPush);
 

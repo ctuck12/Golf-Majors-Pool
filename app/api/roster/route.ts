@@ -8,8 +8,9 @@ import {
   TOURNAMENT_IDS,
   type TournamentId,
 } from '../../lib/pool-store';
-import { currentTournamentMeta, effectiveLockTime } from '../../lib/tournament-config';
+import { currentTournamentMeta, effectiveLockTime, picksSeason } from '../../lib/tournament-config';
 import { getLockTimeOverrides } from '../../lib/lock-time-store';
+import { pushPicksSubmitted } from '../../lib/push-triggers';
 function isTournamentId(value: string): value is TournamentId {
   return TOURNAMENT_IDS.includes(value as TournamentId);
 }
@@ -77,6 +78,16 @@ export async function POST(request: Request) {
       await saveTieBreakForUser(session.user.id, tournamentId, tieBreakNum);
     }
     const refreshedSession = await getSessionContext(token);
+    if (session.pool && roster.length > 0) {
+      await pushPicksSubmitted({
+        leagueId: session.pool.id,
+        userId: session.user.id,
+        memberName: session.user.displayName,
+        tournamentId,
+        season: picksSeason(tournamentId),
+        entryFee: session.pool.entryFees?.[tournamentId] ?? 0,
+      }).catch((error) => console.error('Picks submitted push failed', error));
+    }
 
     return NextResponse.json({
       roster,

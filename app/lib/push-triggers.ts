@@ -5,7 +5,7 @@ import { formatMoney, placeLabel } from './venmo';
 import { readLeaderboardCache } from './scorecard-store';
 import { currentTournamentMeta, effectiveLockTime } from './tournament-config';
 import { getLockTimeOverrides } from './lock-time-store';
-import { allCommissionerIds, allLeagueMemberIds, leaguesForPlacingAlerts, membersMissingPicks, membersWhoPicked, membersWithPicks, pushTokensByUser, type TournamentId } from './pool-store';
+import { allCommissionerIds, allLeagueMemberIds, leagueCommissionerIds, leaguesForPlacingAlerts, membersMissingPicks, membersWhoPicked, membersWithPicks, pushTokensByUser, type TournamentId } from './pool-store';
 import { isPushConfigured, sendPushOnce, sendPushToTokens } from './push';
 import { leaguePlacings, nextAlert, type AlertState } from './placing-alerts';
 import redis from './redis';
@@ -45,6 +45,22 @@ export async function pushPicksOpen(input: { tournamentId: TournamentId; season:
     title: `${TITLE[input.tournamentId]} picks are open: tell your pool ⛳`,
     body: 'Your members got a heads-up. Tap to send them the details (lock time, entry fee, payouts, link) by text or app notification.',
     data: { tab: 'Commissioner Hub', open: 'message' },
+  });
+}
+
+// A member submitted their picks: their league's commissioners hear about it (once per member and
+// event, not on later edits), so they can check whether the entry fee came in. Tapping opens the
+// Entry Fee Tracker when there's a fee.
+export async function pushPicksSubmitted(input: { leagueId: string; userId: string; memberName: string; tournamentId: TournamentId; season: number; entryFee: number }) {
+  if (!isPushConfigured()) return;
+  const commissioners = (await leagueCommissionerIds(input.leagueId)).filter((id) => id !== input.userId);
+  const fee = input.entryFee > 0;
+  await sendPushOnce(`picks-submitted:${input.leagueId}:${input.userId}:${input.tournamentId}:${input.season}`, 60 * DAY, commissioners, {
+    title: `${input.memberName} submitted their picks ✅`,
+    body: fee
+      ? `${TITLE[input.tournamentId]} roster is in. Tap to check if they've paid the ${formatMoney(input.entryFee)} entry fee.`
+      : `${TITLE[input.tournamentId]} roster is in.`,
+    data: fee ? { tab: 'Commissioner Hub', open: 'fees' } : { tab: 'Commissioner Hub' },
   });
 }
 

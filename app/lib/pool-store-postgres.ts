@@ -1048,6 +1048,12 @@ export async function allLeagueMemberIds() {
   return rows.map((row) => row.user_id);
 }
 
+// Everyone who runs a league (for the commissioner's own "picks are open" notification).
+export async function allCommissionerIds() {
+  const rows = await db()<{ user_id: string }[]>`select distinct user_id from league_members where role = 'commissioner'`;
+  return rows.map((row) => row.user_id);
+}
+
 // Locks this tournament's lineups in every league (tee times are the same for everyone).
 export async function autoLockPoolLineup(tournamentId: TournamentId): Promise<void> {
   const season = picksSeason(tournamentId);

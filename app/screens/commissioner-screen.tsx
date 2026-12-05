@@ -11,6 +11,7 @@ import { TournamentNameText, TournamentWordmark } from '../tournament-wordmark';
 import { GmpBadge } from '../gmp-badge';
 import { AdminSetupCard } from '../admin-setup-card';
 import { isNativeApp } from '../native-bridge';
+import { TipSpot, type TipId } from '../tips';
 
 // Moved out of app/page.tsx unchanged. `p` is the page's state (usePoolPage()).
 export function CommissionerScreen({ p }: { p: PoolPage }) {
@@ -150,7 +151,7 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
   // One tool tile (same look for every group).
   const sectionHeading: CSSProperties = { fontSize: 13, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em', color: '#5b6b79' };
   // One tool: a tile on wider screens, a row in a tidy list on phones.
-  const toolTile = (t: { key: string; title: ReactNode; sub: ReactNode; Icon: typeof Trophy; open: () => void; href?: string }, index = 0) => {
+  const toolTile = (t: { key: string; title: ReactNode; sub: ReactNode; Icon: typeof Trophy; open: () => void; href?: string; tip?: TipId }, index = 0) => {
     const Icon = t.Icon;
     const inner = (
       <>
@@ -167,7 +168,9 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
     const style: CSSProperties = isMobile
       ? { textAlign: 'left', textDecoration: 'none', border: 'none', borderTop: index ? '1px solid #edf1f5' : 'none', borderRadius: 0, padding: '10px 4px', background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 12, width: '100%', color: 'inherit' }
       : { textAlign: 'left', textDecoration: 'none', border: '1px solid #e6edf1', borderRadius: 14, padding: '14px 16px', background: 'linear-gradient(180deg, #ffffff 0%, #f7fafc 100%)', boxShadow: '0 4px 12px rgba(9, 34, 51, 0.05)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 13 };
-    return t.href ? <a key={t.key} href={t.href} style={style}>{inner}</a> : <button key={t.key} type="button" onClick={t.open} style={style}>{inner}</button>;
+    const tile = t.href ? <a key={t.key} href={t.href} style={style}>{inner}</a> : <button key={t.key} type="button" onClick={t.open} style={style}>{inner}</button>;
+    // First visit to the hub: tips point commissioners at their most important tools.
+    return t.tip && isCommissioner ? <TipSpot key={t.key} id={t.tip} style={{ display: 'grid' }}>{tile}</TipSpot> : tile;
   };
   const toolGroup = (title: string, tools: Parameters<typeof toolTile>[0][], note?: string) => (
     <section key={title} style={{ background: '#fff', borderRadius: 20, padding: isMobile ? '12px 14px 6px' : 20, boxShadow: '0 18px 40px rgba(9, 34, 51, 0.08)' }}>
@@ -231,23 +234,25 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
                 </div>
               ) : null}
               {pool?.role === 'commissioner' && !isAppAdmin ? (
-                <button
-                  type="button"
-                  onClick={() => setGuideOpen(true)}
-                  style={{ width: '100%', textAlign: 'left', border: 'none', borderRadius: 16, padding: isMobile ? '13px 14px' : '16px 18px', background: 'linear-gradient(135deg, #173b63 0%, #2f5f96 100%)', color: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 12, boxShadow: '0 10px 24px rgba(23,59,99,0.25)' }}
-                >
-                  <div style={{ width: isMobile ? 36 : 42, height: isMobile ? 36 : 42, borderRadius: 11, background: 'rgba(255,255,255,0.16)', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
-                    <BookOpen size={isMobile ? 19 : 22} />
-                  </div>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: isMobile ? 15 : 16, fontWeight: 900 }}>
-                      Commissioner Guide</div>
-                    <div style={{ marginTop: 2, fontSize: isMobile ? 12 : 13, color: 'rgba(255,255,255,0.82)' }}>
-                      How a season runs, start to finish
+                <TipSpot id="commish-guide" style={{ display: 'grid' }}>
+                  <button
+                    type="button"
+                    onClick={() => setGuideOpen(true)}
+                    style={{ width: '100%', textAlign: 'left', border: 'none', borderRadius: 16, padding: isMobile ? '13px 14px' : '16px 18px', background: 'linear-gradient(135deg, #173b63 0%, #2f5f96 100%)', color: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 12, boxShadow: '0 10px 24px rgba(23,59,99,0.25)' }}
+                  >
+                    <div style={{ width: isMobile ? 36 : 42, height: isMobile ? 36 : 42, borderRadius: 11, background: 'rgba(255,255,255,0.16)', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
+                      <BookOpen size={isMobile ? 19 : 22} />
                     </div>
-                  </div>
-                  <ChevronRight size={18} style={{ flexShrink: 0, opacity: 0.8 }} />
-                </button>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: isMobile ? 15 : 16, fontWeight: 900 }}>
+                        Commissioner Guide</div>
+                      <div style={{ marginTop: 2, fontSize: isMobile ? 12 : 13, color: 'rgba(255,255,255,0.82)' }}>
+                        How a season runs, start to finish
+                      </div>
+                    </div>
+                    <ChevronRight size={18} style={{ flexShrink: 0, opacity: 0.8 }} />
+                  </button>
+                </TipSpot>
               ) : null}
               {isCommissioner && pool && !isAppAdmin ? (
                 <AdminSetupCard
@@ -343,13 +348,13 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
               <>
                 {toolGroup('Members', [
                   { key: 'members', title: 'Member Management', sub: 'Everyone in the league, their picks and payments', Icon: Users, open: openMembers },
-                  { key: 'invite', title: 'Invite & Leagues', sub: 'Your league code and link, or switch leagues', Icon: Layers, open: () => setLeagueModalOpen(true) },
-                  { key: 'message', title: 'Message Your Pool', sub: `Tournament-week text for ${entriesTournament.name}`, Icon: MessageSquareText, open: () => setPoolMessageOpen(true) },
+                  { key: 'invite', title: 'Invite & Leagues', sub: 'Your league code and link, or switch leagues', Icon: Layers, open: () => setLeagueModalOpen(true), tip: 'commish-invite' },
+                  { key: 'message', title: 'Message Your Pool', sub: `Tournament-week text for ${entriesTournament.name}`, Icon: MessageSquareText, open: () => setPoolMessageOpen(true), tip: 'commish-message' },
                 ])}
                 {toolGroup('Money', [
-                  { key: 'entryFees', title: pool?.venmoEnabled === false ? 'Entry Fees' : <span>Entry Fees &amp; <VenmoMark tone="blue" /></span>, sub: pool?.venmoEnabled === false ? 'Fees and how members pay you' : pool?.venmo ? `Members pay ${formatVenmo(pool.venmo.handle)}` : 'Fees and who collects them', Icon: DollarSign, open: () => setEntryFeesOpen(true) },
-                  { key: 'feeTracker', title: 'Entry Fee Tracker', sub: 'Who has paid, and reminders', Icon: CheckCircle2, open: () => setFeeTrackerOpen(true) },
-                  { key: 'payouts', title: 'Payouts', sub: pool?.payoutPlan ? 'How the pot is split' : 'Set how the pot is split', Icon: Trophy, open: () => setPayoutPlanOpen(true) },
+                  { key: 'entryFees', title: pool?.venmoEnabled === false ? 'Entry Fees' : <span>Entry Fees &amp; <VenmoMark tone="blue" /></span>, sub: pool?.venmoEnabled === false ? 'Fees and how members pay you' : pool?.venmo ? `Members pay ${formatVenmo(pool.venmo.handle)}` : 'Fees and who collects them', Icon: DollarSign, open: () => setEntryFeesOpen(true), tip: 'commish-fees' },
+                  { key: 'feeTracker', title: 'Entry Fee Tracker', sub: 'Who has paid, and reminders', Icon: CheckCircle2, open: () => setFeeTrackerOpen(true), tip: 'commish-tracker' },
+                  { key: 'payouts', title: 'Payouts', sub: pool?.payoutPlan ? 'How the pot is split' : 'Set how the pot is split', Icon: Trophy, open: () => setPayoutPlanOpen(true), tip: 'commish-payouts' },
                   { key: 'season', title: 'Season Pool', sub: seasonPoolNow === undefined ? `Running one in ${seasonNow ?? ''}? Not set yet` : seasonPoolNow.enabled && pool?.seasonFee ? `${seasonNow} buy-in ${'$'}${pool.seasonFee}` : `No season pool in ${seasonNow ?? ''}`, Icon: Award, open: () => setSeasonSettingsOpen(true) },
                   { key: 'payWinners', title: 'Pay Winners', sub: pool?.venmoEnabled === false ? 'Mark winners paid once final' : <>Send winnings on <VenmoMark tone="blue" /> once final</>, Icon: Send, open: () => setPayWinnersOpen(true) },
                 ])}

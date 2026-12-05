@@ -33,20 +33,20 @@ async function sendToken(token: string) {
   await fetch('/api/push/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token, platform: 'ios' }) }).catch(() => {});
 }
 
-function addListeners(onOpenTab: (tab: string) => void) {
+function addListeners(onOpenTab: (tab: string, open?: string) => void) {
   if (listenersAdded) return;
   listenersAdded = true;
   void PushNotifications.addListener('registration', (t) => void sendToken(t.value));
   void PushNotifications.addListener('pushNotificationActionPerformed', (action) => {
-    const data = action.notification.data as { tab?: string; sendId?: string } | undefined;
+    const data = action.notification.data as { tab?: string; open?: string; sendId?: string } | undefined;
     if (data?.sendId) reportOpened(true);
-    if (data?.tab) onOpenTab(data.tab);
+    if (data?.tab) onOpenTab(data.tab, data.open);
   });
 }
 
 // Signed in, in the app: if notifications are already allowed, (re)register so the server has
 // this device's current token.
-export function usePushRegistration(signedInUserId: string | null, onOpenTab: (tab: string) => void) {
+export function usePushRegistration(signedInUserId: string | null, onOpenTab: (tab: string, open?: string) => void) {
   useEffect(() => {
     if (!isNativeApp || !signedInUserId) return;
     addListeners(onOpenTab);
@@ -74,7 +74,7 @@ export async function unregisterPushToken() {
 
 // A small card asking to turn notifications on (Apple's permission prompt shows only after a tap
 // here, so the member knows what it's for). Hidden once answered or dismissed.
-export function PushPrompt({ compact, marginTop, onOpenTab }: { compact: boolean; marginTop: number; onOpenTab: (tab: string) => void }) {
+export function PushPrompt({ compact, marginTop, onOpenTab }: { compact: boolean; marginTop: number; onOpenTab: (tab: string, open?: string) => void }) {
   const [show, setShow] = useState(false);
   useEffect(() => {
     if (!isNativeApp || storage()?.getItem(DISMISSED_KEY)) return;

@@ -33,7 +33,6 @@ export type PoolMessageInput = {
   paymentNote?: string | null;
   commissionerName?: string | null;
   joinCode?: string | null;
-  signOff?: string | null;
   rosterSize: number;
   salaryCap: number;
 };
@@ -92,6 +91,7 @@ export function buildPoolMessage(input: PoolMessageInput) {
   if (lines[lines.length - 1] !== '') lines.push('');
   lines.push(`📲 ${DOWNLOAD_LINK}`);
   if (input.joinCode) lines.push(`New? Create account and use code: ${input.joinCode}`);
-  lines.push(input.signOff ? `Good luck! – ${input.signOff}` : 'Good luck! 🏌️');
+  lines.push('');
+  lines.push('Good luck!');
   return lines.join('\n');
 }

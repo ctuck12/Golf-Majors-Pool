@@ -32,7 +32,6 @@ export function PoolMessageModal<S = unknown>({
   passShares = {},
   paymentNote,
   commissionerName,
-  signOff,
   rosterSize,
   salaryCap,
   onSession,
@@ -52,7 +51,6 @@ export function PoolMessageModal<S = unknown>({
   passShares?: Partial<Record<TournamentId, number>>;
   paymentNote: string | null;
   commissionerName: string | null;
-  signOff: string | null;
   rosterSize: number;
   salaryCap: number;
   onSession: (payload: S) => void;
@@ -78,7 +76,6 @@ export function PoolMessageModal<S = unknown>({
     paymentNote,
     commissionerName,
     joinCode,
-    signOff,
     rosterSize,
     salaryCap,
   });

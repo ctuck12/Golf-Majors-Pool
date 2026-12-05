@@ -1289,7 +1289,6 @@ export default function Page() {
             passShares={Object.fromEntries(Object.entries(pool.payoutInfo ?? {}).map(([id, info]) => [id, info?.manual ? 0 : info?.passShare ?? 0]))}
             paymentNote={pool.paymentNote ?? null}
             commissionerName={sessionUser?.displayName ?? null}
-            signOff={sessionUser?.displayName?.split(' ')[0] ?? null}
             rosterSize={REQUIRED_GOLFERS}
             salaryCap={SALARY_CAP}
             onSession={applySession}

@@ -38,6 +38,7 @@ export function PoolMessageModal<S = unknown>({
   showLogo = true,
   headerBg,
   logo,
+  startOnLastCall = false,
   onClose,
 }: {
   // The current or upcoming tournament.
@@ -60,12 +61,15 @@ export function PoolMessageModal<S = unknown>({
   // (the founder league's white tournament logo).
   headerBg?: string;
   logo?: ReactNode;
+  // Opened from the commissioner's evening reminder: show the Last call text first.
+  startOnLastCall?: boolean;
   onClose: () => void;
 }) {
   const timeZone = typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone : undefined;
   // Which message: "Picks are open" or, as the lock gets close (it starts there in the last 2 days),
   // "Last call" for members who still haven't picked. Each one's texts are tracked on their own.
   const [kind, setKind] = useState<OutreachKind>(() => {
+    if (startOnLastCall) return 'last-call';
     const until = tournament.lockAtIso ? Date.parse(tournament.lockAtIso) - Date.now() : NaN;
     return tournament.picksOpen && until > 0 && until <= 2 * 24 * 60 * 60 * 1000 ? 'last-call' : 'open';
   });

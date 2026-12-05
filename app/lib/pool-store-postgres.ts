@@ -1576,6 +1576,29 @@ export async function leagueMemberIds(leagueId: string, exceptUserId?: string) {
   return rows.map((row) => row.user_id).filter((id) => id !== exceptUserId);
 }
 
+// Every member of each league with picks open for an event: their role, time zone and whether
+// they've saved any picks (for the evening-before reminders).
+export async function leaguePickStatus(tournamentId: TournamentId, season: number) {
+  return db()<{ league_id: string; league_name: string; user_id: string; role: string; time_zone: string | null; picked: boolean }[]>`
+    select l.id as league_id, l.name as league_name, m.user_id, m.role, u.time_zone,
+      exists (
+        select 1 from rosters r
+        where r.league_id = m.league_id and r.user_id = m.user_id and r.tournament_id = lt.tournament_id
+          and r.season = ${season} and r.golfer_ids is not null and cardinality(r.golfer_ids) > 0
+      ) as picked
+    from league_tournaments lt
+    join leagues l on l.id = lt.league_id
+    join league_members m on m.league_id = lt.league_id
+    join users u on u.id = m.user_id
+    where lt.tournament_id = ${tournamentId} and lt.picks_open = true and coalesce(lt.state_season, 2026) = ${season}
+  `;
+}
+
+// The time zone the member's phone reports (e.g. "America/Denver"), for evening reminders.
+export async function setUserTimeZone(userId: string, zone: string) {
+  await db()`update users set time_zone = ${zone} where id = ${userId} and time_zone is distinct from ${zone}`;
+}
+
 // Members of leagues with picks open for an event who haven't made picks yet.
 export async function membersMissingPicks(tournamentId: TournamentId, season: number) {
   const rows = await db()<{ user_id: string }[]>`

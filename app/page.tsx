@@ -156,6 +156,8 @@ export default function Page() {
     setPayWinnersOpen,
     poolMessageOpen,
     setPoolMessageOpen,
+    poolMessageLastCall,
+    setPoolMessageLastCall,
     announcementOpen,
     setAnnouncementOpen,
     payoutPlanOpen,
@@ -1305,7 +1307,8 @@ export default function Page() {
             onSession={applySession}
             headerBg={entriesTournamentBg}
             logo={isFounderPool ? <FounderPopupLogo id={entriesTournamentId} isMobile={isMobile} /> : undefined}
-            onClose={() => setPoolMessageOpen(false)}
+            startOnLastCall={poolMessageLastCall}
+            onClose={() => { setPoolMessageOpen(false); setPoolMessageLastCall(false); }}
           />
         ) : null}
 

@@ -5,7 +5,7 @@ import { formatMoney, placeLabel } from './venmo';
 import { readLeaderboardCache } from './scorecard-store';
 import { currentTournamentMeta, effectiveLockTime } from './tournament-config';
 import { getLockTimeOverrides } from './lock-time-store';
-import { allCommissionerIds, allLeagueMemberIds, leagueCommissionerIds, leaguesForPlacingAlerts, membersMissingPicks, membersWhoPicked, membersWithPicks, pushTokensByUser, type TournamentId } from './pool-store';
+import { allCommissionerIds, allLeagueMemberIds, leagueCommissionerIds, leaguePickStatus, leaguesForPlacingAlerts, membersMissingPicks, membersWhoPicked, membersWithPicks, pushTokensByUser, type TournamentId } from './pool-store';
 import { isPushConfigured, sendPushOnce, sendPushToTokens } from './push';
 import { leaguePlacings, nextAlert, type AlertState } from './placing-alerts';
 import redis from './redis';
@@ -73,19 +73,112 @@ export async function pushYouWerePaid(input: { userId: string; commissionerName:
   });
 }
 
-// 7:00 PM Central the evening before picks lock (the calendar day before, in Central time), as a UTC ms.
-export function nightBeforeLockMs(lockIso: string) {
-  const zone = 'America/Chicago';
-  const parts = (ms: number) => {
-    const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' }).formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
-    return { y: Number(p.year), m: Number(p.month), d: Number(p.day), h: Number(p.hour), min: Number(p.minute) };
-  };
-  const lock = parts(Date.parse(lockIso));
-  // 7 PM that evening as if it were UTC, then shifted by Central's offset on that date.
-  const guess = Date.UTC(lock.y, lock.m - 1, lock.d - 1, 19, 0);
-  const wall = parts(guess);
+// Evening reminders go out at a set hour in each person's own time zone (from their phone);
+// anyone whose zone we don't know yet gets Central time.
+export const DEFAULT_TIME_ZONE = 'America/Chicago';
+
+function zoneParts(ms: number, zone: string) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' }).formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
+  return { y: Number(p.year), m: Number(p.month), d: Number(p.day), h: Number(p.hour), min: Number(p.minute) };
+}
+
+// hour:00 local time in a zone on a given local date, as UTC ms.
+function localTimeMs(zone: string, y: number, m: number, d: number, hour: number) {
+  const guess = Date.UTC(y, m - 1, d, hour, 0);
+  const wall = zoneParts(guess, zone);
   const offset = Date.UTC(wall.y, wall.m - 1, wall.d, wall.h, wall.min) - guess;
   return guess - offset;
+}
+
+// The last `hour`:00 (local, in `zone`) that's at least `marginMs` before picks lock: normally
+// the evening before (7:30 AM ET lock → 7 PM the night before), but the same evening when the lock
+// is overnight there (The Open, from the West Coast).
+export function eveningBeforeLockMs(lockIso: string, zone: string, hour: number, marginMs: number) {
+  const lockMs = Date.parse(lockIso);
+  const lock = zoneParts(lockMs, zone);
+  const sameDay = localTimeMs(zone, lock.y, lock.m, lock.d, hour);
+  return sameDay <= lockMs - marginMs ? sameDay : localTimeMs(zone, lock.y, lock.m, lock.d - 1, hour);
+}
+
+// The old name: 7 PM Central the evening before.
+export function nightBeforeLockMs(lockIso: string) {
+  return eveningBeforeLockMs(lockIso, DEFAULT_TIME_ZONE, 19, 3 * 60 * 60 * 1000);
+}
+
+// "Thu 7:30 AM ET"-style lock time in someone's zone, and whether it's tomorrow or tonight for them.
+function lockLabel(lockIso: string, zone: string, nowMs: number) {
+  const ms = Date.parse(lockIso);
+  const day = (t: number) => new Intl.DateTimeFormat('en-US', { timeZone: zone, year: 'numeric', month: 'numeric', day: 'numeric' }).format(new Date(t));
+  const time = new Date(ms).toLocaleTimeString('en-US', { timeZone: zone, hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
+  const when = day(ms) === day(nowMs) ? 'tonight' : 'tomorrow';
+  return { when, time };
+}
+
+const HOUR = 60 * 60 * 1000;
+// Sent once per zone; if the refresh was down right at the hour, up to 4 hours later still counts.
+const SEND_WINDOW = 4 * HOUR;
+
+// The evening before picks lock, in each person's own time zone:
+//  - 7 PM: members (of leagues with picks open) who haven't saved any picks.
+//  - 8 PM: each league's commissioners, with how many members still need picks; tapping it opens
+//    Message Your Pool on the Last call text.
+async function pushEveningReminders(tournamentId: TournamentId, season: number, lockIso: string) {
+  const now = Date.now();
+  if (Date.parse(lockIso) - now <= 2 * HOUR) return;
+  const rows = await leaguePickStatus(tournamentId, season);
+  if (!rows.length) return;
+  const zoneOf = (tz: string | null) => (tz && validZone(tz) ? tz : DEFAULT_TIME_ZONE);
+
+  // Members, grouped by time zone.
+  const missingByZone = new Map<string, Set<string>>();
+  for (const row of rows) {
+    if (row.picked) continue;
+    const zone = zoneOf(row.time_zone);
+    if (!missingByZone.has(zone)) missingByZone.set(zone, new Set());
+    missingByZone.get(zone)!.add(row.user_id);
+  }
+  for (const [zone, ids] of missingByZone) {
+    const at = eveningBeforeLockMs(lockIso, zone, 19, 3 * HOUR);
+    if (now < at || now >= at + SEND_WINDOW) continue;
+    const { when, time } = lockLabel(lockIso, zone, now);
+    await sendPushOnce(`lock-evening:${tournamentId}:${season}:${zone}`, 7 * DAY, [...ids], {
+      title: `${TITLE[tournamentId]} picks lock ${when} ⛳`,
+      body: `You haven't made your picks yet. They lock at ${time}, so get your roster in ${when === 'tonight' ? 'soon' : 'tonight'}!`,
+      data: { tab: 'My Entries' },
+    }).catch(() => 0);
+  }
+
+  // Commissioners, one per league, at 8 PM their time.
+  const leagues = new Map<string, { name: string; missing: number; commissioners: { id: string; zone: string }[] }>();
+  for (const row of rows) {
+    const league = leagues.get(row.league_id) ?? { name: row.league_name, missing: 0, commissioners: [] };
+    if (row.role === 'commissioner') league.commissioners.push({ id: row.user_id, zone: zoneOf(row.time_zone) });
+    else if (!row.picked) league.missing += 1;
+    leagues.set(row.league_id, league);
+  }
+  for (const [leagueId, league] of leagues) {
+    if (league.missing === 0) continue;
+    for (const c of league.commissioners) {
+      const at = eveningBeforeLockMs(lockIso, c.zone, 20, 2 * HOUR);
+      if (now < at || now >= at + SEND_WINDOW) continue;
+      const { when, time } = lockLabel(lockIso, c.zone, now);
+      const who = league.missing === 1 ? '1 member still needs' : `${league.missing} members still need`;
+      await sendPushOnce(`commish-last-call:${tournamentId}:${season}:${leagueId}:${c.id}`, 7 * DAY, [c.id], {
+        title: `${who} ${TITLE[tournamentId]} picks ⏰`,
+        body: `${league.name}: picks lock ${when} at ${time}. Tap to send them a last call text.`,
+        data: { tab: 'Commissioner Hub', open: 'last-call' },
+      }).catch(() => 0);
+    }
+  }
+}
+
+function validZone(zone: string) {
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: zone });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 // From the score refresh: the night-before reminder, the 2-hour warning, a new solo leader, and final results.
@@ -100,18 +193,8 @@ export async function pushFromScoreRefresh(tournamentId: TournamentId, refreshRe
   const lockIso = effectiveLockTime(overrides[tournamentId as keyof typeof overrides], meta.lockAtUtc);
   if (lockIso) {
     const untilLock = Date.parse(lockIso) - Date.now();
-    // The evening before picks lock (7 PM Central): to members of leagues with picks open who
-    // haven't saved any picks. Sent once; if the refresh was down at 7, up to 11 PM still counts.
-    const evening = nightBeforeLockMs(lockIso);
-    const sinceEvening = Date.now() - evening;
-    if (sinceEvening >= 0 && sinceEvening < 4 * 60 * 60 * 1000 && untilLock > 2 * 60 * 60 * 1000) {
-      const missing = await membersMissingPicks(tournamentId, season);
-      await sendPushOnce(`lock-tomorrow:${tournamentId}:${season}`, 7 * DAY, missing, {
-        title: `${TITLE[tournamentId]} picks lock tomorrow ⛳`,
-        body: `You haven't made your picks yet. They lock at the first tee time tomorrow, so get your roster in tonight!`,
-        data: { tab: 'My Entries' },
-      });
-    }
+    // The evening before: 7 PM (members) and 8 PM (commissioners), each in their own time zone.
+    await pushEveningReminders(tournamentId, season, lockIso).catch(() => {});
     if (untilLock > 0 && untilLock <= 2 * 60 * 60 * 1000) {
       const missing = await membersMissingPicks(tournamentId, season);
       await sendPushOnce(`lock-soon:${tournamentId}:${season}`, 7 * DAY, missing, {

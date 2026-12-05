@@ -99,6 +99,9 @@ export const removePushToken = async (userId: string, token: string) => (await p
 export const deletePushTokens = async (tokens: string[]) => (await postgresOnly()).deletePushTokens(tokens);
 export const pushTokensFor = async (userIds: string[]) => (await postgresOnly()).pushTokensFor(userIds);
 export const leagueMemberIds = async (leagueId: string, exceptUserId?: string) => (await postgresOnly()).leagueMemberIds(leagueId, exceptUserId);
+export const leaguePickStatus = async (tournamentId: TournamentId, season: number) => (await postgresOnly()).leaguePickStatus(tournamentId, season);
+export const setUserTimeZone = async (userId: string, zone: string) =>
+  userDataBackend() === 'postgres' ? (await postgresOnly()).setUserTimeZone(userId, zone) : undefined;
 export const membersMissingPicks = async (tournamentId: TournamentId, season: number) => (await postgresOnly()).membersMissingPicks(tournamentId, season);
 export const membersWhoPicked = async (tournamentId: TournamentId, season: number, golferId: number) => (await postgresOnly()).membersWhoPicked(tournamentId, season, golferId);
 export const leaguesForPlacingAlerts = async (tournamentId: TournamentId, season: number) => (await postgresOnly()).leaguesForPlacingAlerts(tournamentId, season);

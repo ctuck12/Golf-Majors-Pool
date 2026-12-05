@@ -5,7 +5,9 @@ import '../native-bridge';
 
 import { useEffect, useRef, useState } from 'react';
 import { getHeaderTournament, TOURNAMENT_OPTIONS } from '@/app/lib/tournament-logo';
-import { GmpBadge } from '@/app/gmp-badge';
+import { ArrowLeft } from 'lucide-react';
+import { FounderPopupLogo } from '@/app/founder-popup-logo';
+import type { TournamentId } from '@/app/pool-data';
 
 type Status = { active: boolean; count: number; updatedAt: string | null };
 type SaveResp = {
@@ -18,7 +20,7 @@ type SaveResp = {
   preview?: { id: number; name: string; salary: number; worldRank: number | null }[];
 };
 
-const wrap: React.CSSProperties = { minHeight: '100vh', background: '#eef2f6', padding: 'calc(24px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))', fontFamily: '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif' };
+const wrap: React.CSSProperties = { minHeight: '100vh', background: '#eef2f6', padding: '12px 16px calc(24px + env(safe-area-inset-bottom) / 2)', fontFamily: '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif' };
 const card: React.CSSProperties = { maxWidth: 640, margin: '0 auto', background: '#fff', borderRadius: 16, border: '1px solid #e2e8ef', overflow: 'hidden', boxShadow: '0 8px 30px rgba(9,34,51,0.08)' };
 const header: React.CSSProperties = { background: '#0f1720', padding: '18px 20px' };
 const body: React.CSSProperties = { padding: 20, display: 'grid', gap: 16 };
@@ -313,14 +315,15 @@ export default function CommissionerSalaryPage() {
           <div>
             <button
               onClick={() => { window.location.href = '/?tab=commissioner'; }}
-              style={{ display: 'inline-block', background: 'transparent', border: '1px solid #6b7b88', borderRadius: 9, color: '#8fa3b1', fontSize: 12, fontWeight: 700, cursor: 'pointer', padding: '5px 12px', marginBottom: 10 }}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'transparent', border: '1px solid rgba(255,255,255,0.45)', borderRadius: 9, color: '#fff', fontSize: 12.5, fontWeight: 800, cursor: 'pointer', padding: '5px 12px 5px 9px', marginBottom: 10 }}
             >
-              ← Back to Commissioner Hub
+              <ArrowLeft size={15} />
+              Admin Hub
             </button>
             <div style={{ color: '#fff', fontSize: 18, fontWeight: 900 }}>Salary Pick List</div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
-            <GmpBadge height={36} />
+            <FounderPopupLogo id={headerTournament.id as TournamentId} isMobile />
           </div>
         </div>
 

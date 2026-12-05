@@ -1299,7 +1299,7 @@ export default function Page() {
           />
         ) : null}
 
-        {isAppAdmin ? <AdminLeaguesModal open={adminLeaguesOpen} onClose={() => setAdminLeaguesOpen(false)} /> : null}
+        {isAppAdmin ? <AdminLeaguesModal open={adminLeaguesOpen} onClose={() => setAdminLeaguesOpen(false)} tournamentId={entriesTournamentId} isMobile={isMobile} /> : null}
 
         <VenmoFallbackNotice url={venmoFallbackUrl} onClose={() => setVenmoFallbackUrl(null)} />
 

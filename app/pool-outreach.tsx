@@ -221,7 +221,7 @@ function TextedMark({ member, onUndo }: { member: OutreachMember; onUndo: (ids: 
   return (
     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
       <span style={{ fontSize: 12, color: '#1f7a4a', fontWeight: 700 }}>{`Texted ${shortTime(member.textedAt!)}`}</span>
-      <button type="button" onClick={() => onUndo([member.id])} style={{ ...link, fontSize: 12, color: '#6b7b88', fontWeight: 700 }}>Undo</button>
+      <button type="button" onClick={() => { if (window.confirm(`Undo the text to ${member.name}? Use this if you never actually sent it. They'll show as not texted again.`)) onUndo([member.id]); }} style={{ ...link, fontSize: 12, color: '#6b7b88', fontWeight: 700 }}>Undo</button>
     </span>
   );
 }

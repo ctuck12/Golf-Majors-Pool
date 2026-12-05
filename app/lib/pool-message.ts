@@ -99,7 +99,7 @@ export function buildPoolMessage(input: PoolMessageInput) {
   const payouts = payoutLine(input);
   if (payouts) lines.push(payouts, '');
   lines.push(`📲 ${DOWNLOAD_LINK}`);
-  if (input.joinCode) lines.push('', `New? Create account and use code: ${input.joinCode}`);
+  if (input.joinCode) lines.push('', `New? Create an account & use code: ${input.joinCode}`);
   lines.push('');
   lines.push('Good luck!');
   return lines.join('\n');

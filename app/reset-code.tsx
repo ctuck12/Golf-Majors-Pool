@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, MailCheck } from 'lucide-react';
+import { GmpBadge } from './gmp-badge';
 
 const CODE_LENGTH = 6;
 const RESEND_SECONDS = 60;
@@ -16,8 +17,6 @@ export function ResetCodeStep({ email, onBack, onVerified }: { email: string; on
   const [focused, setFocused] = useState(false);
   const [resendIn, setResendIn] = useState(RESEND_SECONDS);
   const inputRef = useRef<HTMLInputElement>(null);
-  // The Mail app can be opened straight from an iPhone or iPad.
-  const [canOpenMail] = useState(() => typeof navigator !== 'undefined' && /iPhone|iPad|iPod/.test(navigator.userAgent));
 
   useEffect(() => {
     if (resendIn <= 0) return;
@@ -78,93 +77,107 @@ export function ResetCodeStep({ email, onBack, onVerified }: { email: string; on
   const active = Math.min(code.length, CODE_LENGTH - 1);
   const link = { background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: '#2f5f96', fontWeight: 800, fontSize: 'inherit', fontFamily: 'inherit' } as const;
 
+  const ready = code.length === CODE_LENGTH && !busy;
+
   return (
-    <div style={{ display: 'grid' }}>
+    // Fills the Forgot Password card edge to edge (it has 28px of padding).
+    <div style={{ margin: -28, display: 'grid' }}>
       <style>{'@keyframes gmpCaret{0%,49%{opacity:1}50%,100%{opacity:0}}'}</style>
-      <button
-        type="button"
-        onClick={onBack}
-        aria-label="Back"
-        style={{ width: 40, height: 40, borderRadius: '50%', border: '1px solid #d7e0e8', background: '#f4f7fa', color: '#173b63', display: 'grid', placeItems: 'center', cursor: 'pointer', padding: 0 }}
-      >
-        <ArrowLeft size={20} />
-      </button>
-
-      <div style={{ marginTop: 18, fontSize: 28, fontWeight: 900, color: '#0f1720', letterSpacing: '-0.02em', lineHeight: 1.1 }}>Check your inbox</div>
-      <div style={{ marginTop: 10, fontSize: 15, color: '#5b6b79', lineHeight: 1.5 }}>
-        We just sent an email to <b style={{ color: '#0f1720', overflowWrap: 'anywhere' }}>{email}</b>. Tap the link inside or enter the code below.
-      </div>
-      <div style={{ marginTop: 12, fontSize: 15, color: '#5b6b79', lineHeight: 1.5 }}>
-        Didn’t get the email? Check your spam or <button type="button" onClick={onBack} style={link}>try another address.</button>
-      </div>
-
-      <label htmlFor="reset-code" style={{ position: 'relative', display: 'block', marginTop: 22, cursor: 'text' }}>
-        <span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>6-digit code</span>
-        <input
-          id="reset-code"
-          ref={inputRef}
-          value={code}
-          onChange={(event) => onChange(event.target.value)}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          maxLength={CODE_LENGTH}
-          autoFocus
-          readOnly={busy}
-          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, fontSize: 16, border: 'none', padding: 0, zIndex: 1, caretColor: 'transparent' }}
-        />
-        <div aria-hidden="true" style={{ display: 'grid', gridTemplateColumns: `repeat(${CODE_LENGTH}, minmax(0, 1fr))`, gap: 8 }}>
-          {Array.from({ length: CODE_LENGTH }, (_, i) => {
-            const digit = code[i] ?? '';
-            const isActive = focused && i === active && !busy;
-            const borderColor = error ? '#d64545' : isActive ? '#2f5f96' : digit ? '#173b63' : '#d7e0e8';
-            return (
-              <div
-                key={i}
-                style={{
-                  height: 56,
-                  borderRadius: 12,
-                  border: `2px solid ${borderColor}`,
-                  background: digit ? '#f4f8fc' : '#ffffff',
-                  boxShadow: isActive ? '0 0 0 4px rgba(47,95,150,0.15)' : 'none',
-                  display: 'grid',
-                  placeItems: 'center',
-                  fontSize: 24,
-                  fontWeight: 800,
-                  color: '#0f1720',
-                  fontVariantNumeric: 'tabular-nums',
-                  transition: 'border-color 0.15s, box-shadow 0.15s',
-                }}
-              >
-                {digit || (isActive && code.length < CODE_LENGTH ? <span style={{ width: 2, height: 24, background: '#2f5f96', animation: 'gmpCaret 1s step-end infinite' }} /> : null)}
-              </div>
-            );
-          })}
-        </div>
-      </label>
-
-      <div style={{ minHeight: 20, marginTop: 10, fontSize: 13.5, fontWeight: 600, color: error ? '#c0392b' : '#1f7a4a' }}>
-        {busy ? 'Checking…' : error || note}
-      </div>
-
-      {canOpenMail ? (
+      <div style={{ background: 'linear-gradient(135deg, #0f2744 0%, #173b63 55%, #2f5f96 100%)', borderRadius: '20px 20px 0 0', padding: '16px 18px 48px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <button
           type="button"
-          onClick={() => { window.location.href = 'message://'; }}
-          style={{ marginTop: 10, width: '100%', border: 'none', borderRadius: 14, padding: '14px 16px', background: 'linear-gradient(135deg, #315f95 0%, #284f7d 100%)', color: '#fff', fontSize: 16, fontWeight: 900, cursor: 'pointer' }}
+          onClick={onBack}
+          aria-label="Back"
+          style={{ width: 38, height: 38, borderRadius: '50%', border: '1px solid rgba(255,255,255,0.25)', background: 'rgba(255,255,255,0.12)', color: '#fff', display: 'grid', placeItems: 'center', cursor: 'pointer', padding: 0 }}
         >
-          Open email app
+          <ArrowLeft size={19} />
         </button>
-      ) : null}
-      <button
-        type="button"
-        onClick={() => void resend()}
-        disabled={resendIn > 0}
-        style={{ marginTop: 10, width: '100%', border: '1.5px solid #d7e0e8', borderRadius: 14, padding: '13px 16px', background: '#fff', color: resendIn > 0 ? '#8a99a6' : '#173b63', fontSize: 15, fontWeight: 800, cursor: resendIn > 0 ? 'default' : 'pointer' }}
-      >
-        {resendIn > 0 ? `Resend email in ${resendIn}s` : 'Resend email'}
-      </button>
+        <GmpBadge height={32} />
+      </div>
+      <div style={{ marginTop: -34, display: 'grid', placeItems: 'center' }}>
+        <div style={{ width: 68, height: 68, borderRadius: 22, background: '#fff', border: '1px solid #e2e9ef', boxShadow: '0 12px 28px rgba(15,39,68,0.22)', display: 'grid', placeItems: 'center', color: '#173b63' }}>
+          <MailCheck size={32} strokeWidth={2.1} />
+        </div>
+      </div>
+
+      <div style={{ padding: '14px 24px 24px', display: 'grid', textAlign: 'center' }}>
+        <div style={{ fontSize: 26, fontWeight: 900, color: '#0f1720', letterSpacing: '-0.02em' }}>Check your inbox</div>
+        <div style={{ marginTop: 8, fontSize: 14.5, color: '#5b6b79', lineHeight: 1.5 }}>
+          We sent a 6-digit code and a reset link to
+          <div style={{ marginTop: 8, display: 'inline-block', maxWidth: '100%', padding: '5px 12px', borderRadius: 999, background: '#eef4fa', border: '1px solid #d6e3f0', color: '#173b63', fontWeight: 800, overflowWrap: 'anywhere' }}>{email}</div>
+        </div>
+
+        <label htmlFor="reset-code" style={{ position: 'relative', display: 'block', marginTop: 20, cursor: 'text' }}>
+          <span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>6-digit code</span>
+          <input
+            id="reset-code"
+            ref={inputRef}
+            value={code}
+            onChange={(event) => onChange(event.target.value)}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={CODE_LENGTH}
+            autoFocus
+            readOnly={busy}
+            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, fontSize: 16, border: 'none', padding: 0, zIndex: 1, caretColor: 'transparent' }}
+          />
+          <div aria-hidden="true" style={{ display: 'grid', gridTemplateColumns: `repeat(${CODE_LENGTH}, minmax(0, 1fr))`, gap: 8 }}>
+            {Array.from({ length: CODE_LENGTH }, (_, i) => {
+              const digit = code[i] ?? '';
+              const isActive = focused && i === active && !busy;
+              const borderColor = error ? '#d64545' : isActive ? '#2f5f96' : digit ? '#173b63' : '#d7e0e8';
+              return (
+                <div
+                  key={i}
+                  style={{
+                    height: 56,
+                    borderRadius: 14,
+                    border: `2px solid ${borderColor}`,
+                    background: digit ? '#f4f8fc' : '#f8fafc',
+                    boxShadow: isActive ? '0 0 0 4px rgba(47,95,150,0.15)' : 'inset 0 1px 2px rgba(15,39,68,0.06)',
+                    display: 'grid',
+                    placeItems: 'center',
+                    fontSize: 24,
+                    fontWeight: 800,
+                    color: '#0f1720',
+                    fontVariantNumeric: 'tabular-nums',
+                    transition: 'border-color 0.15s, box-shadow 0.15s',
+                  }}
+                >
+                  {digit || (isActive && code.length < CODE_LENGTH ? <span style={{ width: 2, height: 24, background: '#2f5f96', animation: 'gmpCaret 1s step-end infinite' }} /> : null)}
+                </div>
+              );
+            })}
+          </div>
+        </label>
+
+        <div style={{ minHeight: 20, marginTop: 10, fontSize: 13.5, fontWeight: 600, color: error ? '#c0392b' : '#1f7a4a' }}>
+          {busy ? 'Checking…' : error || note}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => void verify(code)}
+          disabled={!ready}
+          style={{ marginTop: 8, width: '100%', border: 'none', borderRadius: 14, padding: '14px 16px', background: 'linear-gradient(135deg, #315f95 0%, #284f7d 100%)', color: '#fff', fontSize: 16, fontWeight: 900, cursor: ready ? 'pointer' : 'default', opacity: ready || busy ? 1 : 0.45, boxShadow: ready ? '0 10px 22px rgba(40,79,125,0.3)' : 'none' }}
+        >
+          {busy ? 'Checking…' : 'Continue'}
+        </button>
+        <button
+          type="button"
+          onClick={() => void resend()}
+          disabled={resendIn > 0}
+          style={{ marginTop: 10, width: '100%', border: '1.5px solid #d7e0e8', borderRadius: 14, padding: '13px 16px', background: '#fff', color: resendIn > 0 ? '#8a99a6' : '#173b63', fontSize: 15, fontWeight: 800, cursor: resendIn > 0 ? 'default' : 'pointer' }}
+        >
+          {resendIn > 0 ? `Resend email in ${resendIn}s` : 'Resend email'}
+        </button>
+
+        <div style={{ marginTop: 16, fontSize: 13.5, color: '#6b7b88', lineHeight: 1.5 }}>
+          Didn’t get it? Check your spam or <button type="button" onClick={onBack} style={link}>try another address</button>.
+        </div>
+      </div>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
-import { Bell, BookUser, Check, CheckCircle2, Circle, MessageCircle, AlertCircle } from 'lucide-react';
+import { Bell, BookUser, Check, CheckCircle2, ChevronDown, Circle, MessageCircle } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import { formatPhoneInput, normalizePhone } from './lib/phone';
 import { primaryButton, secondaryButton } from './venmo-ui';
@@ -14,9 +14,12 @@ import { primaryButton, secondaryButton } from './venmo-ui';
 //    by one (a "Next up" button walks through the list; progress is saved). Phones don't let an app
 //    send texts by itself without a paid texting service, so the commissioner taps Send each time,
 //    and "Texted" means they opened that text from here.
-// Everything is tracked per tournament, so it can be done differently each week.
+// Everything is tracked per tournament, so it can be done differently each week. Members who've
+// already made their picks are shown as done and left out of every text and notification, and every
+// text opened from here (the group text too) marks those members as texted, so the commissioner
+// can see who's left.
 
-export type OutreachMember = { id: string; name: string; phone: string | null; canPush: boolean; textedAt: string | null; openedAt: string | null };
+export type OutreachMember = { id: string; name: string; phone: string | null; canPush: boolean; picked: boolean; textedAt: string | null; openedAt: string | null };
 export type OutreachStatus = {
   tournamentId: string;
   pushConfigured: boolean;
@@ -75,6 +78,50 @@ function splitGroups<T>(items: T[]) {
   const size = count ? Math.ceil(items.length / count) : 0;
   return Array.from({ length: count }, (_, i) => items.slice(i * size, (i + 1) * size));
 }
+
+// Who still needs the message (hasn't picked yet), and who has already picked.
+// Each list is sorted A to Z.
+function split(members: OutreachMember[]) {
+  const sorted = [...members].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+  return { need: sorted.filter((m) => !m.picked), picked: sorted.filter((m) => m.picked) };
+}
+
+// Members who already made their picks: their own section under the ones who haven't, collapsed
+// until tapped, and not shown at all until someone has picked. No one here can be messaged.
+function PickedSection({ picked }: { picked: OutreachMember[] }) {
+  const [open, setOpen] = useState(false);
+  if (!picked.length) return null;
+  return (
+    <div style={listBox}>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px', background: '#f4fbf7', border: 'none', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit' }}
+      >
+        <CheckCircle2 size={18} color="#1f7a4a" />
+        <div style={{ flex: 1, fontSize: 11, fontWeight: 800, letterSpacing: '0.08em', color: '#1f7a4a', whiteSpace: 'nowrap' }}>{`ALREADY PICKED · ${picked.length}`}</div>
+        <ChevronDown size={17} color="#1f7a4a" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 150ms' }} />
+      </button>
+      {open
+        ? picked.map((m) => (
+            <div key={m.id} style={{ ...row, padding: '9px 12px' }}>
+              <CheckCircle2 size={18} color="#1f7a4a" />
+              <div style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 700, color: '#3d4b58', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.name}</div>
+              <span style={{ fontSize: 12, fontWeight: 700, color: '#1f7a4a' }}>Picked</span>
+            </div>
+          ))
+        : null}
+    </div>
+  );
+}
+
+const sectionHead = (label: string, right?: ReactNode) => (
+  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '9px 12px', background: '#f7fafc', fontSize: 11, fontWeight: 800, letterSpacing: '0.08em', color: '#5b6b79' }}>
+    <span>{label}</span>
+    {right}
+  </div>
+);
 
 // ── Data ─────────────────────────────────────────────────────────────────────
 
@@ -289,14 +336,16 @@ export function OutreachCards({
   if (!status) {
     return <div style={{ fontSize: 13, color: '#6b7b88', padding: '8px 0' }}>{outreach.error || 'Loading…'}</div>;
   }
-  const members = status.members;
+  const { need: members, picked } = split(status.members);
   const pushable = members.filter((m) => m.canPush);
   const unreachable = members.filter((m) => !m.canPush);
   const withPhone = members.filter((m) => m.phone);
   const texted = withPhone.filter((m) => m.textedAt).length;
+  const left = withPhone.length - texted;
   const opened = members.filter((m) => m.canPush && m.openedAt).length;
   const sent = status.push;
-  const textDone = mode === 'group' ? !!status.groupTextedAt : withPhone.length > 0 && texted >= withPhone.length;
+  const allPicked = members.length === 0 && picked.length > 0;
+  const textDone = allPicked || (withPhone.length > 0 && left === 0);
 
   return (
     <>
@@ -309,13 +358,13 @@ export function OutreachCards({
           <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
             <div style={{ fontSize: 15, fontWeight: 900, color: '#0f1720' }}>Text message</div>
             <div style={{ fontSize: 12.5, color: textDone ? '#14532d' : '#5b6b79' }}>
-              {mode === 'group'
-                ? status.groupTextedAt
-                  ? `Group text opened ${shortTime(status.groupTextedAt)}`
-                  : `Not sent yet · ${withPhone.length} ${withPhone.length === 1 ? 'member has' : 'members have'} a number`
-                : texted
-                  ? `${texted} of ${withPhone.length} texted`
-                  : `Not sent yet · ${withPhone.length} ${withPhone.length === 1 ? 'member has' : 'members have'} a number`}
+              {allPicked
+                ? 'Everyone has made their picks'
+                : textDone
+                  ? `All ${withPhone.length} who still need to pick have been texted`
+                  : texted
+                    ? `${texted} texted · ${left} left to text`
+                    : `Not sent yet · ${withPhone.length} to text`}
             </div>
           </div>
         </div>
@@ -332,14 +381,22 @@ export function OutreachCards({
             </button>
           ))}
         </div>
-        <button type="button" onClick={() => onView(mode)} style={{ ...primaryButton(), display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
+        <button type="button" disabled={allPicked} onClick={() => onView(mode)} style={{ ...primaryButton(allPicked), display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
           <MessageCircle size={17} />
-          {mode === 'group'
-            ? `Open group text (${withPhone.length})`
-            : texted && texted < withPhone.length
-              ? `Keep texting (${texted} of ${withPhone.length} done)`
-              : `Text one by one (${withPhone.length})`}
+          {allPicked
+            ? 'No one left to text'
+            : mode === 'group'
+              ? left ? `Open group text (${left})` : 'See who was texted'
+              : texted && left
+                ? `Keep texting (${left} left)`
+                : left ? `Text one by one (${left})` : 'See who was texted'}
         </button>
+        {picked.length ? (
+          <div style={{ fontSize: 12, color: '#1f7a4a', fontWeight: 700, marginTop: -2 }}>
+            <CheckCircle2 size={13} style={{ verticalAlign: '-2px', marginRight: 4 }} />
+            {`${picked.length} already picked, so they're left out`}
+          </div>
+        ) : null}
       </div>
       {/* App notification */}
       <div style={{ border: sent ? '1.5px solid #cfe9db' : '1px solid #d7e0e8', background: sent ? '#f4fbf7' : '#fff', borderRadius: 14, padding: '12px 13px', display: 'flex', flexDirection: 'column', gap: 9 }}>
@@ -384,29 +441,36 @@ export function OutreachCards({
 // ── Group text screen ────────────────────────────────────────────────────────
 
 export function GroupTextView<S>({ outreach, message, onSession, onOneByOne }: { outreach: Outreach; message: string; onSession: (payload: S) => void; onOneByOne: () => void }) {
-  const [showAll, setShowAll] = useState(false);
-  const [adding, setAdding] = useState(false);
   const status = outreach.status;
   if (!status) return <div style={{ fontSize: 13, color: '#6b7b88' }}>{outreach.error || 'Loading…'}</div>;
-  const withPhone = status.members.filter((m) => m.phone);
-  const missing = status.members.filter((m) => !m.phone);
+  const { need, picked } = split(status.members);
+  // The group is whoever still needs to pick and hasn't been texted yet.
+  const texted = need.filter((m) => m.phone && m.textedAt);
+  const withPhone = need.filter((m) => m.phone && !m.textedAt);
   const groups = splitGroups(withPhone);
-  const names = withPhone.map((m) => m.name);
-  const shown = showAll ? names : names.slice(0, 9);
 
   return (
     <>
       <div style={{ fontSize: 14, color: '#3d4b58', lineHeight: 1.5 }}>
-        Opens Messages with {groups.length > 1 ? 'these members' : <>all <b>{withPhone.length} members</b></>} added and the message filled in. You just tap <b>Send</b>.
+        Opens Messages with {groups.length > 1 ? 'these members' : <>the <b>{withPhone.length} {withPhone.length === 1 ? 'member' : 'members'}</b> who still need to pick</>} added and the message filled in. You just tap <b>Send</b>.
       </div>
       {groups.length === 0 ? (
-        <div style={{ fontSize: 13.5, color: '#6b7b88' }}>No one has a number yet. Add numbers below.</div>
+        texted.length ? (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: '#f4fbf7', border: '1px solid #cfe9db', borderRadius: 14, padding: '12px 14px' }}>
+            <CheckCircle2 size={22} color="#1f7a4a" />
+            <div style={{ fontSize: 14, fontWeight: 800, color: '#14532d' }}>Everyone who still needs to pick has been texted.</div>
+          </div>
+        ) : need.length ? (
+          <div style={{ fontSize: 13.5, color: '#6b7b88' }}>No one has a number yet. Add numbers below.</div>
+        ) : (
+          <div style={{ fontSize: 13.5, color: '#14532d', fontWeight: 700 }}>Everyone has made their picks.</div>
+        )
       ) : (
         groups.map((group, i) => (
           <a
             key={i}
             href={smsLink(group.map((m) => m.phone!), message)}
-            onClick={() => outreach.logText([null])}
+            onClick={() => outreach.logText([null, ...group.map((m) => m.id)])}
             style={{ ...primaryButton(), padding: '14px 16px', fontSize: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, textDecoration: 'none', boxSizing: 'border-box' }}
           >
             <MessageCircle size={19} />
@@ -417,49 +481,23 @@ export function GroupTextView<S>({ outreach, message, onSession, onOneByOne }: {
       {groups.length > 1 ? (
         <div style={{ fontSize: 12.5, color: '#6b7b88', lineHeight: 1.4, marginTop: -6 }}>Big group texts get messy, so your pool is split into {groups.length} groups. Open each one and tap Send.</div>
       ) : null}
-      {status.groupTextedAt ? (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: '#14532d', marginTop: -4 }}>
-          <CheckCircle2 size={17} color="#1f7a4a" /> Opened {shortTime(status.groupTextedAt)}
+      {need.length ? (
+        <div style={listBox}>
+          {sectionHead(`STILL NEED TO PICK · ${need.length}`, texted.length ? <span style={{ letterSpacing: 0, fontWeight: 700, color: '#1f7a4a' }}>{`${texted.length} texted`}</span> : null)}
+          {need.map((m) =>
+            m.phone ? (
+              <div key={m.id} style={{ ...row, padding: '9px 12px', background: m.textedAt ? '#f4fbf7' : '#fff' }}>
+                {m.textedAt ? <CheckCircle2 size={18} color="#1f7a4a" /> : <Circle size={18} color="#c3cfda" strokeWidth={2.4} />}
+                <div style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 700, color: '#0f1720', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.name}</div>
+                <span style={{ fontSize: 12, fontWeight: 700, color: m.textedAt ? '#1f7a4a' : '#6b7b88', flexShrink: 0 }}>{m.textedAt ? `Texted ${shortTime(m.textedAt)}` : 'In the group text'}</span>
+              </div>
+            ) : (
+              <MissingRow<S> key={m.id} member={m} onSession={onSession} onSaved={() => void outreach.refresh()} />
+            ),
+          )}
         </div>
       ) : null}
-      <div style={{ background: '#f1f7ff', border: '1px solid #cfe3fb', borderRadius: 14, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <div style={{ fontSize: 13.5, fontWeight: 800, color: '#1d3a5c' }}>Name it “Golf Majors Pool” once</div>
-        <div style={{ fontSize: 13, color: '#1d3a5c', lineHeight: 1.45 }}>
-          Apps can&apos;t name a group text for you. After your first send, tap the names at the top of the text, then <b>Change Name and Photo</b>. Next tournament, this button opens the same named group.
-        </div>
-      </div>
-      <div style={{ border: '1px solid #e2e9ef', borderRadius: 14, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.08em', color: '#5b6b79' }}>IN THE GROUP</div>
-          <div style={{ fontSize: 12.5, fontWeight: 700, color: '#6b7b88' }}>{withPhone.length} of {status.members.length}</div>
-        </div>
-        <div style={{ fontSize: 13, color: '#3d4b58', lineHeight: 1.5 }}>
-          {shown.length ? shown.join(', ') : 'No one yet.'}
-          {names.length > shown.length ? (
-            <>
-              …{' '}
-              <button type="button" onClick={() => setShowAll(true)} style={{ ...link, fontSize: 13 }}>See all</button>
-            </>
-          ) : null}
-        </div>
-        {missing.length ? (
-          <>
-            <div style={{ height: 1, background: '#eef2f6' }} />
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <AlertCircle size={17} color="#b45309" />
-              <div style={{ fontSize: 13, color: '#5c4310', flex: 1 }}>
-                <b>{missing.length} {missing.length === 1 ? 'member has' : 'members have'}</b> no number yet
-              </div>
-              {adding ? null : <button type="button" onClick={() => setAdding(true)} style={{ ...link, fontSize: 13 }}>Add</button>}
-            </div>
-            {adding ? (
-              <div style={{ ...listBox, marginTop: 2 }}>
-                {missing.map((m) => <MissingRow<S> key={m.id} member={m} onSession={onSession} onSaved={() => void outreach.refresh()} />)}
-              </div>
-            ) : null}
-          </>
-        ) : null}
-      </div>
+      <PickedSection picked={picked} />
       <div style={{ fontSize: 12, color: '#6b7b88', lineHeight: 1.4 }}>
         Replies go to the whole group. Want private texts instead? Use{' '}
         <button type="button" onClick={onOneByOne} style={{ ...link, fontSize: 12, fontWeight: 700 }}>Text one by one</button>.
@@ -471,21 +509,15 @@ export function GroupTextView<S>({ outreach, message, onSession, onOneByOne }: {
 // ── One-by-one screen ────────────────────────────────────────────────────────
 
 export function OneByOneView<S>({ outreach, message, onSession }: { outreach: Outreach; message: string; onSession: (payload: S) => void }) {
-  const [showAll, setShowAll] = useState(false);
   const status = outreach.status;
   if (!status) return <div style={{ fontSize: 13, color: '#6b7b88' }}>{outreach.error || 'Loading…'}</div>;
-  const withPhone = status.members.filter((m) => m.phone);
+  const { need, picked } = split(status.members);
+  const withPhone = need.filter((m) => m.phone);
   const done = withPhone.filter((m) => m.textedAt);
   const todo = withPhone.filter((m) => !m.textedAt);
-  const missing = status.members.filter((m) => !m.phone);
+  // Next up: the first one A to Z who hasn't been texted.
   const next = todo[0] ?? null;
   const pct = withPhone.length ? Math.round((done.length / withPhone.length) * 100) : 0;
-  // Texted first (in the order they were sent), then who's left, then anyone missing a number.
-  const ordered = [...done.sort((a, b) => a.textedAt!.localeCompare(b.textedAt!)), ...todo, ...missing];
-  const LIMIT = 8;
-  // Keep "next up" in view when the list is cut short.
-  const start = showAll ? 0 : Math.max(0, Math.min(done.length - 3, ordered.length - LIMIT));
-  const shown = showAll ? ordered : ordered.slice(start, start + LIMIT);
 
   return (
     <>
@@ -518,16 +550,20 @@ export function OneByOneView<S>({ outreach, message, onSession }: { outreach: Ou
       ) : withPhone.length ? (
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: '#f4fbf7', border: '1px solid #cfe9db', borderRadius: 14, padding: '12px 14px' }}>
           <CheckCircle2 size={22} color="#1f7a4a" />
-          <div style={{ fontSize: 14, fontWeight: 800, color: '#14532d' }}>Everyone with a number has been texted.</div>
+          <div style={{ fontSize: 14, fontWeight: 800, color: '#14532d' }}>Everyone who still needs to pick has been texted.</div>
         </div>
-      ) : (
+      ) : need.length ? (
         <div style={{ fontSize: 13.5, color: '#6b7b88' }}>No one has a number yet. Add numbers below.</div>
+      ) : (
+        <div style={{ fontSize: 13.5, color: '#14532d', fontWeight: 700 }}>Everyone has made their picks.</div>
       )}
+      {need.length ? (
       <div style={listBox}>
-        {shown.map((m, i) => {
+        {sectionHead(`STILL NEED TO PICK · ${need.length}`)}
+        {need.map((m) => {
           const isNext = next?.id === m.id;
           return m.phone ? (
-            <div key={m.id} style={{ ...row, borderTop: i ? row.borderTop : 'none', background: m.textedAt ? '#f4fbf7' : isNext ? '#eef4fb' : '#fff' }}>
+            <div key={m.id} style={{ ...row, background: m.textedAt ? '#f4fbf7' : isNext ? '#eef4fb' : '#fff' }}>
               {m.textedAt ? <CheckCircle2 size={20} color="#1f7a4a" /> : <Circle size={20} color={isNext ? navy : '#c3cfda'} strokeWidth={2.4} />}
               <div style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: isNext ? 800 : 700, color: '#0f1720', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.name}</div>
               {m.textedAt ? (
@@ -539,16 +575,13 @@ export function OneByOneView<S>({ outreach, message, onSession }: { outreach: Ou
               )}
             </div>
           ) : (
-            <div key={m.id} style={i ? undefined : { marginTop: -1 }}>
-              <MissingRow<S> member={m} onSession={onSession} onSaved={() => void outreach.refresh()} />
-            </div>
+            <MissingRow<S> key={m.id} member={m} onSession={onSession} onSaved={() => void outreach.refresh()} />
           );
         })}
       </div>
-      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-        {ordered.length > LIMIT && !showAll ? (
-          <button type="button" onClick={() => setShowAll(true)} style={{ ...link, fontSize: 13 }}>Show all {ordered.length}</button>
-        ) : <span />}
+      ) : null}
+      <PickedSection picked={picked} />
+      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
         {done.length ? (
           <button
             type="button"
@@ -583,11 +616,13 @@ export function NotifyView({
   const status = outreach.status;
   if (!status) return <div style={{ fontSize: 13, color: '#6b7b88' }}>{outreach.error || 'Loading…'}</div>;
   const sent = status.push;
-  const pushable = status.members.filter((m) => m.canPush);
-  const unreachable = status.members.filter((m) => !m.canPush);
+  const { need, picked } = split(status.members);
+  const pushable = need.filter((m) => m.canPush);
+  const unreachable = need.filter((m) => !m.canPush);
   const opened = pushable.filter((m) => m.openedAt).sort((a, b) => a.openedAt!.localeCompare(b.openedAt!));
   const notOpened = pushable.filter((m) => !m.openedAt);
-  const list = [...notOpened, ...opened];
+  // A to Z, like every list here.
+  const list = pushable;
   const LIMIT = 8;
   const shown = showAll ? list : list.slice(0, LIMIT);
 
@@ -678,6 +713,7 @@ export function NotifyView({
       {sent && list.length > LIMIT && !showAll ? (
         <button type="button" onClick={() => setShowAll(true)} style={{ ...link, fontSize: 13 }}>Show all {list.length}</button>
       ) : null}
+      <PickedSection picked={picked} />
       <div style={{ fontSize: 12, color: '#6b7b88', lineHeight: 1.4 }}>
         &quot;Opened&quot; means they opened the app after you sent it. Phones don&apos;t report whether a notification was read.
       </div>

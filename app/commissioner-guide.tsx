@@ -152,7 +152,7 @@ export function CommissionerGuide<P>({
               : <>Pay your winners however your league pays, then open <b>Pay Winners</b> and tap <b>Mark as paid</b> so everyone can see it&apos;s settled.</>,
             <>Final standings are saved to <b>Past Results</b> automatically.</>,
             status.seasonPool
-              ? <>Your {status.season} season pool adds every major&apos;s points in <b>Reports → Season Standings</b>, with what each place wins. After The Open, pay the season winners from there.</>
+              ? <>{`Your ${status.season} season pool adds every major's points in `}<b>Reports → Season Standings</b>, with what each place wins. After The Open, pay the season winners from there.</>
               : <>Points from every major still add up in <b>Reports → Season Standings</b>, just for bragging rights.{status.seasonPool === null ? <> Want a season prize? <button type="button" onClick={openSeasonPool} style={linkButton}>Set up a season pool</button>.</> : null}</>,
           ])}
         </Section>

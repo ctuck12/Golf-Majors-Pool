@@ -477,7 +477,7 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
                 boxShadow: '0 18px 40px rgba(9, 34, 51, 0.08)',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? 8 : 12, flexWrap: 'wrap', marginBottom: isMobile ? 10 : 18 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? 8 : 12, flexWrap: 'wrap', marginBottom: isMobile ? 16 : 22 }}>
                 <div style={sectionHeading}>
                   Pick Submissions
                 </div>
@@ -744,7 +744,7 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
                 boxShadow: '0 18px 40px rgba(9, 34, 51, 0.08)',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: isAppAdmin ? (isMobile ? 6 : 14) : 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: isAppAdmin ? (isMobile ? 16 : 22) : 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? 8 : 12, flexWrap: 'wrap' }}>
                   <div style={sectionHeading}>
                     Pool Status

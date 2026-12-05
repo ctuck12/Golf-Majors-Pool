@@ -155,21 +155,6 @@ export function usePoolPage() {
     handler();
     return () => vv.removeEventListener('resize', handler);
   }, []);
-  useEffect(() => {
-    if (!pickHistoryPlayerPopup) return;
-    const scrollY = window.scrollY;
-    document.body.style.position = 'fixed';
-    document.body.style.top = `-${scrollY}px`;
-    document.body.style.width = '100%';
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.position = '';
-      document.body.style.top = '';
-      document.body.style.width = '';
-      document.body.style.overflow = '';
-      window.scrollTo(0, scrollY);
-    };
-  }, [pickHistoryPlayerPopup]);
   const [expandedCutIds, setExpandedCutIds] = useState<Set<string>>(new Set());
   const expandedCutTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
   const [leaderboardSortMode, setLeaderboardSortMode] = useState<'default' | 'round-desc' | 'round-asc'>('default');
@@ -993,22 +978,6 @@ export function usePoolPage() {
     setCommissionerSuccess('');
   }, [mainTab, commissionerConsoleView]);
 
-  useEffect(() => {
-    const anyOpen = !!activeStandingEntryId || !!activeStandingGolferId || !!scorecardGolferName || showBonusPoints;
-    if (!anyOpen) return;
-    const scrollY = window.scrollY;
-    document.body.style.position = 'fixed';
-    document.body.style.top = `-${scrollY}px`;
-    document.body.style.width = '100%';
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.position = '';
-      document.body.style.top = '';
-      document.body.style.width = '';
-      document.body.style.overflow = '';
-      window.scrollTo(0, scrollY);
-    };
-  }, [activeStandingEntryId, activeStandingGolferId, scorecardGolferName, showBonusPoints]);
 
   const applySession = (payload: SessionPayload) => {
     setSessionUser(payload.user);

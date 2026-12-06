@@ -12,6 +12,9 @@ signature. **Applying that label is how you send a reply.** Never use the Gmail 
 | App | Addresses | Knowledge |
 |---|---|---|
 | Golf Majors Pool | hello@, help@, support@golfmajorspool.com | `docs/support/SUPPORT_GUIDE.md` in ctuck12/golf-majors-pool |
+| RoundLink | hello@, help@, support@roundlink.app | `docs/support/SUPPORT_GUIDE.md` in ctuck12/roundlink |
+
+Use the guide (and the code) of the app whose address the customer wrote to, never the other app's.
 
 Create any missing `Support/...` labels with `create_label` first (nested names use "/").
 Mail to an address not in this table → label **Support/Needs Clayton**, no reply.
@@ -20,8 +23,8 @@ Read the app's guide fully before writing any reply.
 ## Each run
 
 1. **Find work.** Search Gmail for
-   `to:(hello@golfmajorspool.com OR help@golfmajorspool.com OR support@golfmajorspool.com) newer_than:14d -label:support-needs-clayton -label:support-spam -label:support-ready-to-send -label:support-send-failed`
-   (add the other apps' addresses as they're added). Open every thread with `get_thread`. A thread
+   `to:(hello@golfmajorspool.com OR help@golfmajorspool.com OR support@golfmajorspool.com OR hello@roundlink.app OR help@roundlink.app OR support@roundlink.app) newer_than:14d -label:support-needs-clayton -label:support-spam -label:support-ready-to-send -label:support-send-failed`
+   (add new apps' addresses here as they're added). Open every thread with `get_thread`. A thread
    needs you only if **its latest message is from a customer**. Skip it when:
    - the latest message is from Clayton or one of the app addresses, or
    - the thread already has a draft (`list_drafts`), or
@@ -63,8 +66,8 @@ Read the app's guide fully before writing any reply.
 ## Hard rules
 
 - Only mention screens, buttons and features you've confirmed in the guide or the app's code. For
-  tournament dates and lock times, read `app/lib/tournament-config.ts` (lockAtUtc) and convert to
-  Eastern time.
+  Golf Majors Pool tournament dates and lock times, read `app/lib/tournament-config.ts` (lockAtUtc)
+  and convert to Eastern time.
 
 - Never promise refunds, money, dates for fixes or features, or anything the guide doesn't state.
 - Never share one customer's information with another, or any league's details with a non-member.

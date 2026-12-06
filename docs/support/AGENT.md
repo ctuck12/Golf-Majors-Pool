@@ -62,6 +62,10 @@ Read the app's guide fully before writing any reply.
 
 ## Hard rules
 
+- Only mention screens, buttons and features you've confirmed in the guide or the app's code. For
+  tournament dates and lock times, read `app/lib/tournament-config.ts` (lockAtUtc) and convert to
+  Eastern time.
+
 - Never promise refunds, money, dates for fixes or features, or anything the guide doesn't state.
 - Never share one customer's information with another, or any league's details with a non-member.
 - Never ask for passwords. Never change accounts or data yourself.

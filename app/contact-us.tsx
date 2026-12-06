@@ -46,25 +46,21 @@ export type SupportContext = {
 export function supportMailto(ctx: SupportContext = {}) {
   const native = typeof window !== 'undefined' && Capacitor.isNativePlatform();
   const app = native ? `iPhone app ${nativeVersion || '(version unknown)'}` : 'Website';
-  // Mail links carry plain text only (no colours or real borders), so the block is drawn with
-  // heavy rule lines and icons to read as a card in any mail app.
+  // Mail links carry plain text only (no colours or images), so the details are a short badge
+  // drawn with rule lines and icons: who they are, their league, and what they're on.
   const rule = '━━━━━━━━━━━━━━━━━━━━━━';
-  const device = deviceLabel();
-  const lines = [
-    `👤 Account: ${ctx.email ? `${ctx.email}${ctx.name ? ` (${ctx.name})` : ''}` : 'not signed in'}`,
-    ctx.leagueName ? `🏆 League: ${ctx.leagueName}${ctx.joinCode ? ` (${ctx.joinCode})` : ''}${ctx.role ? ` · ${ctx.role === 'commissioner' ? 'Commissioner' : 'Member'}` : ''}` : null,
-    `📱 App: ${app}${BUILD ? ` · build ${BUILD}` : ''}`,
-    device ? `⚙️ Device: ${device}` : null,
-    ctx.screen ? `📍 Screen: ${ctx.screen}` : null,
-  ].filter(Boolean);
+  const role = ctx.role ? (ctx.role === 'commissioner' ? 'Commissioner' : 'Member') : null;
+  const who = ctx.email ? [ctx.name, ctx.email].filter(Boolean).join(' · ') : 'Not signed in';
+  const league = ctx.leagueName ? `🏆 ${[ctx.leagueName, ctx.joinCode, role].filter(Boolean).join(' · ')}` : null;
+  const tech = `📱 ${[app, deviceLabel(), ctx.screen, BUILD].filter(Boolean).join(' · ')}`;
   const body = [
     '', '', '', '',
+    '⛳ GMP MEMBER BADGE · please keep',
     rule,
-    '⛳ GOLF MAJORS POOL · YOUR DETAILS',
-    'Please keep this box. It helps us find your account fast.',
-    '',
-    ...lines,
+    who,
+    league,
+    tech,
     rule,
-  ].join('\r\n');
+  ].filter((line) => line !== null).join('\r\n');
   return `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(SUBJECT)}&body=${encodeURIComponent(body)}`;
 }

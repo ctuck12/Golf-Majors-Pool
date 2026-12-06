@@ -4,7 +4,7 @@ import { useState, type CSSProperties, type ReactNode } from 'react';
 import { VenmoMark } from '../venmo-mark';
 import { formatVenmo } from '@/app/lib/venmo';
 import { currentTournamentMeta, effectiveLockTime } from '@/app/lib/tournament-config';
-import { AlertCircle, ArrowLeft, ArrowUpDown, Award, Layers, BookOpen, ChevronDown, ChevronRight, Calendar, CircleUserRound, CheckCircle2, DollarSign, Eye, EyeOff, Lock, LogOut, Megaphone, MessageSquareText, Pencil, RefreshCw, Save, Search, Send, ShieldCheck, Trophy, Users } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ArrowUpDown, Award, Layers, BookOpen, ChevronDown, ChevronRight, Calendar, CircleUserRound, CheckCircle2, DollarSign, Eye, EyeOff, Lock, LogOut, Megaphone, MessageSquareText, Pencil, RefreshCw, Save, Search, Send, ShieldCheck, Trophy, Users, Flag } from 'lucide-react';
 import { SALARY_CAP, REQUIRED_GOLFERS, totalParFor, TOURNAMENTS, getFlagSrc, getCountryLabel, TOURNAMENT_TAB_LOGOS, TOURNAMENT_EVENT_LOGOS, eventLogoStyle, pgaPhoto, playerPhotoSrc, photoOnError, MOBILE_TWO_LINE_NAMES, MOBILE_CUSTOM_SPLITS, utcToCentralInput, shouldShowPreTournamentView, fieldStyle, FOUNDER_POOL_ID } from '../pool-data';
 import type { PoolPage } from '../pool-page-state';
 import { TournamentNameText, TournamentWordmark } from '../tournament-wordmark';
@@ -193,7 +193,7 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
     return (
       <div style={{ margin: `-${inset}px -${inset}px 0`, borderRadius: '22px 22px 0 0', padding: isMobile ? '14px 18px 13px' : '16px 22px 15px', background: app ? 'linear-gradient(135deg, #0f2744 0%, #173b63 100%)' : 'linear-gradient(135deg, #1d8fe0 0%, #4cb4f5 100%)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: isMobile ? 17 : 19, fontWeight: 900, letterSpacing: '0.06em', textTransform: 'uppercase', color: '#fff' }}>
-          {app ? <ShieldCheck size={isMobile ? 18 : 20} color="#7cc4ff" /> : null}
+          {app ? <ShieldCheck size={isMobile ? 18 : 20} color="#7cc4ff" /> : <Flag size={isMobile ? 18 : 20} color="#fff" />}
           {app ? 'App admin' : 'Your league'}
         </div>
         <div style={{ fontSize: isMobile ? 12.5 : 13.5, fontWeight: 600, color: app ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.92)', marginTop: 2 }}>

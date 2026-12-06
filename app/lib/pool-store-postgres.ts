@@ -131,7 +131,24 @@ function toPublicUser(user: UserRow, poolIds: string[], data: RosterData): Publi
   };
 }
 
+// The app admin can open any league, member or not, and acts as its commissioner there (to
+// diagnose and fix problems for any user). Their active league is simply the one they last opened.
+async function findAdminViewedLeague(sql: AnySql, userId: string): Promise<LeagueRow | null> {
+  const [user] = await sql<{ email: string; display_name: string; active_league_id: string | null }[]>`
+    select email, display_name, active_league_id from users where id = ${userId}
+  `;
+  if (!user?.active_league_id || !isAppAdmin({ email: user.email, displayName: user.display_name })) return null;
+  const [league] = await sql<LeagueRow[]>`
+    select l.id, l.name, l.join_code, l.plan, l.member_limit, l.paid_season, l.venmo_collector_id, l.venmo_enabled, l.is_demo, l.demo_salaries,
+      'commissioner'::text as role
+    from leagues l where l.id = ${user.active_league_id}
+  `;
+  return league ?? null;
+}
+
 async function findActiveLeague(sql: AnySql, userId: string): Promise<LeagueRow | null> {
+  const viewed = await findAdminViewedLeague(sql, userId);
+  if (viewed) return viewed;
   const [league] = await sql<LeagueRow[]>`
     select l.id, l.name, l.join_code, l.plan, l.member_limit, l.paid_season, l.venmo_collector_id, l.venmo_enabled, l.is_demo, l.demo_salaries, m.role
     from league_members m
@@ -578,6 +595,10 @@ export async function getSessionContext(token: string | undefined): Promise<Sess
   }
 
   const [league, leagues] = await Promise.all([findActiveLeague(sql, user.id), loadLeagueSummaries(sql, user.id)]);
+  // The app admin viewing a league they aren't in: list it so it shows as the one being viewed.
+  if (league && !leagues.some((l) => l.id === league.id)) {
+    leagues.push({ id: league.id, name: league.name, role: 'commissioner', adminView: true });
+  }
   const userFlags = {
     leagues,
     isAppAdmin: isAppAdmin({ email: user.email, displayName: user.display_name }),
@@ -712,6 +733,15 @@ export async function joinPoolForUser(userId: string, joinCode: string) {
   });
 }
 
+// Picks belong to members: the app admin viewing a league they aren't in can't save their own team
+// there (they enter a member's picks through Member Management instead).
+async function requireMemberOf(sql: AnySql, leagueId: string, userId: string) {
+  const [member] = await sql`select 1 from league_members where league_id = ${leagueId} and user_id = ${userId}`;
+  if (!member) {
+    throw new Error("You're viewing this league as the app admin. Use Member Management to enter a member's picks.");
+  }
+}
+
 export async function saveRosterForUser(userId: string, tournamentId: TournamentId, roster: unknown) {
   if (!TOURNAMENT_IDS.includes(tournamentId)) {
     throw new Error('Unknown tournament.');
@@ -719,6 +749,7 @@ export async function saveRosterForUser(userId: string, tournamentId: Tournament
 
   const sql = db();
   const league = await requireActiveLeague(sql, userId);
+  await requireMemberOf(sql, league.id, userId);
   const sanitizedRoster = sanitizeRoster(roster);
 
   if (sanitizedRoster.length !== 6) {
@@ -741,6 +772,7 @@ export async function saveRosterForUser(userId: string, tournamentId: Tournament
 export async function saveTieBreakForUser(userId: string, tournamentId: TournamentId, tieBreak: number) {
   const sql = db();
   const league = await requireActiveLeague(sql, userId);
+  await requireMemberOf(sql, league.id, userId);
   await sql`
     insert into rosters (league_id, user_id, tournament_id, season, tie_break)
     values (${league.id}, ${userId}, ${tournamentId}, ${picksSeason(tournamentId)}, ${tieBreak})
@@ -1163,6 +1195,19 @@ function validLeagueName(input: string) {
   return name;
 }
 
+// League names are unique across the app, ignoring case and extra spaces ("Smith Family Pool" and
+// "smith  family pool" clash), so members and support never mix two leagues up.
+async function assertLeagueNameFree(sql: AnySql, name: string) {
+  const [taken] = await sql`
+    select 1 from leagues
+    where lower(regexp_replace(btrim(name), '\\s+', ' ', 'g')) = lower(regexp_replace(btrim(${name}), '\\s+', ' ', 'g'))
+    limit 1
+  `;
+  if (taken) {
+    throw new Error('A league with that name already exists. Please choose a different name.');
+  }
+}
+
 // Creates a league with the user as its commissioner and makes it their active league.
 export async function createLeague(
   userId: string,
@@ -1183,6 +1228,10 @@ async function createLeagueTx(
     if (!user) {
       throw new Error('User account was not found.');
     }
+
+    // Two people creating the same name at the same moment: the second waits, then sees it taken.
+    await sql`select pg_advisory_xact_lock(hashtext(${'league-name:' + name.trim().replace(/\s+/g, ' ').toLowerCase()}))`;
+    await assertLeagueNameFree(sql, name);
 
     let joinCode = randomJoinCode();
     for (let attempt = 0; attempt < 5; attempt++) {
@@ -1216,7 +1265,12 @@ export async function switchActiveLeague(userId: string, leagueId: string) {
     select 1 from league_members where league_id = ${leagueId} and user_id = ${userId}
   `;
   if (!membership) {
-    throw new Error('You are not a member of that league.');
+    // The app admin can open any league.
+    const [user] = await sql<{ email: string; display_name: string }[]>`select email, display_name from users where id = ${userId}`;
+    const [league] = await sql`select 1 from leagues where id = ${leagueId}`;
+    if (!league || !isAppAdmin(user ? { email: user.email, displayName: user.display_name } : null)) {
+      throw new Error('You are not a member of that league.');
+    }
   }
   await sql`update users set active_league_id = ${leagueId} where id = ${userId}`;
 }
@@ -1318,7 +1372,9 @@ async function validatePassAction(sql: AnySql, userId: string, productId: string
     if (product.kind !== 'season') {
       throw new Error('Choose a season pass to create a league.');
     }
-    return { kind: 'create', name: validLeagueName(action.name ?? ''), tier: product.tier, season };
+    const name = validLeagueName(action.name ?? '');
+    await assertLeagueNameFree(sql, name);
+    return { kind: 'create', name, tier: product.tier, season };
   }
 
   const [league] = await sql<(LeagueRow & { members: number })[]>`

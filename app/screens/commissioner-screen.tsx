@@ -13,7 +13,7 @@ import { FounderPopupLogo } from '../founder-popup-logo';
 import { AdminSetupCard } from '../admin-setup-card';
 import { isNativeApp } from '../native-bridge';
 import { TipSpot, type TipId } from '../tips';
-import { SUPPORT_MAILTO } from '../contact-us';
+import { supportMailto } from '../contact-us';
 
 // Moved out of app/page.tsx unchanged. `p` is the page's state (usePoolPage()).
 export function CommissionerScreen({ p }: { p: PoolPage }) {
@@ -898,7 +898,7 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
             ) : null}
             <div style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: 10 }}>
               <a
-                href={SUPPORT_MAILTO}
+                href={supportMailto(pool?.name)}
                 style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 10, border: '1px solid #cfdbe7', borderRadius: 999, padding: '7px 22px 7px 7px', background: 'linear-gradient(180deg, #ffffff 0%, #f1f6fb 100%)', color: '#173b63', fontWeight: 900, fontSize: 15, textDecoration: 'none', boxShadow: '0 8px 20px rgba(23, 59, 99, 0.14), inset 0 1px 0 #fff' }}
               >
                 <span style={{ width: 32, height: 32, borderRadius: 999, background: 'linear-gradient(135deg, #173b63 0%, #2f5f96 100%)', color: '#fff', display: 'grid', placeItems: 'center', flexShrink: 0 }}>

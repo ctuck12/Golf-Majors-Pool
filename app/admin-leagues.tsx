@@ -1,14 +1,15 @@
 'use client';
 
 import { useEffect, useState, type CSSProperties } from 'react';
-import { ChevronDown, X } from 'lucide-react';
+import { ChevronDown, ExternalLink, X } from 'lucide-react';
 import { VenmoMark } from './venmo-mark';
 import { FounderPopupLogo } from './founder-popup-logo';
 import type { TournamentId } from './pool-data';
 import { FitTitle } from './fit-title';
 
-// App admin only: every league in the app, its plan and commissioner, with the two fixes only the
-// admin can make (reassign a league's commissioner, give a paid league a free season).
+// App admin only: every league in the app, its plan and commissioner, with the fixes only the
+// admin can make (open any league with commissioner tools, reassign a league's commissioner, give a
+// paid league a free season).
 
 const navy = '#173b63';
 
@@ -46,7 +47,7 @@ function planLabel(league: League, season: number) {
   return `${size} · ${league.paidSeason} season`;
 }
 
-export function AdminLeaguesModal({ open, onClose, tournamentId, isMobile }: { open: boolean; onClose: () => void; tournamentId: TournamentId; isMobile: boolean }) {
+export function AdminLeaguesModal({ open, onClose, tournamentId, isMobile, onOpenLeague }: { open: boolean; onClose: () => void; tournamentId: TournamentId; isMobile: boolean; onOpenLeague: (leagueId: string) => Promise<void> }) {
   const [leagues, setLeagues] = useState<League[] | null>(null);
   const [season, setSeason] = useState<number>(new Date().getFullYear());
   const [error, setError] = useState('');
@@ -166,6 +167,37 @@ export function AdminLeaguesModal({ open, onClose, tournamentId, isMobile }: { o
                 </button>
                 {expanded ? (
                   <div style={{ padding: '4px 14px 14px', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 10, overflowWrap: 'anywhere' }}>
+                    <div style={{ display: 'grid', gap: 6, background: '#f4f8fc', border: '1px solid #dce5ee', borderRadius: 12, padding: 12 }}>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        style={{ ...button(true), display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 7, padding: '10px 14px', fontSize: 14, opacity: busy ? 0.5 : 1 }}
+                        onClick={async () => {
+                          setBusy(true);
+                          setError('');
+                          try {
+                            await onOpenLeague(league.id);
+                          } catch (err) {
+                            setError((err as Error).message);
+                          } finally {
+                            setBusy(false);
+                          }
+                        }}
+                      >
+                        <ExternalLink size={15} /> Open {league.name}
+                      </button>
+                      <div style={small}>
+                        See the league exactly as its commissioner does: standings, everyone&apos;s picks, entry fees and the Commish Hub. Edit any member (name, email, password, picks) from Member Management. You aren&apos;t added as a member. Switch back from Leagues.
+                      </div>
+                    </div>
+                    {members.length ? (
+                      <div style={{ ...small, display: 'grid', gap: 2 }}>
+                        <b style={{ color: '#0f1720' }}>Members ({members.length})</b>
+                        {members.map((m) => (
+                          <div key={m.id}>{m.name}{m.role === 'commissioner' ? ' (commissioner)' : ''} · {m.email}</div>
+                        ))}
+                      </div>
+                    ) : null}
                     {league.commissioner ? (
                       <div style={small}>
                         Commissioner: <b style={{ color: '#0f1720' }}>{league.commissioner.name}</b> · {league.commissioner.email}

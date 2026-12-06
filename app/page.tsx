@@ -50,7 +50,7 @@ import { PickSummaryPlayerPopup } from './popups/pick-summary-player-popup';
 import { PickedByPopup } from './popups/picked-by-popup';
 import { GmpBadge } from './gmp-badge';
 import { PoweredBy } from './powered-by';
-import { SUPPORT_EMAIL, SUPPORT_MAILTO } from './contact-us';
+import { SUPPORT_EMAIL, supportMailto } from './contact-us';
 
 // How each event reads in "It's ___ week!".
 const WEEK_NAMES: Record<TournamentId, string> = {
@@ -584,7 +584,7 @@ export default function Page() {
                               ...(pool?.venmoEnabled !== false
                                 ? [{ key: 'venmo', Icon: Wallet, title: 'Venmo', sub: sessionUser.venmo ? formatVenmo(sessionUser.venmo) : 'Add your username', onClick: () => { setAccountMenuOpen(false); setVenmoModalOpen(true); } }]
                                 : []),
-                              { key: 'contact', Icon: Mail, title: 'Contact us', sub: SUPPORT_EMAIL, href: SUPPORT_MAILTO },
+                              { key: 'contact', Icon: Mail, title: 'Contact us', sub: SUPPORT_EMAIL, href: supportMailto(pool?.name) },
                             ]
                           : [
                               { key: 'password', Icon: KeyRound, title: 'Change password', sub: 'Pick a new password', onClick: () => { setAccountPreferencesView('password'); setAccountMessage(''); } },
@@ -1225,7 +1225,24 @@ export default function Page() {
           />
         ) : null}
 
-        {isAppAdmin ? <AdminLeaguesModal open={adminLeaguesOpen} onClose={() => setAdminLeaguesOpen(false)} tournamentId={entriesTournamentId} isMobile={isMobile} /> : null}
+        {isAppAdmin ? (
+          <AdminLeaguesModal
+            open={adminLeaguesOpen}
+            onClose={() => setAdminLeaguesOpen(false)}
+            tournamentId={entriesTournamentId}
+            isMobile={isMobile}
+            onOpenLeague={async (leagueId) => {
+              // The app admin opens any league with commissioner tools, without joining it.
+              const res = await fetch('/api/leagues/switch', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ leagueId }) });
+              const payload = (await res.json()) as SessionPayload & { error?: string };
+              if (!res.ok || payload.error) throw new Error(payload.error ?? 'Unable to open that league.');
+              applySession(payload);
+              setAdminLeaguesOpen(false);
+              setMainTab('Commissioner Hub');
+              setTimeout(() => window.scrollTo(0, 0), 50);
+            }}
+          />
+        ) : null}
 
         <VenmoFallbackNotice url={venmoFallbackUrl} onClose={() => setVenmoFallbackUrl(null)} />
 

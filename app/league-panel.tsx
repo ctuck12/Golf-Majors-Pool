@@ -11,7 +11,7 @@ import { VenmoMark } from './venmo-mark';
 // "Leagues" panel (switch, join, create, invite, delete account). Both talk to the API and hand
 // the refreshed session back through onSession.
 
-export type LeagueSummary = { id: string; name: string; role: 'member' | 'commissioner' };
+export type LeagueSummary = { id: string; name: string; role: 'member' | 'commissioner'; adminView?: boolean };
 
 type SessionLike = { error?: string };
 
@@ -508,7 +508,7 @@ export function LeagueModal<T extends SessionLike>({
                       <span style={{ flex: 1, minWidth: 0 }}>
                         <span style={{ display: 'block', fontSize: 14.5, fontWeight: 800, color: '#0f1720', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{league.name}</span>
                         <span style={{ display: 'block', fontSize: 12, color: '#6b7b88', marginTop: 1 }}>
-                          {league.role === 'commissioner' ? 'Commissioner' : 'Member'}
+                          {league.adminView ? 'Admin view (not a member)' : league.role === 'commissioner' ? 'Commissioner' : 'Member'}
                         </span>
                       </span>
                       {active ? (

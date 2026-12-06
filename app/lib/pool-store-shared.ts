@@ -132,7 +132,8 @@ export type SessionPool = Omit<PublicPool, 'winnerScores'> & {
   announcement?: PoolAnnouncement | null;
 };
 
-export type LeagueSummary = { id: string; name: string; role: LeagueRole };
+// adminView: the app admin has this league open without being a member of it.
+export type LeagueSummary = { id: string; name: string; role: LeagueRole; adminView?: boolean };
 
 export type SessionContext = {
   user: PublicUser | null;

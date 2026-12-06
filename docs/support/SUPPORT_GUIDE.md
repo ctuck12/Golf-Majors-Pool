@@ -66,6 +66,9 @@ Enter the code, choose a new password, and you're signed in. Check spam/promotio
 arrive. (We send the same message whether or not the account exists, so if nothing arrives, they may
 have signed up with a different email.)
 
+**Emails from the app:** the "Contact us" button (account menu, Commissioner Hub) opens an email with
+the subject "GMP Help: <league name>", so the subject tells you which league they're in.
+
 **Didn't get the verification code:** check spam/promotions, then request a new one (once a minute).
 
 **Changing details:** name and password can be changed in the app. Phone number can be updated in the
@@ -174,6 +177,8 @@ Point commissioners to the Commissioner Guide in the app (Admin). Key points:
   are unaffected.
 - Step down: Member Management → the member → "Make Commissioner".
 - Creating a new league is not open to everyone yet ("Creating new leagues opens soon.").
+- League names are unique across the app (ignoring capitals and extra spaces). "A league with that
+  name already exists. Please choose a different name." → pick another name.
 
 ## 13. Legal
 

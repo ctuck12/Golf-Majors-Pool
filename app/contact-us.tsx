@@ -46,18 +46,25 @@ export type SupportContext = {
 export function supportMailto(ctx: SupportContext = {}) {
   const native = typeof window !== 'undefined' && Capacitor.isNativePlatform();
   const app = native ? `iPhone app ${nativeVersion || '(version unknown)'}` : 'Website';
+  // Mail links carry plain text only (no colours or real borders), so the block is drawn with
+  // heavy rule lines and icons to read as a card in any mail app.
+  const rule = '━━━━━━━━━━━━━━━━━━━━━━';
+  const device = deviceLabel();
   const lines = [
-    ctx.email ? `Account: ${ctx.email}${ctx.name ? ` (${ctx.name})` : ''}` : 'Account: not signed in',
-    ctx.leagueName ? `League: ${ctx.leagueName}${ctx.joinCode ? ` (${ctx.joinCode})` : ''}${ctx.role ? ` · ${ctx.role === 'commissioner' ? 'Commissioner' : 'Member'}` : ''}` : null,
-    `App: ${app}${BUILD ? ` · build ${BUILD}` : ''}`,
-    deviceLabel() ? `Device: ${deviceLabel()}` : null,
-    ctx.screen ? `Screen: ${ctx.screen}` : null,
+    `👤 Account: ${ctx.email ? `${ctx.email}${ctx.name ? ` (${ctx.name})` : ''}` : 'not signed in'}`,
+    ctx.leagueName ? `🏆 League: ${ctx.leagueName}${ctx.joinCode ? ` (${ctx.joinCode})` : ''}${ctx.role ? ` · ${ctx.role === 'commissioner' ? 'Commissioner' : 'Member'}` : ''}` : null,
+    `📱 App: ${app}${BUILD ? ` · build ${BUILD}` : ''}`,
+    device ? `⚙️ Device: ${device}` : null,
+    ctx.screen ? `📍 Screen: ${ctx.screen}` : null,
   ].filter(Boolean);
   const body = [
     '', '', '', '',
-    '----------',
-    'Please keep the details below. They help us find your account and fix things faster.',
+    rule,
+    '⛳ GOLF MAJORS POOL · YOUR DETAILS',
+    'Please keep this box. It helps us find your account fast.',
+    '',
     ...lines,
+    rule,
   ].join('\r\n');
   return `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(SUBJECT)}&body=${encodeURIComponent(body)}`;
 }

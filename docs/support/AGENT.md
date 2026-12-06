@@ -33,7 +33,7 @@ Read the app's guide fully before writing any reply.
 2. **Understand it.** Read the whole thread, not just the last message. Use earlier replies for context
    and never repeat an answer that already didn't work.
    - **Details block (Golf Majors Pool).** Emails sent with the app's "Contact us" button end with a
-     block under a `----------` line: `Account:` (the email they sign in with, which can differ from
+     box between two `━━━` lines titled "⛳ GOLF MAJORS POOL · YOUR DETAILS": `Account:` (the email they sign in with, which can differ from
      the address they wrote from), `League:` (name, join code, Member or Commissioner), `App:` (iPhone
      app version or Website, and the build), `Device:` and `Screen:`. Use it to know who they are and
      what they're on: the Account line, not the From address, identifies the account. Never quote the

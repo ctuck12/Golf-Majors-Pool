@@ -50,6 +50,7 @@ import { PickSummaryPlayerPopup } from './popups/pick-summary-player-popup';
 import { PickedByPopup } from './popups/picked-by-popup';
 import { GmpBadge } from './gmp-badge';
 import { PoweredBy } from './powered-by';
+import { ContactUsLine, ContactUsRow } from './contact-us';
 
 // How each event reads in "It's ___ week!".
 const WEEK_NAMES: Record<TournamentId, string> = {
@@ -566,6 +567,12 @@ export default function Page() {
                         ? <><VenmoMark tone="blue" /> {formatVenmo(sessionUser.venmo)} · Edit</>
                         : <>+ Add your <VenmoMark tone="blue" /></>}
                     </button>
+                  ) : null}
+
+                  {accountPreferencesView === 'root' ? (
+                    <div style={{ marginTop: isMobile ? 12 : 14 }}>
+                      <ContactUsRow isMobile={isMobile} subtitle="Get help from our team" />
+                    </div>
                   ) : null}
 
                   {accountPreferencesView === 'password' ? (
@@ -1490,6 +1497,7 @@ export default function Page() {
         {showFooter ? (
           // Extra room underneath on phones so the line clears the home bar at the end of every page.
           <div style={{ marginTop: fillScreen ? 'auto' : (isMobile ? 26 : 36), paddingTop: fillScreen ? (isMobile ? 26 : 36) : 0, paddingBottom: isMobile ? 18 : 0 }}>
+            <ContactUsLine isMobile={isMobile} />
             <PoweredBy size={isMobile ? 0.85 : 0.95} />
           </div>
         ) : null}

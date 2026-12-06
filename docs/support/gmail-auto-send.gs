@@ -17,6 +17,10 @@
  *  4. Run the function `setup` once (select it at the top, press Run) and approve the permissions.
  *     It creates the labels and a 5-minute trigger.
  *
+ * Banner: if a thread labeled "Templates" holds a message sent from the alias's domain (e.g. your
+ * "Golf Majors Pool Support Response Template"), the image at the top of that template is added as
+ * the banner at the top of every reply from that domain. New app = new template email, nothing else.
+ *
  * Safety: it only sends a draft when (a) the thread has the "Ready to send" label, (b) the thread's
  * latest real message is still the customer's (nobody replied in the meantime), and (c) the customer
  * wrote to one of your "Send mail as" addresses. Anything else gets "Support/Send failed" and is left
@@ -28,6 +32,8 @@ const LABELS = {
   sent: 'Support/Sent',
   failed: 'Support/Send failed',
 };
+const TEMPLATE_LABEL = 'Templates';
+const P_STYLE = 'margin:0 0 18px;font-size:15px;line-height:22px';
 
 function setup() {
   Object.values(LABELS).forEach(labelNamed_);
@@ -48,6 +54,7 @@ function sendReadyReplies() {
   const ours = new Set(sendAs.map((s) => s.sendAsEmail.toLowerCase()));
   const aliases = sendAs.filter((s) => !s.isPrimary);
   const drafts = GmailApp.getDrafts();
+  const banners = {};
 
   threads.forEach((thread) => {
     try {
@@ -67,8 +74,9 @@ function sendReadyReplies() {
       if (!body.replace(/<[^>]*>/g, '').trim()) throw new Error('Draft is empty');
       const signature = alias.signature ? '<br><div class="gmail_signature">' + alias.signature + '</div>' : '';
 
+      const html = bannerFor_(alias.sendAsEmail, banners) + styled_(body) + signature;
       last.reply('', {
-        htmlBody: body + signature,
+        htmlBody: html,
         from: alias.sendAsEmail,
         name: alias.displayName || undefined,
       });
@@ -102,6 +110,32 @@ function replyHtml_(html) {
     if (at >= 0) body = body.slice(0, at);
   }
   return body.replace(/<\/?(html|body)[^>]*>/gi, '').replace(/(<br\s*\/?>\s*)+$/i, '').trim();
+}
+
+// The banner image at the top of the "Templates" email sent from this address's domain, if any.
+function bannerFor_(address, cache) {
+  const domain = address.split('@')[1].toLowerCase();
+  if (domain in cache) return cache[domain];
+  let banner = '';
+  const label = GmailApp.getUserLabelByName(TEMPLATE_LABEL);
+  const threads = label ? label.getThreads(0, 50) : [];
+  for (const thread of threads) {
+    const m = thread.getMessages()[0];
+    if (!addressOf_(m.getFrom()).endsWith('@' + domain)) continue;
+    const html = m.getBody();
+    const img = /<img[^>]*>/i.exec(html);
+    const firstText = html.search(/<(p|table)[\s>]/i);
+    if (img && (firstText < 0 || img.index < firstText)) {
+      banner = img[0].replace(/\s(class|tabindex)="[^"]*"/gi, '').replace(/cursor:\s*pointer;?\s*/i, '');
+    }
+    break;
+  }
+  return (cache[domain] = banner);
+}
+
+// Match the templates' paragraph spacing.
+function styled_(html) {
+  return '<div style="font-size:15px;line-height:22px">' + html.replace(/<p>/gi, '<p style="' + P_STYLE + '">') + '</div>';
 }
 
 function addressOf_(from) {

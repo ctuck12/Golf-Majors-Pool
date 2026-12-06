@@ -64,7 +64,7 @@ const TIPS: { id: TipId; text: ReactNode }[] = [
   { id: 'commish-message', text: <>Tournament week: <b>Message Your Pool</b> sends your members a ready-made text or app notification with the lock time, fee, payouts and link.</> },
   { id: 'commish-invite', text: <>Add members here: share your <b>invite link</b> or league code.</> },
   { id: 'commish-fees', text: <>Set your <b>entry fee</b> and how members pay you.</> },
-  { id: 'commish-tracker', text: <>See <b>who has paid</b> and send reminders to who hasn&apos;t.</> },
+  { id: 'commish-tracker', text: <>See <b>who has paid</b> their entry fee, and mark people paid.</> },
   { id: 'commish-payouts', text: <>Choose how the pot is split. Members see the <b>payouts</b> live on the leaderboard.</> },
   { id: 'commish-guide', text: <>New to running a pool? The <b>Commissioner Guide</b> walks through a season, start to finish.</> },
 ];
@@ -125,6 +125,11 @@ export function TipsProvider({
   // After "Got it", what was already on screen stays quiet; something new can show a tip.
   const [quiet, setQuiet] = useState<Set<TipId>>(() => new Set());
   const [, setTick] = useState(0);
+  // The tip on screen stays until "Got it" or its spot leaves the screen; a new one only appears
+  // once scrolling has stopped, so tips don't flash up and vanish while scrolling past.
+  const [shownId, setShownId] = useState<TipId | null>(null);
+  const [settled, setSettled] = useState(true);
+  const settleTimer = useRef<number | undefined>(undefined);
 
   // The account's copy, merged with this device's (whichever has seen more).
   const loadedFor = useRef<string | null>(null);
@@ -182,12 +187,19 @@ export function TipsProvider({
   useEffect(() => {
     if ((!enabled && !commishEnabled) || anchors.size === 0) return;
     const bump = () => setTick((t) => t + 1);
+    const onScroll = () => {
+      setSettled(false);
+      window.clearTimeout(settleTimer.current);
+      settleTimer.current = window.setTimeout(() => setSettled(true), 800);
+      bump();
+    };
     const timer = window.setInterval(bump, 700);
-    window.addEventListener('scroll', bump, true);
+    window.addEventListener('scroll', onScroll, true);
     window.addEventListener('resize', bump);
     return () => {
       window.clearInterval(timer);
-      window.removeEventListener('scroll', bump, true);
+      window.clearTimeout(settleTimer.current);
+      window.removeEventListener('scroll', onScroll, true);
       window.removeEventListener('resize', bump);
     };
   }, [enabled, commishEnabled, anchors.size]);
@@ -197,18 +209,36 @@ export function TipsProvider({
     const candidates = [...anchors.entries()]
       .filter(([id]) => !seen.has(id) && !quiet.has(id) && (isCommish(id) ? commishEnabled : enabled))
       .sort((a, b) => (ORDER.get(a[0]) ?? 99) - (ORDER.get(b[0]) ?? 99));
-    for (const [id, el] of candidates) {
-      if (!el.isConnected) continue;
-      const rect = el.getBoundingClientRect();
-      const visible = rect.width > 0 && rect.height > 0 && rect.top >= 8 && rect.top < window.innerHeight - 60 && rect.left < window.innerWidth && rect.right > 0;
-      // Under a pop-up? Then it isn't really on screen.
-      const hit = visible ? document.elementFromPoint(Math.min(Math.max(rect.left + Math.min(rect.width / 2, 20), 1), window.innerWidth - 1), rect.top + Math.min(rect.height / 2, 14)) : null;
-      if (visible && hit && (el === hit || el.contains(hit) || hit.contains(el))) {
-        active = { id, el, rect };
-        break;
+    // What's at a point, skipping the tip's own bubble and ring: under a pop-up, it isn't on screen.
+    const uncovered = (el: HTMLElement, rect: DOMRect) => {
+      const x = Math.min(Math.max(rect.left + Math.min(rect.width / 2, 20), 1), window.innerWidth - 1);
+      const y = Math.min(Math.max(rect.top + Math.min(rect.height / 2, 14), 1), window.innerHeight - 1);
+      const hit = document.elementsFromPoint(x, y).find((node) => !(node as HTMLElement).closest?.('[data-gmp-tip]'));
+      return !!hit && (el === hit || el.contains(hit) || hit.contains(el));
+    };
+    // Keep the tip already showing while any of its spot is still on screen and not covered.
+    const current = shownId ? candidates.find(([id]) => id === shownId) : undefined;
+    if (current && current[1].isConnected) {
+      const rect = current[1].getBoundingClientRect();
+      const onScreen = rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < window.innerHeight;
+      if (onScreen && uncovered(current[1], rect)) active = { id: current[0], el: current[1], rect };
+    }
+    // Otherwise a new one, fully in view, once scrolling has settled.
+    if (!active && settled) {
+      for (const [id, el] of candidates) {
+        if (!el.isConnected) continue;
+        const rect = el.getBoundingClientRect();
+        const visible = rect.width > 0 && rect.height > 0 && rect.top >= 8 && rect.top < window.innerHeight - 60 && rect.left < window.innerWidth && rect.right > 0;
+        if (visible && uncovered(el, rect)) {
+          active = { id, el, rect };
+          break;
+        }
       }
     }
   }
+  // Remember which tip is up (adjusting state while rendering, as React allows, without a loop).
+  const activeId: TipId | null = active ? (active as { id: TipId }).id : null;
+  if (activeId !== shownId) setShownId(activeId);
 
   const dismiss = (id: TipId) => {
     if (!state) return;
@@ -314,6 +344,7 @@ function TipBubble({ rect, text, onGotIt, onTurnOff }: { rect: DOMRect; text: Re
       <div
         aria-hidden="true"
         className="gmp-tip-ring"
+        data-gmp-tip=""
         style={{ position: 'fixed', left: rect.left - ring, top: rect.top - ring, width: rect.width + ring * 2, height: Math.min(rect.height, vh - rect.top) + ring * 2, borderRadius: 12, border: '2.5px solid #4cb4f5', boxShadow: '0 0 0 4px rgba(76,180,245,0.25)', pointerEvents: 'none', zIndex: 3000 }}
       />
       <div
@@ -321,6 +352,7 @@ function TipBubble({ rect, text, onGotIt, onTurnOff }: { rect: DOMRect; text: Re
         role="dialog"
         aria-label="Tip"
         className="gmp-tip-bubble"
+        data-gmp-tip=""
         style={{ position: 'fixed', left, top, width, boxSizing: 'border-box', background: '#173b63', color: '#fff', borderRadius: 14, padding: '12px 14px 10px', boxShadow: '0 14px 34px rgba(9,34,51,0.35)', zIndex: 3001, fontFamily: 'inherit' }}
       >
         <span

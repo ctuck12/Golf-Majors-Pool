@@ -172,7 +172,7 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
       : { textAlign: 'left', textDecoration: 'none', border: '1px solid #e6edf1', borderRadius: 14, padding: '14px 16px', background: 'linear-gradient(180deg, #ffffff 0%, #f7fafc 100%)', boxShadow: '0 4px 12px rgba(9, 34, 51, 0.05)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 13 };
     const tile = t.href ? <a key={t.key} href={t.href} style={style}>{inner}</a> : <button key={t.key} type="button" onClick={t.open} style={style}>{inner}</button>;
     // First visit to the hub: tips point commissioners at their most important tools.
-    return t.tip && isCommissioner ? <TipSpot key={t.key} id={t.tip} style={{ display: 'grid' }}>{tile}</TipSpot> : tile;
+    return t.tip && isCommissioner && !isAppAdmin ? <TipSpot key={t.key} id={t.tip} style={{ display: 'grid' }}>{tile}</TipSpot> : tile;
   };
   const toolGroup = (title: string, tools: Parameters<typeof toolTile>[0][], note?: string) => (
     <section key={title} style={{ background: '#fff', borderRadius: 20, padding: isMobile ? '12px 14px 6px' : 20, boxShadow: '0 18px 40px rgba(9, 34, 51, 0.08)' }}>

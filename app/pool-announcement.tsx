@@ -25,9 +25,9 @@ function when(iso: string) {
   return new Date(iso).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 }
 
-export function PoolAnnouncementModal({ leagueName, showLogo, headerBg, logo, onClose }: { leagueName: string; showLogo: boolean; headerBg?: string; logo?: ReactNode; onClose: () => void }) {
+export function PoolAnnouncementModal({ showLogo, headerBg, logo, onClose }: { leagueName?: string; showLogo: boolean; headerBg?: string; logo?: ReactNode; onClose: () => void }) {
   const [status, setStatus] = useState<Status | null>(null);
-  const [title, setTitle] = useState(`${leagueName} update`);
+  const [title, setTitle] = useState("Commissioner Announcement");
   const [body, setBody] = useState('');
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);

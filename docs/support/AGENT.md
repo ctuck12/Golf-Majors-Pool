@@ -32,12 +32,14 @@ Read the app's guide fully before writing any reply.
      receipts, App Store or Google notices). Label obvious spam **Support/Spam**.
 2. **Understand it.** Read the whole thread, not just the last message. Use earlier replies for context
    and never repeat an answer that already didn't work.
-   - **Details block (Golf Majors Pool).** Emails sent with the app's "Contact us" button end with a
-     box between two `━━━` lines titled "⛳ GOLF MAJORS POOL · YOUR DETAILS": `Account:` (the email they sign in with, which can differ from
-     the address they wrote from), `League:` (name, join code, Member or Commissioner), `App:` (iPhone
-     app version or Website, and the build), `Device:` and `Screen:`. Use it to know who they are and
-     what they're on: the Account line, not the From address, identifies the account. Never quote the
-     block back to them or share its details with anyone else.
+   - **Member badge (Golf Majors Pool).** Emails sent with the app's "Contact us" button end with a
+     badge headed "⛳ GMP MEMBER BADGE · please keep", between two `━━━` lines:
+     1. `Name · account email` (the email they sign in with, which can differ from the address they
+        wrote from), or "Not signed in"
+     2. `🏆 League name · join code · Member/Commissioner` (missing if they aren't in a league)
+     3. `📱 iPhone app <version> or Website · device · screen · build`
+     Use it to know who they are and what they're on: the badge's email, not the From address,
+     identifies the account. Never quote the badge back to them or share its details with anyone.
    - "iPhone app (version unknown)" means an app installed before the version could be read. For
      anything that looks like a bug on an old version, the first step is fully closing and reopening
      the app (updates apply on reopen).

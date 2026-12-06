@@ -67,9 +67,9 @@ arrive. (We send the same message whether or not the account exists, so if nothi
 have signed up with a different email.)
 
 **Emails from the app:** the "Contact us" button (account menu, Commissioner Hub) opens an email with
-the subject "Golf Majors Pool Help" and a details box at the bottom, between two `━━━` lines ("⛳ GOLF MAJORS POOL · YOUR DETAILS"):
-account email and name, league name and join code, Member or Commissioner, "iPhone app <version>" or
-"Website", the build, the device, and the screen they were on. See AGENT.md for how to use it.
+the subject "Golf Majors Pool Help" and a "⛳ GMP MEMBER BADGE" at the bottom: name and account email;
+league, join code and Member/Commissioner; iPhone app version or Website, device, screen and build.
+See AGENT.md for how to use it.
 
 **Didn't get the verification code:** check spam/promotions, then request a new one (once a minute).
 

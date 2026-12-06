@@ -3,27 +3,16 @@
 This is the playbook the support agent reads before drafting any reply. It describes what the app
 actually does today. **When the app changes, update this file in the same change.**
 
-Support inbox: hello@, help@ and support@golfmajorspool.com all arrive in one Gmail inbox. Gmail
-adds the matching logo + signature for whichever address the customer wrote to.
+Support inbox: hello@, help@ and support@golfmajorspool.com all arrive in Clayton's Gmail. Replies go out
+from the address the customer wrote to, with that address's Golf Majors Pool signature (added
+automatically — never write a signature or sign-off name in the reply).
 
 ---
 
 ## 1. How the agent works
 
-1. Read every unread email in the support inbox addressed to hello@, help@ or support@golfmajorspool.com.
-2. Classify it (see §2). Apply the Gmail label `Support/<Category>`.
-3. **Draft a reply in the same thread. Never send.** Clayton reviews and sends every reply.
-   - Reply from the same address the customer wrote to, so Gmail uses the right signature.
-   - If the signature doesn't come through on drafts, end with the sign-off in §3.
-4. If the email needs Clayton (see §4), do not draft an answer that commits to anything. Add the
-   label `Support/Needs Clayton` and write a short internal note at the top of the draft starting with
-   `[NOTE FOR CLAYTON — delete before sending]`.
-5. For a bug report, look at the code in this repo, and say in the note whether it looks like a real
-   bug, where, and how sure you are. Do not push code changes without being asked.
-6. When done, post a summary: how many emails, which drafts are ready, which need Clayton, and any bugs.
-
-Never invent features, dates, prices or policies that aren't in this guide or the code. If unsure,
-say so in the note and keep the customer reply to "We're looking into it and will follow up shortly."
+The step-by-step run instructions are in `docs/support/AGENT.md`. In short: the agent answers
+on its own when this guide covers the question. It hands everything in §4 to Clayton.
 
 ## 2. Categories
 
@@ -46,9 +35,11 @@ say so in the note and keep the customer reply to "We're looking into it and wil
 - Answer the actual question first, then any steps as a short numbered list.
 - Use the app's real button names in quotes ("Join a league", "Forgot password").
 - Thank people for bug reports and feature ideas; never promise a date for a fix or feature.
-- Sign-off if no signature is applied: `Thanks,\nClayton\nGolf Majors Pool`
+- Write as "we" — the Golf Majors Pool team. End with a short closing line ("Hope that helps!") and
+  no name; the signature is added automatically.
+- Start with "Hi <first name>," when the customer's name is clear, otherwise "Hi there,".
 
-## 4. Always escalate to Clayton (no committed answer)
+## 4. Always escalate to Clayton (never auto-send)
 
 - Refund requests or billing disputes (Apple handles refunds, but Clayton decides the reply).
 - Money disputes between members or with a commissioner (the app never holds money — see §9).

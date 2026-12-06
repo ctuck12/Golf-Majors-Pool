@@ -185,19 +185,19 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
   );
   // The banner that starts each part of the app admin's page: their own league (light blue, like the logo), then the
   // whole-app tools (navy, inside a gray-blue panel) so the two read as different places.
+  // The header across the top of each part's panel (edge to edge, flush with the panel's rounded
+  // top), so it reads as the section's title rather than another card.
   const partBanner = (kind: 'league' | 'app') => {
     const app = kind === 'app';
-    const Icon = app ? ShieldCheck : Trophy;
+    const inset = isMobile ? 8 : 12; // the panel's padding
     return (
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, borderRadius: 16, padding: isMobile ? '11px 14px' : '13px 18px', background: app ? 'linear-gradient(135deg, #0f2744 0%, #173b63 100%)' : 'linear-gradient(135deg, #1d8fe0 0%, #4cb4f5 100%)', boxShadow: app ? '0 10px 24px rgba(15,39,68,0.3)' : '0 10px 24px rgba(29,143,224,0.28)' }}>
-        <div style={{ width: isMobile ? 34 : 38, height: isMobile ? 34 : 38, borderRadius: 10, background: app ? 'rgba(124,196,255,0.18)' : 'rgba(255,255,255,0.22)', color: app ? '#7cc4ff' : '#fff', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
-          <Icon size={isMobile ? 19 : 21} />
+      <div style={{ margin: `-${inset}px -${inset}px 0`, borderRadius: '22px 22px 0 0', padding: isMobile ? '14px 18px 13px' : '16px 22px 15px', background: app ? 'linear-gradient(135deg, #0f2744 0%, #173b63 100%)' : 'linear-gradient(135deg, #1d8fe0 0%, #4cb4f5 100%)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: isMobile ? 17 : 19, fontWeight: 900, letterSpacing: '0.06em', textTransform: 'uppercase', color: '#fff' }}>
+          {app ? <ShieldCheck size={isMobile ? 18 : 20} color="#7cc4ff" /> : null}
+          {app ? 'App admin' : 'Your league'}
         </div>
-        <div style={{ minWidth: 0, flex: 1 }}>
-          <div style={{ fontSize: isMobile ? 15 : 16, fontWeight: 900, letterSpacing: '0.06em', textTransform: 'uppercase', color: '#fff' }}>{app ? 'App admin' : 'Your league'}</div>
-          <div style={{ fontSize: isMobile ? 12 : 13, fontWeight: 600, color: app ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.92)', marginTop: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {app ? 'Affects every league · only you see this' : 'Settings for just this league'}
-          </div>
+        <div style={{ fontSize: isMobile ? 12.5 : 13.5, fontWeight: 600, color: app ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.92)', marginTop: 2 }}>
+          {app ? 'Affects every league · only you see this' : 'Settings for just this league'}
         </div>
       </div>
     );
@@ -355,7 +355,7 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
                 ])}
                 {toolGroup('Money', [
                   { key: 'entryFees', title: pool?.venmoEnabled === false ? 'Entry Fees' : <span>Entry Fees &amp; <VenmoMark tone="blue" /></span>, sub: pool?.venmoEnabled === false ? 'Fees and how members pay you' : pool?.venmo ? `Members pay ${formatVenmo(pool.venmo.handle)}` : 'Fees and who collects them', Icon: DollarSign, open: () => setEntryFeesOpen(true), tip: 'commish-fees' },
-                  { key: 'feeTracker', title: 'Entry Fee Tracker', sub: 'Who has paid, and reminders', Icon: CheckCircle2, open: () => setFeeTrackerOpen(true), tip: 'commish-tracker' },
+                  { key: 'feeTracker', title: 'Entry Fee Tracker', sub: 'Who has paid their entry fee', Icon: CheckCircle2, open: () => setFeeTrackerOpen(true), tip: 'commish-tracker' },
                   { key: 'payouts', title: 'Payouts', sub: pool?.payoutPlan ? 'How the pot is split' : 'Set how the pot is split', Icon: Trophy, open: () => setPayoutPlanOpen(true), tip: 'commish-payouts' },
                   { key: 'season', title: 'Season Pool', sub: seasonPoolNow === undefined ? `Running one in ${seasonNow ?? ''}? Not set yet` : seasonPoolNow.enabled && pool?.seasonFee ? `${seasonNow} buy-in ${'$'}${pool.seasonFee}` : `No season pool in ${seasonNow ?? ''}`, Icon: Award, open: () => setSeasonSettingsOpen(true) },
                   { key: 'payWinners', title: 'Pay Winners', sub: pool?.venmoEnabled === false ? 'Mark winners paid once final' : <>Send winnings on <VenmoMark tone="blue" /> once final</>, Icon: Send, open: () => setPayWinnersOpen(true) },

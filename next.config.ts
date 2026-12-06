@@ -5,6 +5,10 @@ import type { NextConfig } from "next";
 // proxy.ts (all .ts); the app calls the live site's API instead.
 const isMobileBuild = process.env.BUILD_TARGET === 'mobile';
 
+// The commit the screens were built from, shown in the Contact us email so support knows which
+// version someone is on (Vercel sets the first, GitHub Actions the second for the app's update).
+const BUILD = (process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.GITHUB_SHA ?? '').slice(0, 7);
+
 const nextConfig: NextConfig = isMobileBuild
   ? {
       output: 'export',
@@ -14,9 +18,11 @@ const nextConfig: NextConfig = isMobileBuild
       images: { unoptimized: true },
       env: {
         NEXT_PUBLIC_API_ORIGIN: process.env.NEXT_PUBLIC_API_ORIGIN ?? 'https://golfmajorspool.com',
+        NEXT_PUBLIC_BUILD: BUILD,
       },
     }
   : {
+      env: { NEXT_PUBLIC_BUILD: BUILD },
       async headers() {
         return [
           {

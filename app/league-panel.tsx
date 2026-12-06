@@ -1,12 +1,10 @@
 'use client';
 
 import { useState, type CSSProperties, type ReactNode } from 'react';
-import { Check, ChevronDown, ChevronRight, Copy, KeyRound, LogOut, Plus, RefreshCw, Users, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Copy, KeyRound, Layers, LogOut, Plus, RefreshCw, Trophy, Users, X } from 'lucide-react';
 import { PUBLIC_SITE } from './lib/pool-message';
 import { tierForLimit, type LeagueTier } from './lib/league-passes';
 import type { PaywallMode } from './paywall';
-import { GmpBadge } from './gmp-badge';
-import { FitTitle } from './fit-title';
 import { VenmoMark } from './venmo-mark';
 
 // League screens: the gate shown to a signed-in user who isn't in a league yet, and the
@@ -34,30 +32,31 @@ const primaryButton = (busy: boolean, disabled = false): CSSProperties => ({
   border: 'none',
   borderRadius: 14,
   padding: '12px 16px',
-  background: disabled ? '#c9d3de' : navy,
+  background: disabled ? '#c9d3de' : 'linear-gradient(135deg, #173b63 0%, #2f5f96 100%)',
   color: '#fff',
   fontSize: 15,
   fontWeight: 800,
   cursor: busy ? 'wait' : disabled ? 'not-allowed' : 'pointer',
   opacity: busy ? 0.7 : 1,
+  boxShadow: disabled ? 'none' : '0 6px 14px rgba(23,59,99,0.22)',
 });
 
 // A tappable row that opens a form under it (Join a league, Create a league).
 function ActionRow({ icon, title, sub, open, onToggle, children }: { icon: ReactNode; title: string; sub: string; open: boolean; onToggle: () => void; children: ReactNode }) {
   return (
-    <div style={{ border: open ? `1.5px solid ${navy}` : '1px solid #d7e0e8', borderRadius: 16, background: '#fff', overflow: 'hidden' }}>
+    <div style={{ border: open ? `1.5px solid ${navy}` : '1px solid #e4ebf2', borderRadius: 16, background: '#fff', overflow: 'hidden' }}>
       <button
         type="button"
         onClick={onToggle}
         aria-expanded={open}
-        style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', background: open ? '#f4f8fc' : '#fff', border: 'none', cursor: 'pointer', textAlign: 'left' }}
+        style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '11px 12px', background: open ? '#f4f8fc' : '#fff', border: 'none', cursor: 'pointer', textAlign: 'left', font: 'inherit' }}
       >
-        <span style={{ width: 36, height: 36, borderRadius: 10, background: '#eaf1f8', color: navy, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{icon}</span>
+        <span style={{ width: 34, height: 34, borderRadius: 10, background: '#edf3fa', color: navy, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{icon}</span>
         <span style={{ flex: 1, minWidth: 0 }}>
-          <span style={{ display: 'block', fontSize: 15, fontWeight: 800, color: '#0f1720' }}>{title}</span>
-          <span style={{ display: 'block', fontSize: 12.5, color: '#5b6b79', marginTop: 1 }}>{sub}</span>
+          <span style={{ display: 'block', fontSize: 14.5, fontWeight: 800, color: '#0f1720' }}>{title}</span>
+          <span style={{ display: 'block', fontSize: 12, color: '#6b7b88', marginTop: 1 }}>{sub}</span>
         </span>
-        <ChevronDown size={18} color="#5b6b79" style={{ flexShrink: 0, transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s ease' }} />
+        <ChevronDown size={17} color="#a3b1bf" style={{ flexShrink: 0, transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s ease' }} />
       </button>
       {open ? <div style={{ padding: '4px 14px 14px', borderTop: '1px solid #e6ecf2', paddingTop: 14 }}>{children}</div> : null}
     </div>
@@ -79,9 +78,9 @@ const sectionLabel: CSSProperties = {
   fontSize: 11,
   textTransform: 'uppercase',
   fontWeight: 800,
-  color: '#5b6b79',
-  letterSpacing: '0.04em',
-  marginBottom: 8,
+  color: '#7a8a99',
+  letterSpacing: '0.08em',
+  margin: '0 0 8px 4px',
 };
 
 async function postJson<T extends SessionLike>(url: string, body: unknown, method = 'POST'): Promise<T> {
@@ -230,7 +229,7 @@ function InviteBox<T extends SessionLike>({ joinCode, onSession }: { joinCode: s
   };
 
   return (
-    <div style={{ border: '1px solid #d7e0e8', borderRadius: 16, padding: 14, background: '#f6f9fc', display: 'grid', gap: 12 }}>
+    <div style={{ border: '1px solid #e4ebf2', borderRadius: 16, padding: 14, background: '#f7f9fc', display: 'grid', gap: 12 }}>
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 }}>
         <div style={{ fontSize: 11, textTransform: 'uppercase', fontWeight: 800, letterSpacing: '0.04em', color: '#5b6b79' }}>League code</div>
         <div style={{ fontSize: 20, fontWeight: 900, letterSpacing: '0.14em', color: '#0f1720' }}>{joinCode}</div>
@@ -309,7 +308,7 @@ function PlanBox({
   return (
     <div>
       <div style={sectionLabel}>This league&apos;s plan</div>
-      <div style={{ border: `1.5px solid ${plan.seasonExpired ? '#e7a3a3' : '#d1dae3'}`, borderRadius: 14, padding: 14, background: plan.seasonExpired ? '#fbf1f1' : '#f4f7fa', display: 'grid', gap: 10 }}>
+      <div style={{ border: `1px solid ${plan.seasonExpired ? '#e7a3a3' : '#e4ebf2'}`, borderRadius: 16, padding: 14, background: plan.seasonExpired ? '#fbf1f1' : '#f7f9fc', display: 'grid', gap: 10 }}>
         <div style={{ fontSize: 15, fontWeight: 800, color: '#0f1720' }}>
           {plan.memberLimit ? `Up to ${plan.memberLimit} members` : 'No member limit'} · {plan.memberCount} joined
         </div>
@@ -364,7 +363,7 @@ export function LeagueGate<T extends SessionLike>({
 
         <JoinForm<T> initialCode={initialJoinCode} onSession={onSession} />
 
-        <div style={{ borderTop: '1px solid #e2e8ef', paddingTop: 16 }}>
+        <div style={{ borderTop: '1px solid #eef2f6', paddingTop: 14 }}>
           <div style={sectionLabel}>Or start your own</div>
           {canCreateLeague ? (
             <ActionRow icon={<Plus size={18} />} title="Create a league" sub="Start your own pool and invite friends" open={createOpen} onToggle={() => setCreateOpen((v) => !v)}>
@@ -450,22 +449,28 @@ export function LeagueModal<T extends SessionLike>({
     >
       <div
         onClick={(event) => event.stopPropagation()}
-        style={{ width: 'min(440px, calc(100vw - 32px))', maxHeight: 'calc(100svh - 32px - var(--safe-y))', overflowY: 'auto', background: '#fff', borderRadius: 20, boxShadow: '0 24px 60px rgba(9,34,51,0.3)' }}
+        style={{ width: 'min(440px, calc(100vw - 32px))', maxHeight: 'calc(100svh - 32px - var(--safe-y))', overflowY: 'auto', background: '#fff', borderRadius: 22, border: '1px solid rgba(23, 59, 99, 0.10)', boxShadow: '0 24px 60px rgba(9,34,51,0.32), 0 4px 14px rgba(9,34,51,0.10)' }}
       >
-        <div style={{ background: navy, padding: '16px 20px', display: 'flex', alignItems: 'center', gap: 10 }}>
-          <FitTitle>Leagues</FitTitle>
-          <GmpBadge height={34} style={{ margin: '-4px 0', marginLeft: 'auto' }} />
-          <button type="button" onClick={onClose} aria-label="Close" style={{ background: 'rgba(255,255,255,0.2)', border: 'none', color: '#fff', borderRadius: 8, width: 30, height: 30, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+        <div style={{ position: 'relative', overflow: 'hidden', background: 'linear-gradient(135deg, #10294a 0%, #173b63 45%, #2f5f96 100%)', color: '#fff', padding: '16px 16px 16px 18px', display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div style={{ position: 'absolute', right: -40, top: -50, width: 150, height: 150, borderRadius: '50%', background: 'radial-gradient(circle, rgba(90,190,255,0.28) 0%, rgba(90,190,255,0) 70%)', pointerEvents: 'none' }} />
+          <div style={{ position: 'relative', width: 44, height: 44, borderRadius: '50%', flexShrink: 0, display: 'grid', placeItems: 'center', background: 'linear-gradient(135deg, #5abeff 0%, #2f7fd0 100%)', border: '2px solid rgba(255,255,255,0.55)', boxShadow: '0 6px 16px rgba(0,0,0,0.25)' }}>
+            <Layers size={20} />
+          </div>
+          <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: 18, fontWeight: 900, lineHeight: 1.15 }}>Leagues</div>
+            <div style={{ marginTop: 3, fontSize: 12.5, color: 'rgba(255,255,255,0.72)' }}>Switch, join or invite</div>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Close" style={{ position: 'relative', background: 'rgba(255,255,255,0.14)', border: '1px solid rgba(255,255,255,0.2)', color: '#fff', borderRadius: 999, width: 32, height: 32, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
             <X size={16} />
           </button>
         </div>
 
-        <div style={{ padding: 20, display: 'grid', gap: 22 }}>
+        <div style={{ padding: 14, display: 'grid', gap: 18 }}>
           {leagues.length > 0 ? (
             <div>
               <div style={sectionLabel}>Your leagues</div>
-              <div style={{ display: 'grid', gap: 8 }}>
-                {leagues.map((league) => {
+              <div style={{ border: '1px solid #e4ebf2', borderRadius: 16, overflow: 'hidden' }}>
+                {leagues.map((league, i) => {
                   const active = league.id === activeLeagueId;
                   return (
                     <button
@@ -484,31 +489,35 @@ export function LeagueModal<T extends SessionLike>({
                         }
                       }}
                       style={{
+                        width: '100%',
                         textAlign: 'left',
-                        borderRadius: 14,
-                        padding: '12px 14px',
-                        border: active ? `1.5px solid ${navy}` : '1px solid #d7e0e8',
+                        padding: '11px 12px',
+                        border: 'none',
+                        borderTop: i ? '1px solid #eef2f6' : 'none',
                         background: active ? '#f4f8fc' : '#fff',
                         cursor: active ? 'default' : 'pointer',
                         display: 'flex',
                         alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: 10,
+                        gap: 12,
+                        font: 'inherit',
                       }}
                     >
-                      <span>
-                        <span style={{ display: 'block', fontSize: 15, fontWeight: 800, color: '#0f1720' }}>{league.name}</span>
-                        <span style={{ display: 'block', fontSize: 12, color: '#5b6b79', marginTop: 2 }}>
+                      <span style={{ width: 34, height: 34, borderRadius: 10, flexShrink: 0, display: 'grid', placeItems: 'center', background: active ? navy : '#edf3fa', color: active ? '#fff' : navy }}>
+                        <Trophy size={17} />
+                      </span>
+                      <span style={{ flex: 1, minWidth: 0 }}>
+                        <span style={{ display: 'block', fontSize: 14.5, fontWeight: 800, color: '#0f1720', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{league.name}</span>
+                        <span style={{ display: 'block', fontSize: 12, color: '#6b7b88', marginTop: 1 }}>
                           {league.role === 'commissioner' ? 'Commissioner' : 'Member'}
                         </span>
                       </span>
                       {active ? (
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, fontWeight: 800, color: '#1f6b40', background: '#e3f1e8', borderRadius: 999, padding: '3px 9px' }}>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, fontWeight: 800, color: '#1f6b40', background: '#e3f1e8', borderRadius: 999, padding: '3px 9px', flexShrink: 0 }}>
                           <Check size={13} /> Viewing
                         </span>
                       ) : (
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2, fontSize: 12.5, fontWeight: 800, color: '#4b5d70' }}>
-                          {switching === league.id ? 'Switching…' : <>Switch <ChevronRight size={15} /></>}
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2, fontSize: 12.5, fontWeight: 800, color: '#2f5f96', flexShrink: 0 }}>
+                          {switching === league.id ? 'Switching…' : <>Switch <ChevronRight size={15} color="#a3b1bf" /></>}
                         </span>
                       )}
                     </button>
@@ -568,7 +577,7 @@ export function LeagueModal<T extends SessionLike>({
                       setLeaveConfirm(false);
                     }
                   }}
-                  style={{ ...secondaryButton, width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, ...(leaveConfirm ? { borderColor: '#b45309', background: '#fff7ed' } : {}) }}
+                  style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, border: '1px solid #e4ebf2', borderRadius: 14, padding: '11px 14px', background: '#f7f9fc', color: '#b42318', fontSize: 14.5, fontWeight: 800, cursor: 'pointer', ...(leaveConfirm ? { borderColor: '#f1b9b3', background: '#fef3f2' } : {}) }}
                 >
                   <LogOut size={16} />
                   {leaveBusy ? 'Leaving…' : leaveConfirm ? `Tap again to leave ${activeLeague.name}` : `Leave ${activeLeague.name}`}

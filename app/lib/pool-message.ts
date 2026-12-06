@@ -111,8 +111,8 @@ export function buildLastCallMessage(input: Pick<PoolMessageInput, 'tournamentNa
   lines.push(`⛳ ${input.leagueName}`);
   lines.push(`⏰ Last call for ${input.tournamentName} picks!`);
   lines.push('');
-  if (input.lockAtIso) lines.push(`🔒 Picks lock ${formatLockTime(input.lockAtIso, input.timeZone)}`);
-  lines.push(`You haven't made yours yet. Get them in before the deadline!`);
+  if (input.lockAtIso) lines.push(`🔒 Locks ${formatLockTime(input.lockAtIso, input.timeZone)}`);
+  lines.push(`You haven't made your picks yet. Get them in before the deadline!`);
   lines.push('');
   lines.push(`📲 ${DOWNLOAD_LINK}`);
   if (input.joinCode) lines.push('', `New? Create an account & use code: ${input.joinCode}`);

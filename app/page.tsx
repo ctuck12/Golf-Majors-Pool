@@ -50,7 +50,7 @@ import { PickSummaryPlayerPopup } from './popups/pick-summary-player-popup';
 import { PickedByPopup } from './popups/picked-by-popup';
 import { GmpBadge } from './gmp-badge';
 import { PoweredBy } from './powered-by';
-import { SUPPORT_EMAIL, supportMailto } from './contact-us';
+import { primeSupportInfo, SUPPORT_EMAIL, supportMailto } from './contact-us';
 
 // How each event reads in "It's ___ week!".
 const WEEK_NAMES: Record<TournamentId, string> = {
@@ -272,6 +272,9 @@ export default function Page() {
     void document.fonts?.ready.then(fit);
     return () => ro.disconnect();
   }, [isMobile, canManagePool, hubTabLabel, !!pool]);
+  // Reads the iPhone app's version once, for the Contact us email.
+  useEffect(() => { primeSupportInfo(); }, []);
+
   useEffect(() => {
     const root = document.documentElement;
     if (!preCardShowing) { root.classList.remove('no-page-scroll'); return; }
@@ -584,7 +587,7 @@ export default function Page() {
                               ...(pool?.venmoEnabled !== false
                                 ? [{ key: 'venmo', Icon: Wallet, title: 'Venmo', sub: sessionUser.venmo ? formatVenmo(sessionUser.venmo) : 'Add your username', onClick: () => { setAccountMenuOpen(false); setVenmoModalOpen(true); } }]
                                 : []),
-                              { key: 'contact', Icon: Mail, title: 'Contact us', sub: SUPPORT_EMAIL, href: supportMailto(pool?.name) },
+                              { key: 'contact', Icon: Mail, title: 'Contact us', sub: SUPPORT_EMAIL, href: supportMailto({ email: sessionUser.email, name: sessionUser.displayName, leagueName: pool?.name, joinCode: pool?.joinCode, role: pool?.role, screen: mainTab === 'My Entries' ? 'My Entry' : mainTab === 'Commissioner Hub' ? 'Commish Hub' : mainTab }) },
                             ]
                           : [
                               { key: 'password', Icon: KeyRound, title: 'Change password', sub: 'Pick a new password', onClick: () => { setAccountPreferencesView('password'); setAccountMessage(''); } },

@@ -32,6 +32,17 @@ Read the app's guide fully before writing any reply.
      receipts, App Store or Google notices). Label obvious spam **Support/Spam**.
 2. **Understand it.** Read the whole thread, not just the last message. Use earlier replies for context
    and never repeat an answer that already didn't work.
+   - **Details block (Golf Majors Pool).** Emails sent with the app's "Contact us" button end with a
+     block under a `----------` line: `Account:` (the email they sign in with, which can differ from
+     the address they wrote from), `League:` (name, join code, Member or Commissioner), `App:` (iPhone
+     app version or Website, and the build), `Device:` and `Screen:`. Use it to know who they are and
+     what they're on: the Account line, not the From address, identifies the account. Never quote the
+     block back to them or share its details with anyone else.
+   - "iPhone app (version unknown)" means an app installed before the version could be read. For
+     anything that looks like a bug on an old version, the first step is fully closing and reopening
+     the app (updates apply on reopen).
+   - No block (they wrote from their own mail app) and the question is about their account or league:
+     ask for the email they sign in with and their league name, unless the thread already says.
 3. **Decide.**
    - **Auto-reply** when the guide clearly answers the question and nothing in the guide's
      "Always escalate" list applies. This should be most emails.

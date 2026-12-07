@@ -25,7 +25,7 @@ import { getDynamicPlayers } from './dynamic-pool-store';
 export const DEMO_SEASON = 2026;
 const SALARY_CAP = 50000;
 const TEAM_SIZE = 6;
-const ENTRY_FEE = 25;
+const ENTRY_FEE = 30;
 // Demo teams use golfers ranked this high or better (all have headshots).
 const KNOWN_RANK = 150;
 const SEASON_FEE = 50;
@@ -179,12 +179,13 @@ export async function fillDemoLeague(leagueId: string): Promise<DemoFillResult> 
       }
     }
 
-    // League settings, only where the commissioner hasn't set their own.
+    // The same entry fee for every tournament (re-running the fill resets it), so the sample
+    // payouts all work out from one number. The payout plan is left as the commissioner set it.
     for (const tid of TOURNAMENT_IDS) {
       await tx`
         insert into league_tournaments (league_id, tournament_id, entry_fee)
         values (${league.id}, ${tid}, ${ENTRY_FEE})
-        on conflict (league_id, tournament_id) do update set entry_fee = coalesce(league_tournaments.entry_fee, excluded.entry_fee)
+        on conflict (league_id, tournament_id) do update set entry_fee = excluded.entry_fee
       `;
     }
     // Stand-in salaries for the events that had no salary list, so every team shows its prices (and

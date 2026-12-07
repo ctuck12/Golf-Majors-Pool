@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { Check, ChevronRight } from 'lucide-react';
 import { formatMoney } from './lib/venmo';
-import type { PoolInfo } from './pool-data';
+import { eventName, playedTournaments } from './lib/season-events';
+import { TOURNAMENTS, type PoolInfo } from './pool-data';
 
 // The top of a commissioner's Admin tab: everything a league needs before the season, in order,
 // one row and one button each. Replaces the separate banners (renewal, Venmo, season pool) so a
@@ -16,6 +17,9 @@ type Step = {
   detail: string;
   done: boolean;
   optional?: boolean;
+  // Always done, never counted ("x of 3 done"): a setting with a sensible default, shown so the
+  // commissioner sees it and can change it.
+  info?: boolean;
   urgent?: boolean;
   action: string;
   onClick: () => void;
@@ -31,6 +35,7 @@ export function AdminSetupCard({
   onEntryFees,
   onPayouts,
   onInvite,
+  onTournaments,
 }: {
   pool: PoolInfo;
   isMobile: boolean;
@@ -40,6 +45,7 @@ export function AdminSetupCard({
   onEntryFees: () => void;
   onPayouts: () => void;
   onInvite: () => void;
+  onTournaments: () => void;
 }) {
   const [noBusy, setNoBusy] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -61,6 +67,19 @@ export function AdminSetupCard({
       onClick: onRenew,
     });
   }
+  const played = playedTournaments(pool.seasonEvents, season);
+  const notPlayed = TOURNAMENTS.filter((t) => !played.includes(t.id));
+  steps.push({
+    key: 'tournaments',
+    title: 'Tournaments this season',
+    detail: notPlayed.length === 0
+      ? 'Playing all 5 majors.'
+      : `Playing ${played.length} of 5 · not ${notPlayed.map((t) => eventName(t.id, true)).join(', ')}.`,
+    done: true,
+    info: true,
+    action: 'Change',
+    onClick: onTournaments,
+  });
   steps.push({
     key: 'season',
     title: 'Season-long pool?',
@@ -79,24 +98,24 @@ export function AdminSetupCard({
   steps.push({
     key: 'fees',
     title: 'Entry fees & how members pay',
-    detail: fees.length && hasPayment
+    detail: !fees.length
+      ? 'No entry fees: a free league. Set fees any time.'
+      : hasPayment
       ? `${formatMoney(Math.min(...fees))}${Math.max(...fees) !== Math.min(...fees) ? `–${formatMoney(Math.max(...fees))}` : ''} per tournament · ${venmoOn && pool.venmo ? 'paid on Venmo' : 'your payment note'}`
-      : fees.length
-        ? venmoOn ? 'Add your Venmo, or say how members pay you.' : 'Say how members pay you.'
-        : 'Set the fee for each tournament (leave one blank if it’s free).',
-    done: fees.length > 0 && hasPayment,
-    action: fees.length > 0 && hasPayment ? 'Change' : 'Set up',
+      : venmoOn ? 'Add your Venmo, or say how members pay you.' : 'Say how members pay you.',
+    done: !fees.length || hasPayment,
+    action: !fees.length || hasPayment ? 'Change' : 'Set up',
     onClick: onEntryFees,
   });
   steps.push({
     key: 'payouts',
     title: 'Payouts',
-    detail: pool.payoutPlan ? 'How the pot is split. Amounts work themselves out.' : 'Choose how many places get paid and how much.',
-    done: !!pool.payoutPlan,
-    action: pool.payoutPlan ? 'Change' : 'Set up',
+    detail: !fees.length ? 'Nothing to pay out without entry fees.' : pool.payoutPlan ? 'How the pot is split. Amounts work themselves out.' : 'Choose how many places get paid and how much.',
+    done: !fees.length || !!pool.payoutPlan,
+    action: !fees.length || pool.payoutPlan ? 'Change' : 'Set up',
     onClick: onPayouts,
   });
-  const required = steps.filter((s) => !s.optional);
+  const required = steps.filter((s) => !s.optional && !s.info);
   const doneCount = required.filter((s) => s.done).length;
   const allSet = doneCount === required.length;
 

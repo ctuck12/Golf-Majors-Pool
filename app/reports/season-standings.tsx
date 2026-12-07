@@ -190,10 +190,15 @@ export function SeasonStandingsReport({ p }: { p: PoolPage }) {
             })}
           </div>
           {skippedNames.length || beforeNames.length || anyJoinedLate ? (
-            <div style={{ display: 'grid', gap: 3, fontSize: 12, color: '#6b7b88', lineHeight: 1.45 }}>
-              {skippedNames.length ? <div><b>—</b> {skippedNames.join(' & ')}: your league skipped {skippedNames.length === 1 ? 'it' : 'them'} in {season}, so {skippedNames.length === 1 ? 'it doesn\'t' : 'they don\'t'} count.</div> : null}
-              {beforeNames.length ? <div><b>—</b> {beforeNames.join(' & ')}: teed off before your league started, so {beforeNames.length === 1 ? 'it doesn\'t' : 'they don\'t'} count.</div> : null}
-              {anyJoinedLate ? <div><b>—</b> Joined mid-season: the member wasn&apos;t in the league yet for that major. Their total is just the majors they played.</div> : null}
+            // One short line: what each "—" means (not counted), only for the reasons that appear.
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '2px 14px', fontSize: 12, color: '#6b7b88', lineHeight: 1.5 }}>
+              {[
+                skippedNames.length ? 'Skipped by the league' : null,
+                beforeNames.length ? 'Before the league started' : null,
+                anyJoinedLate ? 'Joined after this event' : null,
+              ].filter(Boolean).map((text) => (
+                <span key={text} style={{ whiteSpace: 'nowrap' }}>— {text}</span>
+              ))}
             </div>
           ) : null}
         </>

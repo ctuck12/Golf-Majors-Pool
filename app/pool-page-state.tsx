@@ -31,6 +31,8 @@ export function usePoolPage() {
     () => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('tab') === 'commissioner',
   );
   const [selectedTournament, setSelectedTournament] = useState<TournamentId>(initialTournament);
+  // The tournament last chosen automatically (not tapped), so it can move once exclusions load.
+  const [lastAutoTournament, setLastAutoTournament] = useState<TournamentId>(initialTournament);
   const [selectedRoster, setSelectedRoster] = useState<number[]>(DEFAULT_ROSTERS[initialTournament]);
   const [activeStandingEntryId, setActiveStandingEntryId] = useState<string | null>(null);
   const [activeStandingGolferId, setActiveStandingGolferId] = useState<number | null>(null);
@@ -507,8 +509,27 @@ export function usePoolPage() {
     ? (latestStartedSeason(tid, new Date(nowTick)) ?? picksSeason(tid, new Date(nowTick)))
     : picksSeason(tid, new Date(nowTick));
   const tabExclusion = (tid: TournamentId) => eventStatus(pool?.seasonEvents, tid, tabSeason(tid));
+  // The tournament a tab opens on: the current/next one, skipping tournaments the league isn't playing.
+  const autoTournament = (statuses: typeof tournamentCardStatuses, at: Date) => {
+    const id = getDefaultTournamentId(statuses, at, (tid) => Boolean(eventStatus(
+      pool?.seasonEvents, tid,
+      statuses[tid]?.label === 'LOCKED' ? (latestStartedSeason(tid, at) ?? picksSeason(tid, at)) : picksSeason(tid, at),
+    )));
+    return id;
+  };
   const selectedExclusion = eventStatus(pool?.seasonEvents, selectedTournament, standingsSeason);
-  const entriesTournamentId = getDefaultTournamentId(tournamentCardStatuses, new Date());
+  const entriesTournamentId = getDefaultTournamentId(tournamentCardStatuses, new Date(), (tid) => Boolean(eventStatus(pool?.seasonEvents, tid, picksSeason(tid, new Date(nowTick)))));
+  // Once the league's tournaments load, move an automatically chosen tab off one it isn't playing
+  // (a tab the member tapped stays put).
+  const seasonEventsKey = JSON.stringify(pool?.seasonEvents ?? {});
+  const [seenSeasonEventsKey, setSeenSeasonEventsKey] = useState(seasonEventsKey);
+  if (seenSeasonEventsKey !== seasonEventsKey) {
+    setSeenSeasonEventsKey(seasonEventsKey);
+    if (selectedTournament === lastAutoTournament) {
+      const id = autoTournament(getTournamentCardStatuses(new Date(nowTick)), new Date(nowTick));
+      if (id !== selectedTournament) { setSelectedTournament(id); setLastAutoTournament(id); }
+    }
+  }
   const careerTournamentId = pickHistoryPlayerPopup?.ctxTournamentId ?? selectedTournament;
   const entriesTournament = TOURNAMENTS.find((item) => item.id === entriesTournamentId) ?? TOURNAMENTS[0];
   const entriesTournamentStatus = tournamentCardStatuses[entriesTournamentId];
@@ -2629,7 +2650,7 @@ export function usePoolPage() {
 
     startTransition(() => {
       if (tab === 'Standings') {
-        setSelectedTournament(getDefaultTournamentId(getTournamentCardStatuses(new Date()), new Date()));
+        { const auto = autoTournament(getTournamentCardStatuses(new Date()), new Date()); setSelectedTournament(auto); setLastAutoTournament(auto); }
         setFeedRefreshNonce((value) => value + 1);
         setSelectedLeaderboardPlayerId(null);
         setCommissionerConsoleView('dashboard');
@@ -2641,7 +2662,7 @@ export function usePoolPage() {
         setMyEntriesEditorOpen(false);
         setMyEntriesDetailView('none');
       } else if (tab === 'My Entries') {
-        setSelectedTournament(getDefaultTournamentId(getTournamentCardStatuses(new Date()), new Date()));
+        { const auto = autoTournament(getTournamentCardStatuses(new Date()), new Date()); setSelectedTournament(auto); setLastAutoTournament(auto); }
         setMyEntriesEditorOpen(false);
         setMyEntriesDetailView('none');
         setSaveMessage('');
@@ -2653,7 +2674,7 @@ export function usePoolPage() {
         setCommissionerMemberSearch('');
         setShowAddMemberForm(false);
       } else if (tab === 'Details') {
-        setSelectedTournament(getDefaultTournamentId(getTournamentCardStatuses(new Date()), new Date()));
+        { const auto = autoTournament(getTournamentCardStatuses(new Date()), new Date()); setSelectedTournament(auto); setLastAutoTournament(auto); }
         setMyEntriesEditorOpen(false);
         setMyEntriesDetailView('none');
         setSaveMessage('');
@@ -2665,7 +2686,7 @@ export function usePoolPage() {
         setCommissionerMemberSearch('');
         setShowAddMemberForm(false);
       } else if (tab === 'Reports') {
-        setSelectedTournament(getDefaultTournamentId(getTournamentCardStatuses(new Date()), new Date()));
+        { const auto = autoTournament(getTournamentCardStatuses(new Date()), new Date()); setSelectedTournament(auto); setLastAutoTournament(auto); }
         setMyEntriesEditorOpen(false);
         setMyEntriesDetailView('none');
         setSaveMessage('');
@@ -2677,7 +2698,7 @@ export function usePoolPage() {
         setCommissionerMemberSearch('');
         setShowAddMemberForm(false);
       } else if (tab === 'Commissioner Hub') {
-        setSelectedTournament(getDefaultTournamentId(getTournamentCardStatuses(new Date()), new Date()));
+        { const auto = autoTournament(getTournamentCardStatuses(new Date()), new Date()); setSelectedTournament(auto); setLastAutoTournament(auto); }
         setMyEntriesEditorOpen(false);
         setMyEntriesDetailView('none');
         setSaveMessage('');

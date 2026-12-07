@@ -1487,10 +1487,27 @@ export function getTournamentCardStatuses(now = new Date()) {
   return statuses;
 }
 
+// `excluded`: tournaments the league isn't playing (skipped, or before it started). The default
+// moves on to the next tournament the league does play (or, at the end of the season, back to the
+// last one it played); the excluded one only shows if tapped.
 export function getDefaultTournamentId(
   statuses: Partial<Record<TournamentId, TournamentCardStatus>>,
+  now?: Date,
+  excluded?: (id: TournamentId) => boolean,
+): TournamentId {
+  const id = defaultTournamentIgnoringExclusions(statuses, now);
+  if (!excluded || !excluded(id)) return id;
+  // The next one the league plays this season, else the latest one it played.
+  const start = TOURNAMENTS.findIndex((t) => t.id === id);
+  const later = TOURNAMENTS.slice(start + 1).find((t) => !excluded(t.id));
+  const earlier = TOURNAMENTS.slice(0, start).reverse().find((t) => !excluded(t.id));
+  return (later ?? earlier)?.id ?? id;
+}
+
+function defaultTournamentIgnoringExclusions(
+  statuses: Partial<Record<TournamentId, TournamentCardStatus>>,
   now?: Date
-) {
+): TournamentId {
   const priority: Array<NonNullable<TournamentCardStatus>['label']> = ['IN PROGRESS', 'ACTIVE', 'UP NEXT'];
 
   // On the Monday a tournament concludes, keep showing that tournament in standings.

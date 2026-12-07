@@ -276,6 +276,7 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
                   onEntryFees={() => setEntryFeesOpen(true)}
                   onPayouts={() => setPayoutPlanOpen(true)}
                   onInvite={() => setLeagueModalOpen(true)}
+                  onTournaments={() => setSeasonEventsOpen(true)}
                 />
               ) : null}
 

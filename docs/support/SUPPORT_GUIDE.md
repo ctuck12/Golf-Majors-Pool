@@ -111,9 +111,11 @@ has other members, they must first make someone else commissioner (Member Manage
     tournament that season (or anything in an earlier season). Its tab shows "Not part of <League>'s
     <year> season — your league started with <first event>", and those events show "—" in Season
     Standings. This is fixed; it can't be added back by the commissioner.
-  - **Skipped:** the commissioner can skip a tournament for the season (Admin → Tournaments This
-    Season), and un-skip it, any time **before its picks lock**. After the lock it's fixed. A skipped
-    tournament shows a "Skipped" card in its tab and a dimmed "Skipped" tag on the tournament tabs.
+  - **Skipped:** every tournament is "Playing" by default. The commissioner can switch one to
+    "Skipped" for the season (Admin → Tournaments This Season, also the "Tournaments this season"
+    row of the Get ready checklist), and back, any time **before its picks lock**. After the lock
+    it's fixed. A skipped tournament's tab is dimmed and shows a "Skipped" card when tapped; the app
+    opens on the next tournament the league plays instead.
   - A skipped / before-start tournament has no picks ("<League> isn't playing <event> this season"
     when someone tries), no entry fee, no reminders or notifications for that league, and doesn't
     count in Season Standings, the season championship or the Hall of Champions. The season is
@@ -185,6 +187,19 @@ looks like a real data problem, escalate.
   (Monday), a reminder the evening before lock if you haven't picked, picks lock soon, your golfer takes
   the lead, you're in / out of the money, tournament final, you've been paid, messages from your
   commissioner. Commissioners also get "[member] submitted picks" and a last-call summary.
+- **Season reminders for commissioners (push + email, mid-morning US time):**
+  - *Renew:* a league that hasn't renewed its season pass gets reminders when the season starts
+    (Sept 1), about 3 weeks before The Players, and the week of each major still to come.
+  - *Set up your pool:* a league that is active for the season (renewed, or free founder league) but
+    whose "Get ready" checklist in Admin isn't done: season-long pool yes/no for this season, entry
+    fees plus how members pay (Venmo or a payment note), and a payout plan. A league with no entry
+    fees counts as a free league: only the season-long pool question is needed. Sent about 4 weeks before
+    The Players, again in the last 10 days before it, and once in the week before the next major for a
+    league still not set up after The Players. At most three a season, never more than one reminder
+    a day per commissioner (renewal goes first), and they stop as soon as the checklist is done. The
+    message names exactly what's left. A league with no other members that didn't play last season
+    gets a single email a season and no push. There's no separate opt-out: finishing setup stops
+    them (push can be turned off in iPhone Settings). Escalate anyone who wants the emails stopped.
 - Crash or bug: ask for iPhone model, iOS version, what they tapped, and a screenshot. Draft a thank-you
   and investigate (see §1.5).
 
@@ -196,7 +211,7 @@ Point commissioners to the Commissioner Guide in the app (Admin). Key points:
 - Tournament week: "Message Your Pool" on Monday; the Entry Fee Tracker shows who's in and paid;
   late picks via Member Management.
 - After it's final: "Pay Winners"; results save to Past Results; season standings in Reports.
-- Not playing a tournament (e.g. The Open)? Admin → "Tournaments This Season" → Skip, before its picks
+- Not playing a tournament (e.g. The Open)? Admin → "Tournaments This Season" → Skipped, before its picks
   lock. See §7 "Which tournaments a league plays".
 - New join code: generate one in the league panel — old codes and links stop working, current members
   are unaffected.

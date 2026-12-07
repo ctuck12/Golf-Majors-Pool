@@ -46,6 +46,7 @@ export async function POST(request: Request) {
       displayName?: string;
       email?: string;
       password?: string;
+      phone?: string;
     };
 
     // New members join the commissioner's own league.
@@ -54,6 +55,8 @@ export async function POST(request: Request) {
       email: body.email ?? '',
       password: body.password ?? '',
       joinCode: session.pool.joinCode,
+      phone: body.phone,
+      phoneOptional: true,
     });
 
     return NextResponse.json({ member });

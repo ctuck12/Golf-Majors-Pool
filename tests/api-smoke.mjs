@@ -230,18 +230,18 @@ await check('tournaments this season: a new league plays only the events still t
 
 await check('skip / un-skip: allowed before picks lock, fixed after; skipped events take no picks', async () => {
   // A commissioner who isn't the app admin (the app admin can override the rules).
-  let r = await call('dana', '/api/auth/register', 'POST', { firstName: 'Dana', lastName: 'Draw', email: email('dana'), phone: '5550000004', password: 'password123', joinCode: jar.code });
+  let r = await call('sam', '/api/auth/register', 'POST', { firstName: 'Sam', lastName: 'Draw', email: email('sam'), phone: '5550000009', password: 'password123', joinCode: jar.code });
   assert.equal(r.status, 200, JSON.stringify(r.json));
-  const danaId = r.json.user.id;
+  const samId = r.json.user.id;
   const adminId = (await call('admin', '/api/auth/session')).json.user.id;
-  assert.equal((await call('admin', `/api/commissioner/members/${danaId}`, 'PATCH', { role: 'commissioner' })).status, 200);
+  assert.equal((await call('admin', `/api/commissioner/members/${samId}`, 'PATCH', { role: 'commissioner' })).status, 200);
   try {
-    r = await call('dana', '/api/commissioner/season-events');
+    r = await call('sam', '/api/commissioner/season-events');
     assert.equal(r.status, 200, JSON.stringify(r.json));
     const open = r.json.events.find((e) => !e.locked && e.status === 'played');
     if (open) {
       const tid = open.tournamentId;
-      r = await call('dana', '/api/commissioner/season-events', 'POST', { tournamentId: tid, season: jar.season, skipped: true });
+      r = await call('sam', '/api/commissioner/season-events', 'POST', { tournamentId: tid, season: jar.season, skipped: true });
       assert.equal(r.status, 200, JSON.stringify(r.json));
       assert.equal(r.json.pool.seasonEvents[jar.season][tid], 'skipped');
       // No picks, entry fee or reminders for a skipped event.
@@ -254,29 +254,29 @@ await check('skip / un-skip: allowed before picks lock, fixed after; skipped eve
       assert.equal(r.json.pool.payouts[tid], undefined, 'no payouts for a skipped event');
       // Members can't skip; the commissioner can bring it back before it locks.
       assert.equal((await call('bob', '/api/commissioner/season-events', 'POST', { tournamentId: tid, skipped: false })).status, 403);
-      r = await call('dana', '/api/commissioner/season-events', 'POST', { tournamentId: tid, season: jar.season, skipped: false });
+      r = await call('sam', '/api/commissioner/season-events', 'POST', { tournamentId: tid, season: jar.season, skipped: false });
       assert.equal(r.status, 200, JSON.stringify(r.json));
       assert.equal(r.json.pool.seasonEvents[jar.season]?.[tid], undefined);
     }
     // After the lock it's fixed (a finished season, or this season's events that already teed off).
-    r = await call('dana', '/api/commissioner/season-events', 'POST', { tournamentId: 'open', season: jar.season - 1, skipped: false });
+    r = await call('sam', '/api/commissioner/season-events', 'POST', { tournamentId: 'open', season: jar.season - 1, skipped: false });
     assert.equal(r.status, 400, JSON.stringify(r.json));
-    const locked = (await call('dana', '/api/commissioner/season-events')).json.events.find((e) => e.locked);
+    const locked = (await call('sam', '/api/commissioner/season-events')).json.events.find((e) => e.locked);
     if (locked) {
-      r = await call('dana', '/api/commissioner/season-events', 'POST', { tournamentId: locked.tournamentId, season: jar.season, skipped: locked.status === 'played' });
+      r = await call('sam', '/api/commissioner/season-events', 'POST', { tournamentId: locked.tournamentId, season: jar.season, skipped: locked.status === 'played' });
       assert.equal(r.status, 400, JSON.stringify(r.json));
       assert.match(r.json.error, /locked|before your league started/);
     }
-    assert.equal((await call('dana', '/api/commissioner/season-events', 'POST', { tournamentId: 'nope', skipped: true })).status, 400);
+    assert.equal((await call('sam', '/api/commissioner/season-events', 'POST', { tournamentId: 'nope', skipped: true })).status, 400);
   } finally {
-    assert.equal((await call('dana', `/api/commissioner/members/${adminId}`, 'PATCH', { role: 'commissioner' })).status, 200);
+    assert.equal((await call('sam', `/api/commissioner/members/${adminId}`, 'PATCH', { role: 'commissioner' })).status, 200);
   }
   // The app admin can override: bring back last season's Masters and PGA (before this league started).
   for (const tid of ['masters', 'pga']) {
     r = await call('admin', '/api/commissioner/season-events', 'POST', { tournamentId: tid, season: 2026, skipped: false });
     assert.equal(r.status, 200, JSON.stringify(r.json));
   }
-  assert.equal((await call('dana', '/api/leagues/leave', 'POST', { leagueId: jar.leagueId })).status, 200);
+  assert.equal((await call('sam', '/api/leagues/leave', 'POST', { leagueId: jar.leagueId })).status, 200);
 });
 
 await check('a before-start event saves no results and stays out of league history', async () => {
@@ -326,6 +326,13 @@ await check('a member can leave; the commissioner must hand over first', async (
   assert.equal(r.json.pool, null);
 });
 
+await check('a commissioner can add a member without knowing their mobile number', async () => {
+  const r = await call('admin', '/api/commissioner/members', 'POST', { displayName: 'Added Member', email: `added-${Date.now()}@example.com`, password: 'password123' });
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  const bad = await call('admin', '/api/commissioner/members', 'POST', { displayName: 'Bad Phone', email: `badphone-${Date.now()}@example.com`, password: 'password123', phone: '12' });
+  assert.equal(bad.status, 400);
+});
+
 await check('failed sign-ins are limited', async () => {
   const target = email('bob');
   let last;
@@ -337,6 +344,67 @@ if (CRON_SECRET) {
   await check('the nightly Redis backup runs', async () => {
     const r = await call('cron', '/api/cron/backup-redis', 'GET', undefined, { Authorization: `Bearer ${CRON_SECRET}` });
     assert.equal(r.status, 200, JSON.stringify(r.json));
+  });
+
+  await check('season reminders: dry run lists who would get a setup reminder, until setup is done', async () => {
+    const cron = { Authorization: `Bearer ${CRON_SECRET}` };
+    assert.equal((await call('cron', '/api/cron/renewal-reminders?dryRun=1')).status, 401);
+    let r = await call('cron', '/api/cron/renewal-reminders?dryRun=1', 'GET', undefined, cron);
+    assert.equal(r.status, 200, JSON.stringify(r.json));
+    assert.equal(r.json.dryRun, true);
+    const lock = r.json.setup.playersLockAt;
+    if (!lock) return; // no schedule for this season yet
+    // A founder league handed to a regular commissioner, with nothing set up yet.
+    r = await call('admin', '/api/leagues', 'POST', { name: `Setup Smoke ${unique}` });
+    assert.equal(r.status, 200, JSON.stringify(r.json));
+    const leagueId = r.json.pool.id;
+    r = await call('dana', '/api/auth/register', 'POST', { firstName: 'Dana', lastName: 'Fairway', email: email('dana'), phone: '5550000004', password: 'password123', joinCode: r.json.pool.joinCode });
+    assert.equal(r.status, 200, JSON.stringify(r.json));
+    assert.equal((await call('admin', `/api/commissioner/members/${r.json.user.id}`, 'PATCH', { role: 'commissioner' })).status, 200);
+
+    const at = (days) => `/api/cron/renewal-reminders?dryRun=1&now=${new Date(Date.parse(lock) - days * 86400000).toISOString()}`;
+    const mine = (json) => json.setup.leagues.find((l) => l.leagueId === leagueId);
+    r = await call('cron', at(40), 'GET', undefined, cron);
+    assert.equal(r.json.setup.kind, null, 'nothing more than 4 weeks out');
+    r = await call('cron', at(20), 'GET', undefined, cron);
+    assert.equal(r.json.setup.kind, 'setup-4wk');
+    let league = mine(r.json);
+    assert.ok(league, JSON.stringify(r.json.setup));
+    // No entry fees yet = a free league: only the season-pool question is left.
+    assert.deepEqual(league.missing, ['season-pool']);
+    assert.deepEqual(league.channels, ['push', 'email']);
+    assert.ok(!r.json.setup.leagues.some((l) => l.leagueName.startsWith('Smoke League')), "the app admin's own leagues are left out");
+    r = await call('cron', at(5), 'GET', undefined, cron);
+    assert.equal(r.json.setup.kind, 'setup-10d');
+    assert.equal((await call('cron', '/api/cron/renewal-reminders?dryRun=1&now=soon', 'GET', undefined, cron)).status, 400);
+
+    // Finish the checklist step by step: the message names only what's left.
+    await call('dana', '/api/commissioner/entry-fees', 'PATCH', { fees: { players: 20 } });
+    r = await call('cron', at(20), 'GET', undefined, cron);
+    assert.deepEqual(mine(r.json).missing, ['season-pool', 'payment', 'payouts']);
+    // A skipped tournament's fee doesn't count, and its reminders move to the next one the league plays.
+    const season = r.json.season;
+    if ((await call('dana', '/api/commissioner/season-events', 'POST', { tournamentId: 'players', season, skipped: true })).status === 200) {
+      r = await call('cron', at(20), 'GET', undefined, cron);
+      // Its first tournament is now the Masters, more than 4 weeks away: no reminder yet.
+      assert.equal(mine(r.json), undefined, JSON.stringify(mine(r.json)));
+      const mastersLock = Date.parse(r.json.setup.playersLockAt) + 30 * 86400000; // well inside the Masters' 4-week window
+      r = await call('cron', `/api/cron/renewal-reminders?dryRun=1&now=${new Date(mastersLock - 20 * 86400000).toISOString()}`, 'GET', undefined, cron);
+      const entry = mine(r.json);
+      if (entry) {
+        assert.equal(entry.nextEvent.tournamentId, 'masters');
+        assert.deepEqual(entry.missing, ['season-pool'], 'a free league once its only paid tournament is skipped');
+      }
+      assert.equal((await call('dana', '/api/commissioner/season-events', 'POST', { tournamentId: 'players', season, skipped: false })).status, 200);
+    }
+    await call('dana', '/api/commissioner/entry-fees', 'PATCH', { paymentNote: 'Cash to Dana' });
+    await call('dana', '/api/commissioner/payout-plan', 'PATCH', { plan: { places: [{ mode: 'rest', value: 0 }], roundTo: 5 } });
+    r = await call('cron', at(20), 'GET', undefined, cron);
+    assert.deepEqual(mine(r.json).missing, ['season-pool']);
+    assert.match(mine(r.json).push.body, /^Decide whether to run a season-long pool for the \d{4} season\./);
+    assert.equal((await call('dana', '/api/commissioner/season', 'PATCH', { enabled: false, fee: null, plan: null })).status, 200);
+    r = await call('cron', at(20), 'GET', undefined, cron);
+    assert.equal(mine(r.json), undefined, 'set up: no reminder');
   });
 }
 

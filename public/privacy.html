@@ -31,7 +31,7 @@
   <p>To play, you make an account. It holds:</p>
   <ul>
     <li>your first and last name, which the other members of your leagues see on the standings;</li>
-    <li>your email address, used to sign you in, to confirm it's yours with a one-time code when you sign up, and to send a password reset link when you ask for one;</li>
+    <li>your email address, used to sign you in, to confirm it's yours with a one-time code when you sign up, to send a password reset link when you ask for one, and, if you're a commissioner, to remind you to renew or set up your league for a new season;</li>
     <li>your mobile number, which you give when you sign up. The commissioners of your leagues see it so they can text the league (for example, a reminder that picks are open). It isn't shown to other members, and we don't send you text messages ourselves;</li>
     <li>your Venmo username, in leagues that collect entry fees with Venmo. Your league's commissioner sees it so they can pay you winnings; if you're a commissioner, your league's members see yours so they can pay you entry fees;</li>
     <li>your password, stored only as a salted hash, never as the password itself;</li>
@@ -53,7 +53,7 @@
   <p>A commissioner can also add a missing mobile number for a member. On iPhone they can choose the member from their contacts: the app asks for permission to open the contact picker, and only the one number the commissioner picks and saves is sent to us, as that member's number in that league. We never read, upload or store anyone's address book.</p>
 
   <h2>Notifications</h2>
-  <p>If you allow notifications on your iPhone, the app sends us a push token from Apple so we can deliver them: picks opening and locking, leaders and standings changes during a tournament, final results, messages from your commissioner, and (for commissioners) when a member submits their picks. The token identifies the app on your device, not you; it's stored with your account and removed when you sign out on that device or delete your account. You can turn notifications off at any time in your iPhone's Settings.</p>
+  <p>If you allow notifications on your iPhone, the app sends us a push token from Apple so we can deliver them: picks opening and locking, leaders and standings changes during a tournament, final results, messages from your commissioner, and (for commissioners) when a member submits their picks and reminders to renew or set up your league for a new season. The token identifies the app on your device, not you; it's stored with your account and removed when you sign out on that device or delete your account. You can turn notifications off at any time in your iPhone's Settings.</p>
 
   <h2>Entry fees and payouts</h2>
   <p>In leagues that track entry fees, we store each member's fee status for each tournament (for example, that you marked it paid and the commissioner confirmed it), the league's payout plan, and which winnings the commissioner has marked as sent. Money itself never passes through Golf Majors Pool.</p>
@@ -80,7 +80,7 @@
   <ul>
     <li><strong>Vercel</strong> hosts the app and website. Like any web server, it keeps standard request logs, which include IP addresses, for a short time.</li>
     <li><strong>Supabase</strong> stores the accounts, leagues, picks and purchase records described above, and a hosted <strong>Redis</strong> store keeps tournament data and settings.</li>
-    <li><strong>Resend</strong> sends sign-up confirmation codes and password reset emails.</li>
+    <li><strong>Resend</strong> sends sign-up confirmation codes, password reset emails, and commissioners' reminders to renew or set up their league.</li>
     <li><strong>Apple Push Notification service</strong> delivers notifications to your iPhone.</li>
     <li><strong>Google Workspace</strong> (Gmail) receives and stores support emails, and <strong>Anthropic</strong> (Claude) helps us draft replies to them.</li>
     <li><strong>Apple</strong> processes in-app purchases, and <strong>RevenueCat</strong> records them for us, as described under Purchases.</li>

@@ -1,7 +1,9 @@
 # Golf Majors Pool — Support Guide
+<!-- guide-synced-through: a5c3012 2026-12-07 -->
 
 This is the playbook the support agent reads before drafting any reply. It describes what the app
-actually does today. **When the app changes, update this file in the same change.**
+actually does today. **When the app changes, update this file in the same change.** A nightly sync
+(`GUIDE_SYNC.md`) catches anything missed; the marker above is the last commit it checked.
 
 Support inbox: hello@, help@ and support@golfmajorspool.com all arrive in Clayton's Gmail. Replies go out
 from the address the customer wrote to, with that address's Golf Majors Pool signature (added
@@ -263,6 +265,14 @@ Golf Majors Pool for every league at once, not by commissioners.
   passes are bought in the Golf Majors Pool iPhone app").
 - Prices by league size: up to 6 members $8.99 · 12 $24.99 · 25 $49.99 · 50 $79.99 · 100 $99.99.
   Upgrading to a bigger size costs only the difference.
+- **The commissioner gets the pass cost back** (leagues with entry fees): it comes out of the
+  tournament pots evenly, before winners are paid, rounded up to whole dollars, split over only the
+  tournaments the league plays this season (skip The Players → split 4 ways, not 5). Every payout
+  amount already takes it out. If a pot is too small for its share, the rest comes out of the next
+  tournament. A pass bought mid-season is split over the tournaments that haven't locked yet.
+  Commissioners see the plan ("Your season pass is paid back to you", with each tournament's share)
+  in Commish → "Entry Fees" and "Payouts", and the purchase screen says so before they buy. Members
+  don't see it.
 - A season runs from The Players through The Open; a new season starts September 1 (a pass bought in
   September or later covers the next season).
 - If it expires, members can't make picks or join until it's renewed. Members see "<league>'s season

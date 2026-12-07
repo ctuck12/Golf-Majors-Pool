@@ -44,6 +44,33 @@ Read the app's guide fully before writing any reply.
 6. **Write** the draft and label the thread (see "Auto-reply" / "Escalate").
 7. **Summarize** the run (see "Summary").
 
+## The apps change often: answer from how they are now
+
+Clayton ships changes to both apps all the time (screens, button names, flows, limits, error
+messages, new fixes you can run). The guides are kept in step by a nightly sync (`GUIDE_SYNC.md`),
+but a change can be live for up to a day before its guide catches up. So **the code on `main` is the
+truth, and the guide is the map**:
+
+1. **At the start of each run**, for each app with mail to answer, see what changed since its guide
+   was last synced. The guide's first lines hold `<!-- guide-synced-through: <commit> -->`; run
+   `git log --oneline <commit>..origin/main` in that repo (both repos are freshly pulled). An empty list
+   means the guide is current. Otherwise skim the commit messages for anything customers see.
+2. **Before you tell anyone where something is or how it works**, confirm it in the code: search
+   for the button or screen name the guide gives (e.g. `grep -rn "Make Picks" app/` in Golf Majors
+   Pool, `client/src` and `server` in RoundLink) and read enough around it to be sure it still says
+   and does that. Error messages: search the exact text. Limits, prices, dates: read the constant.
+3. **When the code and the guide disagree, the code wins.** Answer from the code, in plain words,
+   and add a "Guide drift" line to the summary (what the guide says, what the code does, file and
+   line), so the next sync fixes it. If a commit since the sync touches what they're asking about,
+   read its diff (`git show <commit> -- <path>`) before answering.
+4. **Something new** (a feature, setting or error not in the guide at all): answer only if the code
+   makes it unmistakable what it does and where it is; otherwise escalate with what you found.
+5. **New fixes.** Only run the actions listed in this file. If the code has a new support action
+   that isn't documented here yet, don't use it; mention it in the summary.
+6. **Help screenshots** show the app as of the day they were made. Don't use one whose row in the
+   guide's "Help screenshots" table says *out of date*, or one showing something a commit since the
+   sync changed (check the screen's text in the code is still what the picture shows).
+
 ## Decision flow
 
 For each email, go down this list and stop at the first match:
@@ -283,12 +310,15 @@ End the run with a short summary covering:
 - bugs found (real / not / unclear, where in the code, how sure)
 - feature requests
 - spam skipped
+- guide drift: anything where the code no longer matches the guide (what, where), and any new
+  support action found in the code but not in this file
 
 If there was nothing to do, say exactly "No new support email." and nothing else.
 
 ## Hard rules
 
-- Only mention screens, buttons and features you've confirmed in the guide or the app's code. For
+- Only mention screens, buttons and features you've confirmed in the app's current code (the guide
+  says where to look; see "The apps change often"). For
   Golf Majors Pool tournament dates and lock times, read `app/lib/tournament-config.ts` (lockAtUtc)
   and convert to Eastern time.
 - Never promise refunds, money, dates for fixes or features, or anything the guide doesn't state.

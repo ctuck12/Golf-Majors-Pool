@@ -34,10 +34,10 @@ Read the app's guide fully before writing any reply.
    and never repeat an answer that already didn't work.
    - **Look the customer up (Golf Majors Pool).** Emails sent with the app's "Contact us" button end
      with a line like `Support Reference: GMP-7KQ2X9` (older emails may say `Support ref:`). Look it up:
-     `curl -s "https://golfmajorspool.com/api/admin/support?ref=GMP-7KQ2X9"`
+     `curl -s -H "Authorization: Bearer $SUPPORT_LOOKUP_TOKEN" "https://golfmajorspool.com/api/admin/support?ref=GMP-7KQ2X9"`
      No ref line? Look up the address they wrote from instead:
-     `curl -s "https://golfmajorspool.com/api/admin/support?email=<their address>"`
-     (the key is added to the request automatically; never print or ask for it). The answer has:
+     `curl -s -H "Authorization: Bearer $SUPPORT_LOOKUP_TOKEN" "https://golfmajorspool.com/api/admin/support?email=<their address>"`
+     (the key is in the `SUPPORT_LOOKUP_TOKEN` environment variable; never print, echo or ask for it). The answer has:
      - `account`: name, sign-in email (can differ from the From address: the ref decides), phone,
        Venmo, whether the email is verified, when they joined
      - `leagues`: each league's name, join code, their role, member count, plan, whether the season

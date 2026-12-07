@@ -40,7 +40,7 @@ async function store() {
   return postgresStore;
 }
 
-export const registerUser = async (input: { displayName?: string; firstName?: string; lastName?: string; email: string; password: string; joinCode?: string; phone?: string }) =>
+export const registerUser = async (input: { displayName?: string; firstName?: string; lastName?: string; email: string; password: string; joinCode?: string; phone?: string; phoneOptional?: boolean }) =>
   userDataBackend() === 'postgres'
     ? (await store() as typeof postgresStore).registerUser(input)
     : redisStore.registerUser({ ...input, displayName: input.displayName ?? `${input.firstName ?? ''} ${input.lastName ?? ''}`.trim() });

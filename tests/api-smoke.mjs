@@ -237,6 +237,13 @@ await check('a member can leave; the commissioner must hand over first', async (
   assert.equal(r.json.pool, null);
 });
 
+await check('a commissioner can add a member without knowing their mobile number', async () => {
+  const r = await call('admin', '/api/commissioner/members', 'POST', { displayName: 'Added Member', email: `added-${Date.now()}@example.com`, password: 'password123' });
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  const bad = await call('admin', '/api/commissioner/members', 'POST', { displayName: 'Bad Phone', email: `badphone-${Date.now()}@example.com`, password: 'password123', phone: '12' });
+  assert.equal(bad.status, 400);
+});
+
 await check('failed sign-ins are limited', async () => {
   const target = email('bob');
   let last;

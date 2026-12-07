@@ -66,6 +66,8 @@ Enter the code, choose a new password, and you're signed in. Check spam/promotio
 arrive. (We send the same message whether or not the account exists, so if nothing arrives, they may
 have signed up with a different email.)
 
+**Support page:** golfmajorspool.com/support.html (common questions + the support email).
+
 **Emails from the app:** the "Contact us" button (account menu, Commissioner Hub) opens an email with
 the subject "Golf Majors Pool Help" ending in one line, `Support Reference: GMP-XXXXXX`. That code is the
 person's account; AGENT.md explains how to look it up.

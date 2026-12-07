@@ -187,7 +187,7 @@ export function PlanEditor({
         </div>
 
         <div style={{ fontSize: 12, color: '#6b7b88', lineHeight: 1.4 }}>
-          <b>× {feeWord}</b>: 2× doubles their money.{' '}{hasFixed ? <><b>%</b> splits what&apos;s left after those.{' '}</> : null}<b>The rest</b>: what&apos;s left.
+          <b>× {feeWord}</b>: 2× doubles their money.{' '}{hasFixed ? <><b>%</b> splits what&apos;s left after those.{' '}</> : null}<b>The rest</b>: what&apos;s left. A small pot always pays 1st the most.
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>

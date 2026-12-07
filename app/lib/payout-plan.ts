@@ -58,7 +58,9 @@ export function planProblem(plan: PayoutPlan): string | null {
 }
 
 // The amounts for a pot. Fixed and entry-fee amounts come off the top (1st place first if the pot
-// is too small for them all); percentages split what's left; "the rest" gets the remainder.
+// is too small for them all); percentages split what's left; "the rest" gets the remainder. Then
+// the amounts are put in order, so 1st is always paid the most (a small pot pays 1st first), and
+// money for a place there weren't enough entries to fill goes to 1st.
 export function computePayouts(plan: PayoutPlan, pot: number, entryFee: number): PlaceAmounts {
   const amounts = [0, 0, 0];
   let left = Math.max(0, pot);
@@ -89,7 +91,21 @@ export function computePayouts(plan: PayoutPlan, pot: number, entryFee: number):
     }
   }
   const money = (x: number) => Math.max(0, Math.round(x * 100) / 100);
-  return { first: money(amounts[0]), second: money(amounts[1]), third: money(amounts[2]) };
+  // A better place never gets less than a worse one. A small pot can leave a fixed or "× entry fee"
+  // place (like 3rd doubling their money) with more than 1st or 2nd, so the amounts move up the
+  // places: biggest to 1st.
+  const sorted = amounts.map(money).sort((x, y) => y - x);
+  // With fewer entries than paid places (2 players, top 3 paid), the places nobody can finish in go
+  // to 1st. The entry count comes from the pot (rounded up, as a season pass share may be taken out).
+  if (entryFee > 0) {
+    const entries = Math.ceil(pot / entryFee - 1e-9);
+    for (let i = Math.max(1, entries); i < sorted.length; i++) {
+      sorted[0] = money(sorted[0] + sorted[i]);
+      sorted[i] = 0;
+    }
+  }
+  const [first, second, third] = sorted;
+  return { first, second, third };
 }
 
 export function ordinal(place: number) {

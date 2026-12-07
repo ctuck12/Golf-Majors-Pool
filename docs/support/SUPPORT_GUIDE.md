@@ -348,6 +348,10 @@ Point commissioners to the "Commissioner Guide" tile at the top of the Commish t
 - "Entry Fee Tracker" — who has paid; "Mark paid" / mark unpaid.
 - "Payouts" — how the pot is split (percentages, "the rest", or fixed amounts); exact amounts for one
   tournament override the plan.
+  Small pots: 1st is always paid the most. If the plan would pay a lower place more (e.g. 3rd
+  "doubles their money" out of a 2-entry pot), the amounts move up so the biggest goes to 1st, and
+  money for a place there weren't enough entries to fill goes to 1st. So 1 entry at $30 pays 1st $30;
+  3 entries pay $60 / $20 / $10; from about 8 entries the plan pays exactly as written.
 - "Season Pool" — an optional season-long buy-in and prize ("Yes, season pool" / "No, tournaments only").
 - "Pay Winners" — after the tournament is final; also a button on the Standings tab (only the
   commissioner sees it).

@@ -175,7 +175,13 @@ await check('payout plan: checked, saved, and works out the amounts', async () =
   r = await call('admin', '/api/auth/session');
   const info = r.json.pool.payoutInfo.open;
   assert.equal(info.pot, info.entries * 30);
-  if (info.entries > 0) assert.equal(r.json.pool.payouts.open.third, Math.min(60, info.pot));
+  if (info.entries > 0) {
+    // 1st is always paid the most; a pot big enough for the plan pays 3rd double their fee.
+    const { first, second, third } = r.json.pool.payouts.open;
+    assert.ok(first >= second && second >= third, JSON.stringify(r.json.pool.payouts.open));
+    if (info.entries >= 8) assert.equal(third, 60);
+    if (info.entries === 1) assert.deepEqual([first, second, third], [info.pot, 0, 0]);
+  }
   // Exact amounts for one tournament override the plan, and can be cleared.
   r = await call('admin', '/api/commissioner/payouts', 'PATCH', { tournamentId: 'open', first: 100, second: 50, third: 0 });
   assert.equal(r.json.pool.payouts.open.first, 100);

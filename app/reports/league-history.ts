@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import type { TournamentId } from '../lib/pool-store-shared';
+import { joinedAfterEvent } from '../lib/season-events';
 
 // The league's finished tournaments (from Past Results), loaded once per page and shared by the
 // Season Standings and Hall of Champions reports.
@@ -50,6 +51,8 @@ export type SeasonRow = {
   podiums: number;
   best: number;
   byTournament: Partial<Record<TournamentId, { points: number; place: number }>>;
+  // Events the member wasn't in the league for (joined after its picks locked): no score, not a 0.
+  joinedAfter: Partial<Record<TournamentId, true>>;
 };
 
 // Older snapshots have names only: fold a name into the member id seen with it elsewhere.
@@ -60,15 +63,24 @@ export function keyResolver(events: HistoryEvent[]) {
 }
 
 // Season standings: points added up across the season's finished majors. Ties go to more wins,
-// then the better best finish.
-export function seasonStandings(events: HistoryEvent[], season: number, currentNames: Map<string, string>): SeasonRow[] {
+// then the better best finish. Events the league didn't play never reach here (the server leaves
+// them out). A member who joined after an event locked has no score for it (shown as "Joined after
+// this event", not a 0): their total is just what they played. `joinedAt`: member id -> when they joined.
+export function seasonStandings(events: HistoryEvent[], season: number, currentNames: Map<string, string>, joinedAt?: Map<string, string | undefined>): SeasonRow[] {
   const rows = new Map<string, SeasonRow>();
   const keyOf = keyResolver(events);
+  const blank = (key: string, id: string | null, name: string): SeasonRow => ({ key, id, name, total: 0, events: 0, wins: 0, podiums: 0, best: 999, byTournament: {}, joinedAfter: {} });
   for (const e of events.filter((ev) => ev.season === season)) {
     for (const r of e.standings) {
       const key = keyOf(r);
       const id = key.startsWith('id:') ? key.slice(3) : null;
-      const row = rows.get(key) ?? { key, id, name: (id && currentNames.get(id)) || r.name, total: 0, events: 0, wins: 0, podiums: 0, best: 999, byTournament: {} };
+      if (id && !(Number(r.points) > 0) && joinedAfterEvent(joinedAt?.get(id), e.tournamentId, season)) {
+        const row = rows.get(key) ?? blank(key, id, currentNames.get(id) || r.name);
+        row.joinedAfter[e.tournamentId] = true;
+        rows.set(key, row);
+        continue;
+      }
+      const row = rows.get(key) ?? blank(key, id, (id && currentNames.get(id)) || r.name);
       row.total += Number(r.points) || 0;
       row.events += 1;
       if (r.place === 1) row.wins += 1;
@@ -81,9 +93,11 @@ export function seasonStandings(events: HistoryEvent[], season: number, currentN
   return [...rows.values()].sort((a, b) => b.total - a.total || b.wins - a.wins || a.best - b.best || a.name.localeCompare(b.name));
 }
 
-// A season is complete once its last major (The Open) is saved.
-export function seasonComplete(events: HistoryEvent[], season: number) {
-  return events.some((e) => e.season === season && e.tournamentId === 'open');
+// A season is complete once the last major the league plays (usually The Open) is saved.
+// `played`: the majors the league plays that season (all five unless some were skipped).
+export function seasonComplete(events: HistoryEvent[], season: number, played: readonly TournamentId[] = TOURNAMENT_ORDER) {
+  const last = played[played.length - 1];
+  return !!last && events.some((e) => e.season === season && e.tournamentId === last);
 }
 
 export function seasonsIn(events: HistoryEvent[]) {

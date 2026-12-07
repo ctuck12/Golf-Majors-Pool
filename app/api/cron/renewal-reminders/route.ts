@@ -34,7 +34,7 @@ export async function GET(request: NextRequest) {
       season: setup.season,
       renewal: {
         kind: renewal.due?.kind ?? null,
-        leagues: renewal.leagues.map((l) => ({ leagueId: l.leagueId, leagueName: l.leagueName, commissionerId: l.userId })),
+        leagues: renewal.leagues.map((l) => ({ leagueId: l.leagueId, leagueName: l.leagueName, commissionerId: l.userId, kind: l.due.kind })),
       },
       setup: {
         kind: setup.due?.kind ?? null,
@@ -44,6 +44,8 @@ export async function GET(request: NextRequest) {
           leagueId: l.leagueId,
           leagueName: l.leagueName,
           commissionerId: l.userId,
+          kind: l.due.kind,
+          nextEvent: { tournamentId: l.due.next.id, lockAt: new Date(l.due.next.lockAt).toISOString() },
           memberCount: l.memberCount,
           dormant: l.dormant,
           channels: l.channels,

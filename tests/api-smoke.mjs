@@ -3,8 +3,9 @@
 //
 // Covers the flows that would hurt most if they broke: sign-up and sign-in, leagues and join codes,
 // one commissioner per league, Venmo and entry fees, saving picks, leaving a league, Past Results
-// per league, admin-only tools and the sign-in attempt limit, and the support agent's actions with
-// their confirm links. (Email isn't configured in CI, so new accounts are confirmed straight away.)
+// per league, which tournaments a league plays (late start, skip / un-skip), admin-only tools, the
+// sign-in attempt limit, and the support agent's actions with their confirm links. (Email isn't
+// configured in CI, so new accounts are confirmed straight away.)
 import assert from 'node:assert/strict';
 import { createHash, randomBytes } from 'node:crypto';
 import http from 'node:http';
@@ -63,6 +64,16 @@ await check('admin signs up and creates a free league', async () => {
   assert.equal(r.json.pool.role, 'commissioner');
   jar.code = r.json.pool.joinCode;
   jar.leagueId = r.json.pool.id;
+  // A tournament this new league plays: one whose picks haven't locked yet (a league created
+  // mid-season doesn't play the events that already teed off). If none, the app admin adds one.
+  r = await call('admin', '/api/commissioner/season-events');
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  jar.playTid = r.json.events.find((e) => !e.locked && e.status === 'played')?.tournamentId;
+  if (!jar.playTid) {
+    jar.playTid = 'masters';
+    r = await call('admin', '/api/commissioner/season-events', 'POST', { tournamentId: 'masters', season: r.json.season, skipped: false });
+    assert.equal(r.status, 200, JSON.stringify(r.json));
+  }
 });
 
 await check('sign-up needs first and last name; joining by code works', async () => {
@@ -88,28 +99,28 @@ await check('a mobile number is required to sign up; commissioners see members\'
 });
 
 await check('Message Your Pool: app notification, who opened it, and texts', async () => {
-  assert.equal((await call('bob', '/api/commissioner/outreach?tournament=masters')).status, 400, 'members cannot use it');
-  let r = await call('admin', '/api/commissioner/outreach?tournament=masters');
+  assert.equal((await call('bob', `/api/commissioner/outreach?tournament=${jar.playTid}`)).status, 400, 'members cannot use it');
+  let r = await call('admin', `/api/commissioner/outreach?tournament=${jar.playTid}`);
   assert.equal(r.status, 200, JSON.stringify(r.json));
   let bob = r.json.members.find((m) => m.id === jar.bobId);
   assert.equal(bob.canPush, false);
   assert.equal(bob.phone, '+15550000002');
   assert.equal(r.json.push, null);
-  assert.equal((await call('admin', '/api/commissioner/outreach', 'POST', { tournamentId: 'masters', action: 'push', title: 'Picks', body: 'Open' })).status, 400, 'no one can get notifications yet');
+  assert.equal((await call('admin', '/api/commissioner/outreach', 'POST', { tournamentId: jar.playTid, action: 'push', title: 'Picks', body: 'Open' })).status, 400, 'no one can get notifications yet');
   assert.equal((await call('bob', '/api/push/register', 'POST', { token: 'ab'.repeat(32), platform: 'ios' })).status, 200);
-  r = await call('admin', '/api/commissioner/outreach', 'POST', { tournamentId: 'masters', action: 'push', title: 'Picks', body: 'Open' });
+  r = await call('admin', '/api/commissioner/outreach', 'POST', { tournamentId: jar.playTid, action: 'push', title: 'Picks', body: 'Open' });
   assert.equal(r.status, 200, JSON.stringify(r.json));
   assert.equal(r.json.push.recipients, 1);
   assert.equal(r.json.members.find((m) => m.id === jar.bobId).openedAt, null);
   assert.equal((await call('bob', '/api/push/opened', 'POST')).status, 200);
-  r = await call('admin', '/api/commissioner/outreach', 'POST', { tournamentId: 'masters', action: 'text', memberIds: [jar.bobId, null] });
+  r = await call('admin', '/api/commissioner/outreach', 'POST', { tournamentId: jar.playTid, action: 'text', memberIds: [jar.bobId, null] });
   bob = r.json.members.find((m) => m.id === jar.bobId);
   assert.ok(bob.openedAt, 'opened after the member opened the app');
   assert.ok(bob.textedAt);
   assert.ok(r.json.groupTextedAt);
-  r = await call('admin', '/api/commissioner/outreach?tournament=pga');
+  r = await call('admin', `/api/commissioner/outreach?tournament=${jar.playTid === 'pga' ? 'us-open' : 'pga'}`);
   assert.equal(r.json.push, null, 'each tournament is separate');
-  r = await call('admin', '/api/commissioner/outreach', 'POST', { tournamentId: 'masters', action: 'clear' });
+  r = await call('admin', '/api/commissioner/outreach', 'POST', { tournamentId: jar.playTid, action: 'clear' });
   assert.equal(r.json.members.find((m) => m.id === jar.bobId).textedAt, null);
   await call('bob', '/api/push/register', 'DELETE', { token: 'ab'.repeat(32) });
 });
@@ -164,17 +175,17 @@ await check('payout plan: checked, saved, and works out the amounts', async () =
 });
 
 await check('entry fee tracking: member says paid, commissioner confirms', async () => {
-  let r = await call('bob', '/api/entry-payments', 'POST', { tournamentId: 'masters', paid: true });
+  let r = await call('bob', '/api/entry-payments', 'POST', { tournamentId: jar.playTid, paid: true });
   assert.equal(r.status, 200, JSON.stringify(r.json));
-  assert.equal(r.json.pool.entryPayments.masters[jar.bobId], 'reported');
+  assert.equal(r.json.pool.entryPayments[jar.playTid][jar.bobId], 'reported');
   r = await call('admin', '/api/auth/session');
-  assert.equal(r.json.pool.entryPayments.masters[jar.bobId], 'reported');
-  r = await call('admin', '/api/commissioner/entry-payments', 'PATCH', { tournamentId: 'masters', userId: jar.bobId, status: 'confirmed' });
+  assert.equal(r.json.pool.entryPayments[jar.playTid][jar.bobId], 'reported');
+  r = await call('admin', '/api/commissioner/entry-payments', 'PATCH', { tournamentId: jar.playTid, userId: jar.bobId, status: 'confirmed' });
   assert.equal(r.status, 200, JSON.stringify(r.json));
   // Taking back "I paid" doesn't undo the commissioner's confirmation.
-  r = await call('bob', '/api/entry-payments', 'POST', { tournamentId: 'masters', paid: false });
-  assert.equal(r.json.pool.entryPayments.masters[jar.bobId], 'confirmed');
-  assert.equal((await call('bob', '/api/commissioner/entry-payments', 'PATCH', { tournamentId: 'masters', userId: jar.bobId, status: null })).status, 403);
+  r = await call('bob', '/api/entry-payments', 'POST', { tournamentId: jar.playTid, paid: false });
+  assert.equal(r.json.pool.entryPayments[jar.playTid][jar.bobId], 'confirmed');
+  assert.equal((await call('bob', '/api/commissioner/entry-payments', 'PATCH', { tournamentId: jar.playTid, userId: jar.bobId, status: null })).status, 403);
 });
 
 await check('push notification tokens register and unregister', async () => {
@@ -218,6 +229,84 @@ await check('one commissioner: hand over and back', async () => {
   assert.equal(closed.json.pool.picksOpen.masters, false);
   r = await call('bob', `/api/commissioner/members/${r.json.user.id}`, 'PATCH', { role: 'commissioner' });
   assert.equal(r.status, 200, JSON.stringify(r.json));
+});
+
+await check('tournaments this season: a new league plays only the events still to come', async () => {
+  assert.equal((await call('bob', '/api/commissioner/season-events')).status, 403, 'members cannot use it');
+  let r = await call('admin', '/api/commissioner/season-events');
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  jar.season = r.json.season;
+  assert.equal(r.json.events.length, 5);
+  for (const e of r.json.events) {
+    // Created just now: an event whose picks already locked teed off before the league existed.
+    assert.equal(e.status, e.locked ? 'before_start' : 'played', `${e.tournamentId} ${e.status}`);
+  }
+  // An earlier season was entirely before this league.
+  r = await call('admin', `/api/commissioner/season-events?season=${jar.season - 1}`);
+  for (const e of r.json.events) if (e.locked) assert.equal(e.status, 'before_start', `${e.tournamentId} ${jar.season - 1}`);
+  const session = await call('bob', '/api/auth/session');
+  const before = session.json.pool.seasonEvents?.[jar.season - 1] ?? {};
+  assert.ok(Object.values(before).every((s) => s === 'before_start'), 'members see which events are before the league started');
+});
+
+await check('skip / un-skip: allowed before picks lock, fixed after; skipped events take no picks', async () => {
+  // A commissioner who isn't the app admin (the app admin can override the rules).
+  let r = await call('sam', '/api/auth/register', 'POST', { firstName: 'Sam', lastName: 'Draw', email: email('sam'), phone: '5550000009', password: 'password123', joinCode: jar.code });
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  const samId = r.json.user.id;
+  const adminId = (await call('admin', '/api/auth/session')).json.user.id;
+  assert.equal((await call('admin', `/api/commissioner/members/${samId}`, 'PATCH', { role: 'commissioner' })).status, 200);
+  try {
+    r = await call('sam', '/api/commissioner/season-events');
+    assert.equal(r.status, 200, JSON.stringify(r.json));
+    const open = r.json.events.find((e) => !e.locked && e.status === 'played');
+    if (open) {
+      const tid = open.tournamentId;
+      r = await call('sam', '/api/commissioner/season-events', 'POST', { tournamentId: tid, season: jar.season, skipped: true });
+      assert.equal(r.status, 200, JSON.stringify(r.json));
+      assert.equal(r.json.pool.seasonEvents[jar.season][tid], 'skipped');
+      // No picks, entry fee or reminders for a skipped event.
+      r = await call('bob', '/api/roster', 'POST', { tournamentId: tid, roster: [1, 2, 3, 4, 5, 6], tieBreak: 280 });
+      assert.equal(r.status, 403, JSON.stringify(r.json));
+      assert.match(r.json.error, /isn't playing/);
+      r = await call('bob', '/api/entry-payments', 'POST', { tournamentId: tid, paid: true });
+      assert.notEqual(r.status, 200, 'no entry fee for a skipped event');
+      r = await call('bob', '/api/auth/session');
+      assert.equal(r.json.pool.payouts[tid], undefined, 'no payouts for a skipped event');
+      // Members can't skip; the commissioner can bring it back before it locks.
+      assert.equal((await call('bob', '/api/commissioner/season-events', 'POST', { tournamentId: tid, skipped: false })).status, 403);
+      r = await call('sam', '/api/commissioner/season-events', 'POST', { tournamentId: tid, season: jar.season, skipped: false });
+      assert.equal(r.status, 200, JSON.stringify(r.json));
+      assert.equal(r.json.pool.seasonEvents[jar.season]?.[tid], undefined);
+    }
+    // After the lock it's fixed (a finished season, or this season's events that already teed off).
+    r = await call('sam', '/api/commissioner/season-events', 'POST', { tournamentId: 'open', season: jar.season - 1, skipped: false });
+    assert.equal(r.status, 400, JSON.stringify(r.json));
+    const locked = (await call('sam', '/api/commissioner/season-events')).json.events.find((e) => e.locked);
+    if (locked) {
+      r = await call('sam', '/api/commissioner/season-events', 'POST', { tournamentId: locked.tournamentId, season: jar.season, skipped: locked.status === 'played' });
+      assert.equal(r.status, 400, JSON.stringify(r.json));
+      assert.match(r.json.error, /locked|before your league started/);
+    }
+    assert.equal((await call('sam', '/api/commissioner/season-events', 'POST', { tournamentId: 'nope', skipped: true })).status, 400);
+  } finally {
+    assert.equal((await call('sam', `/api/commissioner/members/${adminId}`, 'PATCH', { role: 'commissioner' })).status, 200);
+  }
+  // The app admin can override: bring back last season's Masters and PGA (before this league started).
+  for (const tid of ['masters', 'pga']) {
+    r = await call('admin', '/api/commissioner/season-events', 'POST', { tournamentId: tid, season: 2026, skipped: false });
+    assert.equal(r.status, 200, JSON.stringify(r.json));
+  }
+  assert.equal((await call('sam', '/api/leagues/leave', 'POST', { leagueId: jar.leagueId })).status, 200);
+});
+
+await check('a before-start event saves no results and stays out of league history', async () => {
+  const standings = [{ place: 1, name: 'Bob Birdie', points: 100, holesRemaining: 0, tieBreak: 280, golfers: [] }];
+  let r = await call('bob', '/api/standings-archive', 'POST', { tournamentId: 'players', year: 2026, standings });
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  assert.equal(r.json.skipped, 'not played by this league');
+  r = await call('bob', '/api/standings-archive?tournamentId=players');
+  assert.ok(!r.json.years.includes(2026));
 });
 
 await check('Past Results are kept per league', async () => {
@@ -594,6 +683,21 @@ if (CRON_SECRET) {
     await call('dana', '/api/commissioner/entry-fees', 'PATCH', { fees: { players: 20 } });
     r = await call('cron', at(20), 'GET', undefined, cron);
     assert.deepEqual(mine(r.json).missing, ['season-pool', 'payment', 'payouts']);
+    // A skipped tournament's fee doesn't count, and its reminders move to the next one the league plays.
+    const season = r.json.season;
+    if ((await call('dana', '/api/commissioner/season-events', 'POST', { tournamentId: 'players', season, skipped: true })).status === 200) {
+      r = await call('cron', at(20), 'GET', undefined, cron);
+      // Its first tournament is now the Masters, more than 4 weeks away: no reminder yet.
+      assert.equal(mine(r.json), undefined, JSON.stringify(mine(r.json)));
+      const mastersLock = Date.parse(r.json.setup.playersLockAt) + 30 * 86400000; // well inside the Masters' 4-week window
+      r = await call('cron', `/api/cron/renewal-reminders?dryRun=1&now=${new Date(mastersLock - 20 * 86400000).toISOString()}`, 'GET', undefined, cron);
+      const entry = mine(r.json);
+      if (entry) {
+        assert.equal(entry.nextEvent.tournamentId, 'masters');
+        assert.deepEqual(entry.missing, ['season-pool'], 'a free league once its only paid tournament is skipped');
+      }
+      assert.equal((await call('dana', '/api/commissioner/season-events', 'POST', { tournamentId: 'players', season, skipped: false })).status, 200);
+    }
     await call('dana', '/api/commissioner/entry-fees', 'PATCH', { paymentNote: 'Cash to Dana' });
     await call('dana', '/api/commissioner/payout-plan', 'PATCH', { plan: { places: [{ mode: 'rest', value: 0 }], roundTo: 5 } });
     r = await call('cron', at(20), 'GET', undefined, cron);

@@ -7,6 +7,7 @@ import { FOUNDER_POOL_ID, REQUIRED_GOLFERS, TOURNAMENT_LEADERBOARD_HEADER, TOURN
 import type { PoolPage } from '../pool-page-state';
 import { TournamentWordmark } from '../tournament-wordmark';
 import { PoweredBy } from '../powered-by';
+import { ExcludedEventCard } from '../excluded-event-card';
 
 // Moved out of app/page.tsx unchanged. `p` is the page's state (usePoolPage()).
 export function StandingsScreen({ p }: { p: PoolPage }) {
@@ -152,6 +153,10 @@ export function StandingsScreen({ p }: { p: PoolPage }) {
     window.addEventListener('resize', fit);
     return () => { ro.disconnect(); window.removeEventListener('resize', fit); };
   }, [showFutureTournamentView, selectedTournament, isMobile, baseArt]);
+  // The league isn't playing this event (skipped, or it teed off before the league started).
+  if (p.selectedExclusion) {
+    return <ExcludedEventCard p={p} tournamentId={selectedTournament} season={p.standingsSeason} status={p.selectedExclusion} />;
+  }
   return (
     <main
             style={{

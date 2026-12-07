@@ -4,6 +4,7 @@ import { TOURNAMENT_TAB_LOGOS, REPORT_TOURNAMENTS } from '../pool-data';
 import type { PoolPage } from '../pool-page-state';
 import { keyResolver, seasonComplete, seasonsIn, seasonStandings, TOURNAMENT_ORDER, useLeagueHistory, type HistoryRow } from './league-history';
 import { TournamentWordmark } from '../tournament-wordmark';
+import { playedTournaments } from '../lib/season-events';
 
 // Hall of Champions: the league's winners. Most titles across every season at the top, then each
 // season's champion and the winner of every major.
@@ -15,6 +16,7 @@ export function HallOfChampionsReport({ p }: { p: PoolPage }) {
   if (!events) return <div style={{ fontSize: 14, color: '#5b6b79' }}>Loading…</div>;
 
   const names = new Map(poolEntries.map((e) => [e.id, e.name]));
+  const joinedAt = new Map(poolEntries.map((e) => [e.id, e.joinedAt]));
   const display = (r: HistoryRow) => (r.id && names.get(r.id)) || r.name;
   const label = (tid: string) => REPORT_TOURNAMENTS.find((t) => t.id === tid)?.label ?? tid;
   const seasons = seasonsIn(events);
@@ -36,8 +38,9 @@ export function HallOfChampionsReport({ p }: { p: PoolPage }) {
   for (const e of events) for (const r of e.standings) if (r.place === 1) credit(keyOf(r), display(r), 'majors');
   const seasonChamps = new Map<number, { names: string[]; total: number }>();
   for (const season of seasons) {
-    if (!seasonComplete(events, season)) continue;
-    const rows = seasonStandings(events, season, names);
+    // A season's champion is crowned after the last major the league played that season.
+    if (!seasonComplete(events, season, playedTournaments(pool?.seasonEvents, season))) continue;
+    const rows = seasonStandings(events, season, names, joinedAt);
     const top = rows.filter((r) => r.total === rows[0]?.total && r.wins === rows[0]?.wins && r.best === rows[0]?.best);
     seasonChamps.set(season, { names: top.map((r) => r.name), total: rows[0]?.total ?? 0 });
     for (const r of top) credit(r.key, r.name, 'seasons');

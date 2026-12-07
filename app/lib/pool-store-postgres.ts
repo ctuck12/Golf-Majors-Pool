@@ -4,7 +4,8 @@ import { normalizeVenmoUsername } from './venmo';
 import { normalizePhone } from './phone';
 import { computePayouts, seasonPassShares, type PayoutPlan } from './payout-plan';
 import type { PaymentStatus } from './pool-store-shared';
-import { getTournamentMeta, latestStartedSeason, picksSeason } from './tournament-config';
+import { getTournamentMeta, latestStartedSeason, picksSeason, POOL_SEASONS } from './tournament-config';
+import { eventName, eventsLockedAt, isExcluded, isSeasonEventStatus, type SeasonEvents, type SeasonEventStatus } from './season-events';
 import { currentSeason, parsePassProduct, passPriceUsd, tierForLimit, tierInfo, type LeagueTier, type PassAction } from './league-passes';
 import { fetchPassPurchases } from './revenuecat';
 import {
@@ -71,7 +72,7 @@ type LeagueRow = {
 };
 
 // league_phone: a number the commissioner filled in for a member who hasn't added their own.
-type MemberRow = UserRow & { role: LeagueRole; league_phone?: string | null };
+type MemberRow = UserRow & { role: LeagueRole; league_phone?: string | null; joined_at?: Date };
 
 type RosterData = {
   rosters: Partial<Record<TournamentId, number[]>>;
@@ -175,6 +176,30 @@ async function requireActiveLeague(sql: AnySql, userId: string) {
   return league;
 }
 
+// The tournaments a league isn't playing, by season (see app/lib/season-events.ts).
+async function loadSeasonEvents(sql: AnySql, leagueId: string): Promise<SeasonEvents> {
+  const rows = await sql<{ season: number; tournament_id: string; status: string }[]>`
+    select season, tournament_id, status from league_season_events where league_id = ${leagueId}
+  `;
+  const events: SeasonEvents = {};
+  for (const row of rows) {
+    if (!isTournamentId(row.tournament_id) || !isSeasonEventStatus(row.status)) continue;
+    (events[row.season] ??= {})[row.tournament_id] = row.status;
+  }
+  return events;
+}
+
+// Stops anything being saved for an event the league isn't playing (picks, entry fees, reminders).
+async function assertLeaguePlays(sql: AnySql, league: { id: string; name: string }, tournamentId: TournamentId, season: number) {
+  const [row] = await sql<{ status: SeasonEventStatus }[]>`
+    select status from league_season_events where league_id = ${league.id} and season = ${season} and tournament_id = ${tournamentId}
+  `;
+  if (!row) return;
+  throw new Error(row.status === 'skipped'
+    ? `${league.name} isn't playing ${eventName(tournamentId)} this season, so there are no picks or entry fees for it.`
+    : `${league.name} started after ${eventName(tournamentId)} teed off, so it isn't part of your league's ${season} season.`);
+}
+
 async function loadPool(sql: AnySql, league: { id: string; name: string; join_code: string }): Promise<PublicPool> {
   const rows = await sql<{
     tournament_id: string;
@@ -208,8 +233,10 @@ async function loadPool(sql: AnySql, league: { id: string; name: string; join_co
     where r.league_id = ${league.id} and r.golfer_ids is not null and cardinality(r.golfer_ids) > 0
     group by r.tournament_id, r.season
   `;
+  const seasonEvents = await loadSeasonEvents(sql, league.id);
+  // Picks saved for an event the league later skipped are set aside (kept, in case it's un-skipped).
   const entriesFor = (tid: string, season: number) =>
-    counts.find((row) => row.tournament_id === tid && row.season === season)?.entries ?? 0;
+    isExcluded(seasonEvents, tid, season) ? 0 : counts.find((row) => row.tournament_id === tid && row.season === season)?.entries ?? 0;
   const entrantRows = await sql<{ tournament_id: string; season: number; user_id: string }[]>`
     select r.tournament_id, r.season, r.user_id
     from rosters r
@@ -238,6 +265,7 @@ async function loadPool(sql: AnySql, league: { id: string; name: string; join_co
     poolSeason,
     seasonPools,
     paymentNote: planRow?.payment_note ?? null,
+    seasonEvents,
   };
 
   for (const row of rows) {
@@ -277,7 +305,7 @@ async function loadPool(sql: AnySql, league: { id: string; name: string; join_co
   // else the league's plan applied to the pot (entry fee × entries), less the season pass share.
   for (const tid of TOURNAMENT_IDS) {
     const row = rows.find((r) => r.tournament_id === tid);
-    const season = payoutDisplaySeason(tid, (s) => entriesFor(tid, s));
+    const season = payoutDisplaySeason(tid, (s) => entriesFor(tid, s), (s) => isExcluded(seasonEvents, tid, s));
     const entries = entriesFor(tid, season);
     const fee = pool.entryFees![tid] ?? 0;
     const pot = fee * entries;
@@ -293,12 +321,14 @@ async function loadPool(sql: AnySql, league: { id: string; name: string; join_co
       const amounts = computePayouts(payoutPlan, pot - passShare, fee);
       if (amounts.first + amounts.second + amounts.third > 0) pool.payouts[tid] = amounts;
     }
-    const entrants = entrantRows.filter((r) => r.tournament_id === tid && r.season === season).map((r) => r.user_id);
+    const excluded = isExcluded(seasonEvents, tid, season);
+    if (excluded) delete pool.payouts[tid];
+    const entrants = excluded ? [] : entrantRows.filter((r) => r.tournament_id === tid && r.season === season).map((r) => r.user_id);
     pool.payoutInfo![tid] = { season, entries, pot, manual, entrants, ...(passShare > 0 ? { passShare } : {}) };
     const payments: Record<string, PaymentStatus> = {};
     const methods: Record<string, string> = {};
     for (const r of paymentRows) {
-      if (r.tournament_id !== tid || r.season !== season) continue;
+      if (excluded || r.tournament_id !== tid || r.season !== season) continue;
       payments[r.user_id] = r.status;
       if (r.method) methods[r.user_id] = r.method;
     }
@@ -327,9 +357,12 @@ async function loadRosterData(sql: AnySql, leagueId: string, userIds: string[]) 
   `;
 
   const now = new Date();
+  const seasonEvents = await loadSeasonEvents(sql, leagueId);
   for (const row of rows) {
     const data = byUser.get(row.user_id);
     if (!data || !isTournamentId(row.tournament_id)) continue;
+    // Picks for an event the league isn't playing don't count anywhere (kept for an un-skip).
+    if (isExcluded(seasonEvents, row.tournament_id, row.season)) continue;
     const tid = row.tournament_id;
     if (row.season !== picksSeason(tid, now)) {
       const past = (data.pastSeasons[row.season] ??= { rosters: {}, tieBreaks: {} });
@@ -361,7 +394,7 @@ async function loadPoolIds(sql: AnySql, userIds: string[]) {
 async function loadLeagueMembers(sql: AnySql, leagueId: string) {
   return sql<MemberRow[]>`
     select u.id, u.email, u.display_name, u.password_hash, u.password_salt, u.created_at, u.venmo, u.email_verified_at, u.venmo_declined, u.phone, u.tips, m.role,
-      m.phone as league_phone
+      m.phone as league_phone, m.joined_at
     from league_members m
     join users u on u.id = m.user_id
     where m.league_id = ${leagueId}
@@ -557,9 +590,11 @@ function payoutSeason(tournamentId: string) {
 
 // The event whose payouts show for a tournament: the upcoming one once anyone has picks in for it,
 // else the most recent one (so winners can still be paid after it ends).
-function payoutDisplaySeason(tournamentId: string, entriesIn: (season: number) => number) {
+// An event the league didn't play (skipped, or before it started) is never the one on show.
+function payoutDisplaySeason(tournamentId: string, entriesIn: (season: number) => number, excluded: (season: number) => boolean = () => false) {
   const upcoming = picksSeason(tournamentId);
-  return entriesIn(upcoming) > 0 ? upcoming : payoutSeason(tournamentId);
+  const latest = payoutSeason(tournamentId);
+  return entriesIn(upcoming) > 0 || excluded(latest) ? upcoming : latest;
 }
 
 async function loadPayoutsSent(sql: AnySql, leagueId: string) {
@@ -636,6 +671,8 @@ export async function getSessionContext(token: string | undefined): Promise<Sess
       tieBreaks: data.tieBreaks,
       ...(Object.keys(data.pastSeasons).length ? { pastSeasons: data.pastSeasons } : {}),
       ...(isCommissioner ? { venmo: member.venmo ?? null, phone: member.phone ?? member.league_phone ?? null } : {}),
+      // When they joined this league: events that locked before then show "Joined after this event".
+      ...(member.joined_at ? { joinedAt: member.joined_at.toISOString() } : {}),
       rosterSubmittedAt: resolveRosterSubmittedAt({
         displayName: member.display_name,
         createdAt: member.created_at.toISOString(),
@@ -661,6 +698,7 @@ export async function getSessionContext(token: string | undefined): Promise<Sess
       seasonPayoutPlan: pool.seasonPayoutPlan ?? null,
       poolSeason: pool.poolSeason,
       seasonPools: pool.seasonPools ?? {},
+      seasonEvents: pool.seasonEvents ?? {},
       // Members see only their own entry fee status; the commissioner sees everyone's.
       entryPayments: isCommissioner
         ? pool.entryPayments
@@ -756,6 +794,7 @@ export async function saveRosterForUser(userId: string, tournamentId: Tournament
   await requireMemberOf(sql, league.id, userId);
   const sanitizedRoster = sanitizeRoster(roster);
 
+  await assertLeaguePlays(sql, league, tournamentId, picksSeason(tournamentId));
   if (sanitizedRoster.length !== 6) {
     throw new Error('Roster must include exactly 6 valid golfers.');
   }
@@ -777,6 +816,7 @@ export async function saveTieBreakForUser(userId: string, tournamentId: Tourname
   const sql = db();
   const league = await requireActiveLeague(sql, userId);
   await requireMemberOf(sql, league.id, userId);
+  await assertLeaguePlays(sql, league, tournamentId, picksSeason(tournamentId));
   await sql`
     insert into rosters (league_id, user_id, tournament_id, season, tie_break)
     values (${league.id}, ${userId}, ${tournamentId}, ${picksSeason(tournamentId)}, ${tieBreak})
@@ -927,6 +967,7 @@ export async function updatePoolMember(requestingUserId: string, memberId: strin
       if (updates.rosters) {
         for (const tournamentId of TOURNAMENT_IDS) {
           if (!Object.prototype.hasOwnProperty.call(updates.rosters, tournamentId)) continue;
+          await assertLeaguePlays(sql, league, tournamentId, picksSeason(tournamentId));
           const roster = sanitizeRoster(updates.rosters[tournamentId]);
           // Only a complete roster gets a submission stamp; an existing stamp is kept either way.
           const stamp = roster.length === 6 ? new Date() : null;
@@ -946,6 +987,7 @@ export async function updatePoolMember(requestingUserId: string, memberId: strin
           if (!Object.prototype.hasOwnProperty.call(updates.tieBreaks, tournamentId)) continue;
           const value = updates.tieBreaks[tournamentId];
           if (value !== null && typeof value !== 'number') continue;
+          await assertLeaguePlays(sql, league, tournamentId, picksSeason(tournamentId));
           await sql`
             insert into rosters (league_id, user_id, tournament_id, season, tie_break)
             values (${league.id}, ${memberId}, ${tournamentId}, ${picksSeason(tournamentId)}, ${value})
@@ -1080,9 +1122,21 @@ export async function setTournamentStateEverywhere(
   return loadPool(db(), league);
 }
 
-// Everyone in any league (for the "picks are open" notification).
-export async function allLeagueMemberIds() {
-  const rows = await db()<{ user_id: string }[]>`select distinct user_id from league_members`;
+// SQL condition: the league (league_id of `alias`) plays this event (see league_season_events).
+function leaguePlaysSql(sql: AnySql, alias: string, tournamentId: string, season: number) {
+  return sql`not exists (
+    select 1 from league_season_events e
+    where e.league_id = ${sql(alias)}.league_id and e.season = ${season} and e.tournament_id = ${tournamentId}
+  )`;
+}
+
+// Everyone in any league (for the "picks are open" notification): with an event, only leagues playing it.
+export async function allLeagueMemberIds(event?: { tournamentId: TournamentId; season: number }) {
+  const sql = db();
+  const rows = await sql<{ user_id: string }[]>`
+    select distinct m.user_id from league_members m
+    where ${event ? leaguePlaysSql(sql, 'm', event.tournamentId, event.season) : sql`true`}
+  `;
   return rows.map((row) => row.user_id);
 }
 
@@ -1093,8 +1147,12 @@ export async function leagueCommissionerIds(leagueId: string) {
   return rows.map((row) => row.user_id);
 }
 
-export async function allCommissionerIds() {
-  const rows = await db()<{ user_id: string }[]>`select distinct user_id from league_members where role = 'commissioner'`;
+export async function allCommissionerIds(event?: { tournamentId: TournamentId; season: number }) {
+  const sql = db();
+  const rows = await sql<{ user_id: string }[]>`
+    select distinct m.user_id from league_members m
+    where m.role = 'commissioner' and ${event ? leaguePlaysSql(sql, 'm', event.tournamentId, event.season) : sql`true`}
+  `;
   return rows.map((row) => row.user_id);
 }
 
@@ -1139,7 +1197,12 @@ async function overrideSeason(sql: AnySql, leagueId: string, tournamentId: Tourn
     where league_id = ${leagueId} and tournament_id = ${tournamentId} and season = ${upcoming}
       and golfer_ids is not null and cardinality(golfer_ids) > 0
   `;
-  return (row?.n ?? 0) > 0 ? upcoming : payoutSeason(tournamentId);
+  if ((row?.n ?? 0) > 0) return upcoming;
+  const latest = payoutSeason(tournamentId);
+  const [excluded] = await sql`
+    select 1 from league_season_events where league_id = ${leagueId} and season = ${latest} and tournament_id = ${tournamentId}
+  `;
+  return excluded ? upcoming : latest;
 }
 
 // Go back to the league's payout plan for this tournament.
@@ -1259,6 +1322,15 @@ async function createLeagueTx(
       where league_id = ${DEFAULT_POOL_ID}
       on conflict do nothing
     `;
+    // A league created after some of this season's events teed off starts with the next one.
+    // (Events that teed off before the league existed aren't part of its seasons.)
+    for (const event of eventsLockedAt(new Date())) {
+      await sql`
+        insert into league_season_events (league_id, season, tournament_id, status)
+        values (${id}, ${event.season}, ${event.tournamentId}, 'before_start')
+        on conflict do nothing
+      `;
+    }
     return { id, name, joinCode };
   }
 }
@@ -1633,10 +1705,63 @@ export async function readLeagueHistory(leagueId: string) {
       coalesce((select jsonb_agg(jsonb_build_object('id', e->'id', 'name', e->'name', 'place', e->'place', 'points', e->'points'))
         from jsonb_array_elements(standings) e), '[]'::jsonb) as standings,
       payouts
-    from league_standings_archive
+    from league_standings_archive a
     where league_id = ${leagueId}
+      -- Not events the league skipped or started after (they don't count toward the season).
+      and not exists (select 1 from league_season_events e where e.league_id = a.league_id and e.season = a.season and e.tournament_id = a.tournament_id)
     order by season desc, tournament_id
   `;
+}
+
+// ── Tournaments this season (skip / un-skip) ─────────────────────────────────
+
+// The commissioner skips one of the season's tournaments, or brings it back. Only before that
+// event's picks lock (lockAtMs: its lock time, with any lock-time override); after that it's fixed.
+// An event from before the league started can't be brought back. The app admin can change either
+// at any time (to fix a mistake). Picks already saved for a skipped event are kept but don't count,
+// and come back if it's un-skipped.
+export async function setSeasonEvent(
+  requestingUserId: string,
+  input: { tournamentId: TournamentId; season: number; skipped: boolean; lockAtMs: number | null; asAppAdmin: boolean },
+) {
+  const { tournamentId, season, skipped } = input;
+  if (!isTournamentId(tournamentId)) throw new Error('Unknown tournament.');
+  // A scheduled season, or the one under way / next (before its dates are added to the schedule).
+  if (!POOL_SEASONS.includes(season) && (season < currentSeason() || season > currentSeason() + 1)) {
+    throw new Error('That season is not on the schedule.');
+  }
+  return db().begin(async (sql) => {
+    const league = await requireActiveLeague(sql, requestingUserId);
+    if (league.role !== 'commissioner') throw new Error('Only the commissioner can choose which tournaments the league plays.');
+    const name = eventName(tournamentId, true);
+    if (!input.asAppAdmin) {
+      if (season < currentSeason()) throw new Error(`The ${season} season is over, so its tournaments can't be changed.`);
+      const [state] = await sql<{ lineup_locked: boolean | null; state_season: number | null }[]>`
+        select lineup_locked, state_season from league_tournaments where league_id = ${league.id} and tournament_id = ${tournamentId}
+      `;
+      const lockedByHand = state?.lineup_locked === true && (state.state_season ?? 2026) === season;
+      if (lockedByHand || (input.lockAtMs !== null && Date.now() >= input.lockAtMs)) {
+        throw new Error(`${name} picks have already locked for ${season}, so it can't be ${skipped ? 'skipped' : 'un-skipped'} now.`);
+      }
+    }
+    const [current] = await sql<{ status: SeasonEventStatus }[]>`
+      select status from league_season_events where league_id = ${league.id} and season = ${season} and tournament_id = ${tournamentId}
+    `;
+    if (skipped) {
+      if (current?.status === 'before_start') throw new Error(`${name} was before your league started, so it isn't part of your ${season} season already.`);
+      await sql`
+        insert into league_season_events (league_id, season, tournament_id, status, set_by)
+        values (${league.id}, ${season}, ${tournamentId}, 'skipped', ${requestingUserId})
+        on conflict (league_id, season, tournament_id) do update set status = 'skipped', set_by = excluded.set_by, updated_at = now()
+      `;
+    } else {
+      if (current?.status === 'before_start' && !input.asAppAdmin) {
+        throw new Error(`${name} teed off before your league started, so it can't be added to your ${season} season.`);
+      }
+      await sql`delete from league_season_events where league_id = ${league.id} and season = ${season} and tournament_id = ${tournamentId}`;
+    }
+    return loadPool(sql, league);
+  });
 }
 
 // ── Push notification tokens and audiences ──────────────────────────────────
@@ -1671,7 +1796,8 @@ export async function leagueMemberIds(leagueId: string, exceptUserId?: string) {
 // Every member of each league with picks open for an event: their role, time zone and whether
 // they've saved any picks (for the evening-before reminders).
 export async function leaguePickStatus(tournamentId: TournamentId, season: number) {
-  return db()<{ league_id: string; league_name: string; user_id: string; role: string; time_zone: string | null; picked: boolean }[]>`
+  const sql = db();
+  return sql<{ league_id: string; league_name: string; user_id: string; role: string; time_zone: string | null; picked: boolean }[]>`
     select l.id as league_id, l.name as league_name, m.user_id, m.role, u.time_zone,
       exists (
         select 1 from rosters r
@@ -1683,6 +1809,7 @@ export async function leaguePickStatus(tournamentId: TournamentId, season: numbe
     join league_members m on m.league_id = lt.league_id
     join users u on u.id = m.user_id
     where lt.tournament_id = ${tournamentId} and lt.picks_open = true and coalesce(lt.state_season, 2026) = ${season}
+      and ${leaguePlaysSql(sql, 'lt', tournamentId, season)}
   `;
 }
 
@@ -1693,7 +1820,8 @@ export async function setUserTimeZone(userId: string, zone: string) {
 
 // Members of leagues with picks open for an event who haven't made picks yet.
 export async function membersMissingPicks(tournamentId: TournamentId, season: number) {
-  const rows = await db()<{ user_id: string }[]>`
+  const sql = db();
+  const rows = await sql<{ user_id: string }[]>`
     select distinct m.user_id
     from league_tournaments lt
     join league_members m on m.league_id = lt.league_id
@@ -1701,15 +1829,18 @@ export async function membersMissingPicks(tournamentId: TournamentId, season: nu
       and r.season = ${season} and r.golfer_ids is not null and cardinality(r.golfer_ids) > 0
     where lt.tournament_id = ${tournamentId} and lt.picks_open = true and coalesce(lt.state_season, 2026) = ${season}
       and r.user_id is null
+      and ${leaguePlaysSql(sql, 'lt', tournamentId, season)}
   `;
   return rows.map((row) => row.user_id);
 }
 
 // Members (in any league) who picked a golfer for an event.
 export async function membersWhoPicked(tournamentId: TournamentId, season: number, golferId: number) {
-  const rows = await db()<{ user_id: string }[]>`
-    select distinct user_id from rosters
-    where tournament_id = ${tournamentId} and season = ${season} and ${golferId} = any(golfer_ids)
+  const sql = db();
+  const rows = await sql<{ user_id: string }[]>`
+    select distinct r.user_id from rosters r
+    where r.tournament_id = ${tournamentId} and r.season = ${season} and ${golferId} = any(r.golfer_ids)
+      and ${leaguePlaysSql(sql, 'r', tournamentId, season)}
   `;
   return rows.map((row) => row.user_id);
 }
@@ -1717,7 +1848,8 @@ export async function membersWhoPicked(tournamentId: TournamentId, season: numbe
 // For "in the money" alerts: every league with picks in for an event, how many places it pays
 // (its typed-in amounts for this event, else its payout plan), and each entry's golfers.
 export async function leaguesForPlacingAlerts(tournamentId: TournamentId, season: number) {
-  const leagues = await db()<{
+  const sql = db();
+  const leagues = await sql<{
     id: string;
     name: string;
     payout_plan: PayoutPlan | null;
@@ -1730,8 +1862,9 @@ export async function leaguesForPlacingAlerts(tournamentId: TournamentId, season
     from leagues l
     left join league_tournaments lt on lt.league_id = l.id and lt.tournament_id = ${tournamentId}
     where exists (select 1 from rosters r where r.league_id = l.id and r.tournament_id = ${tournamentId} and r.season = ${season})
+      and not exists (select 1 from league_season_events e where e.league_id = l.id and e.season = ${season} and e.tournament_id = ${tournamentId})
   `;
-  const rosters = await db()<{ league_id: string; user_id: string; golfer_ids: number[] }[]>`
+  const rosters = await sql<{ league_id: string; user_id: string; golfer_ids: number[] }[]>`
     select r.league_id, r.user_id, r.golfer_ids
     from rosters r
     join league_members m on m.league_id = r.league_id and m.user_id = r.user_id
@@ -1761,10 +1894,12 @@ export async function pushTokensByUser(userIds: string[]) {
 
 // Everyone with picks in for an event, in any league.
 export async function membersWithPicks(tournamentId: TournamentId, season: number) {
-  const rows = await db()<{ user_id: string }[]>`
+  const sql = db();
+  const rows = await sql<{ user_id: string }[]>`
     select distinct r.user_id from rosters r
     join league_members m on m.league_id = r.league_id and m.user_id = r.user_id
     where r.tournament_id = ${tournamentId} and r.season = ${season} and r.golfer_ids is not null and cardinality(r.golfer_ids) > 0
+      and ${leaguePlaysSql(sql, 'r', tournamentId, season)}
   `;
   return rows.map((row) => row.user_id);
 }
@@ -1784,6 +1919,7 @@ export async function reportEntryPayment(userId: string, tournamentId: Tournamen
   await db().begin(async (sql) => {
     const league = await requireActiveLeague(sql, userId);
     const season = await overrideSeason(sql, league.id, tournamentId);
+    if (paid) await assertLeaguePlays(sql, league, tournamentId, season);
     if (paid) {
       await sql`
         insert into league_entry_payments (league_id, tournament_id, season, user_id, status, method)
@@ -1807,6 +1943,7 @@ export async function setEntryPaymentStatus(requestingUserId: string, tournament
     const [member] = await sql`select 1 from league_members where league_id = ${league.id} and user_id = ${memberId}`;
     if (!member) throw new Error('That member is not in your league.');
     const season = await overrideSeason(sql, league.id, tournamentId);
+    if (status) await assertLeaguePlays(sql, league, tournamentId, season);
     if (status) {
       await sql`
         insert into league_entry_payments (league_id, tournament_id, season, user_id, status)
@@ -1832,6 +1969,7 @@ export async function claimReminder(requestingUserId: string, tournamentId: Tour
   return db().begin(async (sql) => {
     const league = await requireCommissionerLeague(sql, requestingUserId);
     const season = kind === 'picks' ? picksSeason(tournamentId) : await overrideSeason(sql, league.id, tournamentId);
+    await assertLeaguePlays(sql, league, tournamentId, season);
     const claimed = await sql`
       insert into league_reminders_sent (league_id, tournament_id, season, kind) values (${league.id}, ${tournamentId}, ${season}, ${kind})
       on conflict (league_id, tournament_id, season, kind) do update set sent_at = now()
@@ -2118,6 +2256,7 @@ export async function sendOutreachPush(userId: string, tournamentId: string, mes
   const sql = db();
   const league = await requireCommissionerLeague(sql, userId);
   const season = picksSeason(tournamentId);
+  await assertLeaguePlays(sql, league, tournamentId as TournamentId, season);
   const members = await outreachMembers(sql, league.id, userId, tournamentId, season);
   // Members who already made their picks don't get it.
   const needed = members.filter((m) => !m.picked);
@@ -2139,6 +2278,7 @@ export async function recordOutreachText(userId: string, tournamentId: string, m
   const sql = db();
   const league = await requireCommissionerLeague(sql, userId);
   const season = picksSeason(tournamentId);
+  await assertLeaguePlays(sql, league, tournamentId as TournamentId, season);
   for (const memberId of memberIds) {
     await sql`insert into league_texts (league_id, tournament_id, season, user_id, kind) values (${league.id}, ${tournamentId}, ${season}, ${memberId}, ${kind})`;
   }

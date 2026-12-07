@@ -1,5 +1,6 @@
 'use client';
 
+import { eventStatus, joinedAfterEvent } from '@/app/lib/season-events';
 import { Fragment, type CSSProperties } from 'react';
 import { Search } from 'lucide-react';
 import { TOURNAMENTS, getPlayerFlag, getFlagSrc, getCountryLabel, PICK_HISTORY_NAMES, pgaPhoto, playerPhotoSrc, photoOnError, REPORT_OPTIONS, REPORT_TOURNAMENTS, POOL_SEASONS, REPORT_TOURNAMENT_SOLID, PPS_ALL_BAR_GRADIENT, REPORT_TOURNAMENT_CHIP, formatLeaderboardPosition, type TournamentId } from '../pool-data';
@@ -242,8 +243,12 @@ export function ReportsScreen({ p }: { p: PoolPage }) {
                                     </div>
                                   );
                                 })()}
-                                {!picksRevealedForYear(event.id, reportYear) ? (
+                                {eventStatus(pool?.seasonEvents, event.id, reportYear) ? (
+                                  <div style={{ color: '#8a99a6', fontSize: 14 }}>— {eventStatus(pool?.seasonEvents, event.id, reportYear) === 'skipped' ? `Skipped by your league in ${reportYear}.` : 'Before your league started.'}</div>
+                                ) : !picksRevealedForYear(event.id, reportYear) ? (
                                   <div style={{ color: '#6b7b88', fontSize: 14, lineHeight: 1.5 }}>Picks are hidden until this tournament begins.</div>
+                                ) : entry.joinedAt && joinedAfterEvent(entry.joinedAt, event.id, reportYear) && historyPlayers.length === 0 ? (
+                                  <div style={{ color: '#8a99a6', fontSize: 14 }}>— Joined after this event.</div>
                                 ) : historyPlayers.length > 0 ? (
                                   <div style={isMobile ? { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6 } : { display: 'flex', flexWrap: 'wrap', gap: '10px 12px' }}>
                                     {historyPlayers.map((player) => {

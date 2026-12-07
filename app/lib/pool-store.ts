@@ -109,10 +109,14 @@ export const pushTokensByUser = async (userIds: string[]) => (await postgresOnly
 export const membersWithPicks = async (tournamentId: TournamentId, season: number) => (await postgresOnly()).membersWithPicks(tournamentId, season);
 export const setTournamentStateEverywhere = async (userId: string, tournamentId: TournamentId, change: { picksOpen?: boolean; locked?: boolean }) =>
   (await postgresOnly()).setTournamentStateEverywhere(userId, tournamentId, change);
-export const allLeagueMemberIds = async () => (await postgresOnly()).allLeagueMemberIds();
-export const allCommissionerIds = async () => (await postgresOnly()).allCommissionerIds();
+export const allLeagueMemberIds = async (event?: { tournamentId: TournamentId; season: number }) => (await postgresOnly()).allLeagueMemberIds(event);
+export const allCommissionerIds = async (event?: { tournamentId: TournamentId; season: number }) => (await postgresOnly()).allCommissionerIds(event);
 export const setSeasonSettings = async (userId: string, enabled: boolean, fee: number | null, plan: PayoutPlan | null) =>
   (await postgresOnly()).setSeasonSettings(userId, enabled, fee, plan);
+export const setSeasonEvent = async (
+  userId: string,
+  input: { tournamentId: TournamentId; season: number; skipped: boolean; lockAtMs: number | null; asAppAdmin: boolean },
+) => (await postgresOnly()).setSeasonEvent(userId, input);
 export const readLeagueHistory = async (leagueId: string) => (await postgresOnly()).readLeagueHistory(leagueId);
 export const setPaymentNote = async (userId: string, note: string | null) =>
   (await postgresOnly()).setPaymentNote(userId, note);

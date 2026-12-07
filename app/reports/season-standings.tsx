@@ -10,6 +10,7 @@ import { TOURNAMENT_TAB_LOGOS, REPORT_TOURNAMENTS } from '../pool-data';
 import type { PoolPage } from '../pool-page-state';
 import { seasonComplete, seasonsIn, seasonStandings, TOURNAMENT_ORDER, useLeagueHistory } from './league-history';
 import { TournamentWordmark } from '../tournament-wordmark';
+import { eventStatus, playedTournaments } from '../lib/season-events';
 
 // Season Standings: every member's points added up across the season's majors, the season
 // champion once The Open is final, and, in a season the league runs a season-long pool, what each
@@ -28,11 +29,19 @@ export function SeasonStandingsReport({ p }: { p: PoolPage }) {
   if (error) return <div style={{ fontSize: 14, color: '#a61b1b' }}>{error}</div>;
   if (!events) return <div style={{ fontSize: 14, color: '#5b6b79' }}>Loading…</div>;
 
+  const label = (tid: string) => REPORT_TOURNAMENTS.find((t) => t.id === tid)?.label ?? tid;
   const names = new Map(poolEntries.map((e) => [e.id, e.name]));
   const venmoById = new Map(poolEntries.map((e) => [e.id, e.venmo ?? null]));
-  const rows = seasonStandings(events, season, names);
-  const complete = seasonComplete(events, season);
+  const joinedAt = new Map(poolEntries.map((e) => [e.id, e.joinedAt]));
+  const rows = seasonStandings(events, season, names, joinedAt);
+  // The majors the league plays this season (a skipped one, or one before the league started, shows "—").
+  const inSeason = playedTournaments(pool?.seasonEvents, season);
+  const excludedStatus = (tid: string) => eventStatus(pool?.seasonEvents, tid, season);
+  const complete = seasonComplete(events, season, inSeason);
   const played = TOURNAMENT_ORDER.filter((tid) => events.some((e) => e.season === season && e.tournamentId === tid));
+  const skippedNames = TOURNAMENT_ORDER.filter((tid) => excludedStatus(tid) === 'skipped').map((tid) => label(tid));
+  const beforeNames = TOURNAMENT_ORDER.filter((tid) => excludedStatus(tid) === 'before_start').map((tid) => label(tid));
+  const anyJoinedLate = rows.some((r) => Object.keys(r.joinedAfter).length > 0);
   // Money only for a season the league ran a season-long pool in; the standings show regardless.
   const seasonPool = pool?.seasonPools?.[season];
   const fee = seasonPool?.enabled ? seasonPool.fee ?? 0 : 0;
@@ -41,7 +50,6 @@ export function SeasonStandingsReport({ p }: { p: PoolPage }) {
   const payouts = fee > 0 && plan ? computePayouts(plan, pot, fee) : null;
   const amounts = payouts ? [payouts.first, payouts.second, payouts.third] : [];
   const isCommissioner = pool?.role === 'commissioner';
-  const label = (tid: string) => REPORT_TOURNAMENTS.find((t) => t.id === tid)?.label ?? tid;
 
   // Equal totals (and wins, and best finish) share a rank.
   const ranks: number[] = [];
@@ -89,7 +97,7 @@ export function SeasonStandingsReport({ p }: { p: PoolPage }) {
             </div>
           ) : (
             <div style={{ fontSize: 13.5, color: '#3d4b58' }}>
-              {played.length} of 5 majors final: {played.map(label).join(', ')}.
+              {played.length} of {inSeason.length} majors final: {played.map(label).join(', ')}.
             </div>
           )}
 
@@ -128,7 +136,7 @@ export function SeasonStandingsReport({ p }: { p: PoolPage }) {
               <span>#</span>
               <span>Member</span>
               {!isMobile ? TOURNAMENT_ORDER.map((tid) => (
-                <span key={tid} style={{ textAlign: 'center' }}>
+                <span key={tid} style={{ textAlign: 'center', opacity: excludedStatus(tid) ? 0.35 : 1, filter: excludedStatus(tid) ? 'grayscale(1)' : undefined }}>
                   {TOURNAMENT_TAB_LOGOS[tid] ? <TournamentWordmark id={tid} alt={label(tid)} width={60} height={20} /> : label(tid)}
                 </span>
               )) : null}
@@ -153,7 +161,8 @@ export function SeasonStandingsReport({ p }: { p: PoolPage }) {
                     </span>
                     {!isMobile ? TOURNAMENT_ORDER.map((tid) => {
                       const r = row.byTournament[tid];
-                      return <span key={tid} style={{ textAlign: 'center', fontSize: 13, color: r ? '#0f1720' : '#b6c2cc', fontWeight: r?.place === 1 ? 900 : 600 }}>{r ? r.points.toLocaleString() : '—'}</span>;
+                      const late = row.joinedAfter[tid];
+                      return <span key={tid} title={late ? 'Joined after this event' : undefined} style={{ textAlign: 'center', fontSize: 13, color: r ? '#0f1720' : '#b6c2cc', fontWeight: r?.place === 1 ? 900 : 600 }}>{r ? r.points.toLocaleString() : '—'}</span>;
                     }) : null}
                     <span style={{ textAlign: 'right', fontSize: 16, fontWeight: 900, color: '#0f1720' }}>{row.total.toLocaleString()}</span>
                     <ChevronDown size={16} color="#8a99a6" style={{ transform: open ? 'rotate(180deg)' : 'none' }} />
@@ -162,10 +171,15 @@ export function SeasonStandingsReport({ p }: { p: PoolPage }) {
                     <div style={{ padding: '4px 12px 12px 52px', display: 'grid', gap: 4, background: '#fbfdfe' }}>
                       {TOURNAMENT_ORDER.map((tid) => {
                         const r = row.byTournament[tid];
+                        const excluded = excludedStatus(tid);
+                        const why = excluded === 'skipped' ? 'Skipped by the league'
+                          : excluded === 'before_start' ? 'Before the league started'
+                          : row.joinedAfter[tid] ? 'Joined after this event'
+                          : 'Not played / not final';
                         return (
-                          <div key={tid} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: r ? '#3d4b58' : '#9aa7b2' }}>
+                          <div key={tid} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 13, color: r ? '#3d4b58' : '#9aa7b2' }}>
                             <span>{label(tid)}</span>
-                            <span>{r ? `${ordinal(r.place)} · ${r.points.toLocaleString()} pts` : 'Not played / not final'}</span>
+                            <span>{r ? `${ordinal(r.place)} · ${r.points.toLocaleString()} pts` : `— ${why}`}</span>
                           </div>
                         );
                       })}
@@ -175,6 +189,18 @@ export function SeasonStandingsReport({ p }: { p: PoolPage }) {
               );
             })}
           </div>
+          {skippedNames.length || beforeNames.length || anyJoinedLate ? (
+            // One short line: what each "—" means (not counted), only for the reasons that appear.
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '2px 14px', fontSize: 12, color: '#6b7b88', lineHeight: 1.5 }}>
+              {[
+                skippedNames.length ? 'Skipped by the league' : null,
+                beforeNames.length ? 'Before the league started' : null,
+                anyJoinedLate ? 'Joined after this event' : null,
+              ].filter(Boolean).map((text) => (
+                <span key={text} style={{ whiteSpace: 'nowrap' }}>— {text}</span>
+              ))}
+            </div>
+          ) : null}
         </>
       )}
     </div>

@@ -176,6 +176,28 @@ The agent can also send a new code to the account's own address (§16).
   tournament."), but the commissioner can enter them for you (Member Management → the member →
   "Manage or Submit Picks", works after the lock too). Point them to their commissioner. The agent
   never enters or changes picks.
+- **Which tournaments a league plays:** every league plays all five unless:
+  - **Started mid-season:** a league created after a tournament's picks locked doesn't play that
+    tournament that season (or anything in an earlier season). Its tab shows "Not part of <League>'s
+    <year> season — your league started with <first event>", and those events show "—" in Season
+    Standings. This is fixed; it can't be added back by the commissioner.
+  - **Skipped:** every tournament is "Playing" by default. The commissioner can switch one to
+    "Skipped" for the season (Admin → Tournaments This Season, also the "Tournaments this season"
+    row of the Get ready checklist), and back, any time **before its picks lock**. After the lock
+    it's fixed. A skipped tournament's tab is dimmed and shows a "Skipped" card when tapped; the app
+    opens on the next tournament the league plays instead.
+  - The card's badge reads "Skipped · <year>" or "Missed · <year>" (started mid-season).
+  - A skipped / missed tournament has no picks ("<League> isn't playing <event> this season"
+    when someone tries), no entry fee, no reminders or notifications for that league, and doesn't
+    count in Season Standings, the season championship or the Hall of Champions. The season is
+    complete after the last tournament the league plays.
+  - Picks saved before a tournament was skipped are kept but don't count; they come back if it's
+    un-skipped before the lock.
+  - Wrong tournament skipped after the lock, or a league wants an earlier event added back: escalate
+    (only Golf Majors Pool can change it after the lock).
+- **Joined mid-season:** a member who joined after a tournament's picks locked shows "—" ("Joined
+  after this event") for it in Season Standings, not a 0; their season total is just what they played.
+  They still count toward the season pool's pot like everyone else in the standings.
 - **Withdrawn / disqualified golfer:** no substitutions after the lock. The golfer keeps the points
   they earned before withdrawing; the missed-cut penalty (−10) does not apply to a withdrawal.
 
@@ -337,6 +359,8 @@ Key points:
   again later.").
 - After it's final: "Pay Winners"; results save to Past Results (Reports → "Pool Standings History");
   season standings in Reports → "Season Standings"; winners in Reports → "Hall of Champions".
+- Not playing a tournament (e.g. The Open)? Admin → "Tournaments This Season" → Skipped, before its picks
+  lock. See §7 "Which tournaments a league plays".
 - New join code: "Make a new code" in Invite & Leagues — old codes and links stop working, current
   members are unaffected.
 - Step down: Member Management → the member → "Make Commissioner (hand over the role)" (tap twice to
@@ -351,9 +375,6 @@ Key points:
 - Picks open/lock, the lock time, WD/DQ marks, round leaders and the winner's tiebreak score are set
   by Golf Majors Pool for every league ("Picks open and lock for every league at once, so only Golf
   Majors Pool can change them.").
-- "Add Members" in Member Management currently fails with "Enter a valid mobile number, like
-  (555) 123-4567." (a known bug: the form has no phone field). Until it's fixed, invite people with
-  the code or link so they make their own account.
 - Creating a new league is not open to everyone yet ("Creating new leagues opens soon.").
 - League names are unique across the app (ignoring capitals and extra spaces). "A league with that
   name already exists. Please choose a different name." → pick another name. Names are 3 to 60 characters.

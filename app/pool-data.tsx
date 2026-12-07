@@ -4,6 +4,7 @@
 
 import type { PayoutPlan } from './lib/payout-plan';
 import type { PayoutInfo } from './lib/pool-store-shared';
+import type { SeasonEvents } from './lib/season-events';
 import { isNativeApp } from './native-bridge';
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { type LeagueSummary } from './league-panel';
@@ -961,6 +962,8 @@ export type PoolInfo = {
   // The current pool season and each season's season-long pool setting (missing: not decided yet).
   poolSeason?: number;
   seasonPools?: Record<number, { enabled: boolean; fee: number | null; plan: PayoutPlan | null }>;
+  // Tournaments the league isn't playing, by season ('skipped' or 'before_start'); missing = played.
+  seasonEvents?: SeasonEvents;
   // Entry fee status per tournament, by member id (members get only their own).
   entryPayments?: Partial<Record<TournamentId, Record<string, 'reported' | 'confirmed'>>>;
   // How each member says they paid (same scope as entryPayments).
@@ -983,6 +986,8 @@ export type PoolEntry = {
   phone?: string | null;
   // Earlier seasons' picks, by year (rosters / tieBreaks above are each tournament's current season).
   pastSeasons?: SeasonPicks['pastSeasons'];
+  // When they joined the league (events that locked before then show "Joined after this event").
+  joinedAt?: string;
 };
 
 export type CommissionerMember = AuthUser;
@@ -1482,10 +1487,27 @@ export function getTournamentCardStatuses(now = new Date()) {
   return statuses;
 }
 
+// `excluded`: tournaments the league isn't playing (skipped, or before it started). The default
+// moves on to the next tournament the league does play (or, at the end of the season, back to the
+// last one it played); the excluded one only shows if tapped.
 export function getDefaultTournamentId(
   statuses: Partial<Record<TournamentId, TournamentCardStatus>>,
+  now?: Date,
+  excluded?: (id: TournamentId) => boolean,
+): TournamentId {
+  const id = defaultTournamentIgnoringExclusions(statuses, now);
+  if (!excluded || !excluded(id)) return id;
+  // The next one the league plays this season, else the latest one it played.
+  const start = TOURNAMENTS.findIndex((t) => t.id === id);
+  const later = TOURNAMENTS.slice(start + 1).find((t) => !excluded(t.id));
+  const earlier = TOURNAMENTS.slice(0, start).reverse().find((t) => !excluded(t.id));
+  return (later ?? earlier)?.id ?? id;
+}
+
+function defaultTournamentIgnoringExclusions(
+  statuses: Partial<Record<TournamentId, TournamentCardStatus>>,
   now?: Date
-) {
+): TournamentId {
   const priority: Array<NonNullable<TournamentCardStatus>['label']> = ['IN PROGRESS', 'ACTIVE', 'UP NEXT'];
 
   // On the Monday a tournament concludes, keep showing that tournament in standings.

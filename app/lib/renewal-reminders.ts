@@ -26,17 +26,35 @@ export const DAY = 24 * 60 * 60 * 1000;
 
 export type SeasonEvent = { id: string; lockAt: number };
 
-// The season's tournaments with their scheduled pick-lock times, in order.
-export function seasonEvents(season: number): SeasonEvent[] {
-  return TOURNAMENT_KEYS.map((id) => ({ id, lockAt: Date.parse(getTournamentMeta(id, season)?.lockAtUtc ?? '') }))
+// The season's tournaments with their scheduled pick-lock times, in order. `excluded`: tournaments
+// a league isn't playing this season (skipped, or before the league started; see
+// league_season_events), left out.
+export function seasonEvents(season: number, excluded: ReadonlySet<string> = new Set()): SeasonEvent[] {
+  return TOURNAMENT_KEYS.filter((id) => !excluded.has(id))
+    .map((id) => ({ id, lockAt: Date.parse(getTournamentMeta(id, season)?.lockAtUtc ?? '') }))
     .filter((e) => !Number.isNaN(e.lockAt));
 }
 
+// Each league's excluded tournaments for a season: league id -> tournament ids.
+export async function excludedEventsByLeague(season: number) {
+  const rows = await db()<{ league_id: string; tournament_id: string }[]>`
+    select league_id, tournament_id from league_season_events where season = ${season}
+  `;
+  const map = new Map<string, Set<string>>();
+  for (const r of rows) {
+    if (!map.has(r.league_id)) map.set(r.league_id, new Set());
+    map.get(r.league_id)!.add(r.tournament_id);
+  }
+  return map;
+}
+const NONE: ReadonlySet<string> = new Set();
+
 type Reminder = { kind: string; tournamentId: string; urgent: boolean; next: SeasonEvent | null };
 
-// Which reminder is due now for a league that needs renewing, if any.
-export function dueRenewalReminder(season: number, now: number): Reminder | null {
-  const next = seasonEvents(season).find((e) => e.lockAt > now) ?? null;
+// Which reminder is due now for a league that needs renewing, if any. `excluded`: tournaments the
+// league isn't playing this season (it's reminded before the next one it does play).
+export function dueRenewalReminder(season: number, now: number, excluded: ReadonlySet<string> = NONE): Reminder | null {
+  const next = seasonEvents(season, excluded).find((e) => e.lockAt > now) ?? null;
   if (!next) return null; // the season's majors are all under way or over
   const untilLock = next.lockAt - now;
   if (untilLock <= 7 * DAY) return { kind: 'renew-week', tournamentId: next.id, urgent: true, next };
@@ -51,11 +69,13 @@ export function lockText(lockAt: number) {
   });
 }
 
-export type RenewalCandidate = { leagueId: string; leagueName: string; userId: string; email: string; displayName: string };
+export type RenewalCandidate = { leagueId: string; leagueName: string; userId: string; email: string; displayName: string; due: Reminder };
 
 // The leagues that would get a renewal reminder now (not yet sent this one).
 export async function planRenewalReminders(now = new Date()) {
   const season = currentSeason(now);
+  // `due`: the reminder for a league playing every tournament; each league's own (which skips
+  // the tournaments it isn't playing) is on its entry.
   const due = dueRenewalReminder(season, now.getTime());
   if (!due) return { season, due: null, leagues: [] as RenewalCandidate[] };
   const sql = db();
@@ -65,23 +85,31 @@ export async function planRenewalReminders(now = new Date()) {
     join league_members m on m.league_id = l.id and m.role = 'commissioner'
     join users u on u.id = m.user_id
     where l.plan <> 'founder' and l.paid_season = ${season - 1}
-      and not exists (
-        select 1 from league_reminders_sent s
-        where s.league_id = l.id and s.tournament_id = ${due.tournamentId} and s.season = ${season} and s.kind = ${due.kind}
-      )
   `;
-  const leagues = rows.map((r) => ({ leagueId: r.id, leagueName: r.name, userId: r.user_id, email: r.email, displayName: r.display_name }));
+  const sentRows = await sql<{ league_id: string; tournament_id: string; kind: string }[]>`
+    select league_id, tournament_id, kind from league_reminders_sent where season = ${season} and kind like 'renew-%'
+  `;
+  const sent = new Set(sentRows.map((r) => `${r.league_id}|${r.tournament_id}|${r.kind}`));
+  const excluded = await excludedEventsByLeague(season);
+  const leagues: RenewalCandidate[] = [];
+  for (const r of rows) {
+    const leagueDue = dueRenewalReminder(season, now.getTime(), excluded.get(r.id) ?? NONE);
+    if (!leagueDue || sent.has(`${r.id}|${leagueDue.tournamentId}|${leagueDue.kind}`)) continue;
+    leagues.push({ leagueId: r.id, leagueName: r.name, userId: r.user_id, email: r.email, displayName: r.display_name, due: leagueDue });
+  }
   return { season, due, leagues };
 }
 
 export async function sendRenewalReminders(now = new Date()) {
-  const { season, due, leagues } = await planRenewalReminders(now);
+  const { season, leagues } = await planRenewalReminders(now);
   const messaged: string[] = [];
-  if (!due) return { season, sent: 0, userIds: messaged };
 
   const sql = db();
   let sent = 0;
+  const kinds = new Set<string>();
   for (const league of leagues) {
+    const due = league.due;
+    kinds.add(due.kind);
     // Once per league per reminder (the key includes the season).
     const claimed = await sql`
       insert into league_reminders_sent (league_id, tournament_id, season, kind)
@@ -111,5 +139,5 @@ export async function sendRenewalReminders(now = new Date()) {
     messaged.push(league.userId);
     sent++;
   }
-  return { season, kind: due.kind, sent, userIds: messaged };
+  return { season, kind: [...kinds].join(',') || null, sent, userIds: messaged };
 }

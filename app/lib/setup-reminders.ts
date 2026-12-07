@@ -1,9 +1,9 @@
 import { db } from './db';
 import { currentSeason } from './league-passes';
 import { appAdminEmails } from './pool-store-shared';
-import { isEmailConfigured, sendSetupReminderEmail, type SetupChecklistItem } from './email';
+import { isEmailConfigured, sendSetupReminderEmail, type SetupChecklistItem, type SetupReminderEmailInput } from './email';
 import { sendPushToUsers } from './push';
-import { DAY, EVENT_NAMES, lockText, seasonEvents, type SeasonEvent } from './renewal-reminders';
+import { DAY, EVENT_NAMES, excludedEventsByLeague, lockText, seasonEvents, type SeasonEvent } from './renewal-reminders';
 
 // "Set up your pool" reminders: for leagues that are active for the season (renewed, or founder
 // leagues, which never expire) whose commissioner hasn't finished the "Get ready" checklist at
@@ -33,17 +33,22 @@ import { DAY, EVENT_NAMES, lockText, seasonEvents, type SeasonEvent } from './re
 //   - the app admin's own leagues are left out (the admin doesn't get the Get ready card);
 //   - a dormant league (made before this season, nobody else in it, no picks last season) gets
 //     one email a season and no push.
+// Tournaments a league isn't playing this season (skipped, or before the league started; see
+// league_season_events) are left out for that league: "the next major" is the next one it plays,
+// its first played tournament stands in for The Players, the email's key dates list only the
+// tournaments it plays, and a skipped tournament's entry fee doesn't make it a paid league.
 
 export type SetupKind = 'setup-4wk' | 'setup-10d' | 'setup-week';
 export const SETUP_KEY = 'season-setup';
 
 export type SetupDue = { kind: SetupKind; next: SeasonEvent };
 
-export function dueSetupReminder(season: number, now: number): SetupDue | null {
-  const next = seasonEvents(season).find((e) => e.lockAt > now);
+export function dueSetupReminder(season: number, now: number, excluded?: ReadonlySet<string>): SetupDue | null {
+  const events = seasonEvents(season, excluded);
+  const next = events.find((e) => e.lockAt > now);
   if (!next) return null;
   const untilLock = next.lockAt - now;
-  if (next.id === 'players') {
+  if (next.id === events[0].id) { // the league's first tournament of the season (usually The Players)
     if (untilLock <= 10 * DAY) return { kind: 'setup-10d', next };
     if (untilLock <= 28 * DAY) return { kind: 'setup-4wk', next };
     return null;
@@ -144,19 +149,27 @@ export function setupPushText(leagueName: string, season: number, due: SetupDue,
   return { title, body };
 }
 
+// SQL condition: the league plays tournament t.tournament_id this season.
+function playedSql(sql: ReturnType<typeof db>, season: number) {
+  return sql`not exists (
+    select 1 from league_season_events e where e.league_id = t.league_id and e.season = ${season} and e.tournament_id = t.tournament_id
+  )`;
+}
+
 type Row = {
   id: string; name: string; join_code: string; created_at: Date;
   user_id: string; email: string; display_name: string;
   venmo_enabled: boolean; has_venmo: boolean; has_note: boolean; payout_places: number | null;
   pool_decided: boolean; pool_enabled: boolean | null; pool_fee: number | null;
   min_fee: number | null; max_fee: number | null; member_count: number; played_last_season: boolean;
-  already_sent: boolean; setup_sent_this_season: boolean; league_recent: boolean; user_recent: boolean; recently_renewed: boolean;
+  setup_sent: string[]; league_recent: boolean; user_recent: boolean; recently_renewed: boolean;
 };
 
 export type SetupPlanEntry = {
   leagueId: string; leagueName: string; joinCode: string; userId: string; email: string; displayName: string;
   memberCount: number; dormant: boolean; channels: ('push' | 'email')[];
   state: SetupState; missing: SetupStepKey[]; push: { title: string; body: string };
+  due: SetupDue; keyDates: { name: string; lockText: string }[];
 };
 export type SetupSkip = { leagueId: string; leagueName: string; reason: string };
 
@@ -164,13 +177,15 @@ export type SetupSkip = { leagueId: string; leagueName: string; reason: string }
 // messaged today (the renewal reminder wins).
 export async function planSetupReminders(now = new Date(), excludeUserIds: Iterable<string> = []) {
   const season = currentSeason(now);
+  // `due`: the reminder for a league playing every tournament; each league's own is on its entry.
   const due = dueSetupReminder(season, now.getTime());
   const players = seasonEvents(season).find((e) => e.id === 'players') ?? null;
   const base = { season, due, playersLockAt: players ? new Date(players.lockAt).toISOString() : null };
-  if (!due) return { ...base, leagues: [] as SetupPlanEntry[], skipped: [] as SetupSkip[] };
+  const t = now.getTime();
+  if (!seasonEvents(season).some((e) => e.lockAt > t)) return { ...base, leagues: [] as SetupPlanEntry[], skipped: [] as SetupSkip[] };
 
   const sql = db();
-  const t = now.getTime();
+  const excluded = await excludedEventsByLeague(season);
   const seasonStart = new Date(Date.UTC(season - 1, 8, 1)); // September 1
   const rows = await sql<Row[]>`
     select l.id, l.name, l.join_code, l.created_at,
@@ -178,21 +193,17 @@ export async function planSetupReminders(now = new Date(), excludeUserIds: Itera
       l.venmo_enabled, coalesce(u.venmo, '') <> '' as has_venmo, coalesce(trim(l.payment_note), '') <> '' as has_note,
       case when l.payout_plan is null then null else coalesce(jsonb_array_length(l.payout_plan -> 'places'), 0) end as payout_places,
       p.league_id is not null as pool_decided, p.enabled as pool_enabled, p.fee as pool_fee,
-      (select min(t.entry_fee) from league_tournaments t where t.league_id = l.id and t.entry_fee > 0) as min_fee,
-      (select max(t.entry_fee) from league_tournaments t where t.league_id = l.id and t.entry_fee > 0) as max_fee,
+      (select min(t.entry_fee) from league_tournaments t where t.league_id = l.id and t.entry_fee > 0 and ${playedSql(sql, season)}) as min_fee,
+      (select max(t.entry_fee) from league_tournaments t where t.league_id = l.id and t.entry_fee > 0 and ${playedSql(sql, season)}) as max_fee,
       (select count(*) from league_members mm where mm.league_id = l.id)::int as member_count,
       exists (
         select 1 from rosters r where r.league_id = l.id and r.season = ${season - 1}
           and r.golfer_ids is not null and cardinality(r.golfer_ids) > 0
       ) as played_last_season,
-      exists (
-        select 1 from league_reminders_sent s
-        where s.league_id = l.id and s.tournament_id = ${SETUP_KEY} and s.season = ${season} and s.kind = ${due.kind}
-      ) as already_sent,
-      exists (
-        select 1 from league_reminders_sent s
+      array(
+        select s.kind from league_reminders_sent s
         where s.league_id = l.id and s.tournament_id = ${SETUP_KEY} and s.season = ${season}
-      ) as setup_sent_this_season,
+      ) as setup_sent,
       exists (
         select 1 from league_reminders_sent s
         where s.league_id = l.id and (s.kind like 'renew-%' or s.kind like 'setup-%')
@@ -222,6 +233,9 @@ export async function planSetupReminders(now = new Date(), excludeUserIds: Itera
   const leagues: SetupPlanEntry[] = [];
   const skipped: SetupSkip[] = [];
   for (const r of rows) {
+    const leagueExcluded = excluded.get(r.id);
+    const due = dueSetupReminder(season, t, leagueExcluded);
+    if (!due) continue;
     const state: SetupState = {
       seasonPool: { decided: r.pool_decided, enabled: r.pool_enabled === true, fee: r.pool_fee },
       fees: { min: r.min_fee, max: r.max_fee },
@@ -232,8 +246,8 @@ export async function planSetupReminders(now = new Date(), excludeUserIds: Itera
     if (missing.length === 0) continue; // all set
     const dormant = new Date(r.created_at) < seasonStart && r.member_count <= 1 && !r.played_last_season;
     const skip = (reason: string) => skipped.push({ leagueId: r.id, leagueName: r.name, reason });
-    if (r.already_sent) { skip(`${due.kind} already sent`); continue; }
-    if (dormant && r.setup_sent_this_season) { skip('dormant league: one reminder a season'); continue; }
+    if (r.setup_sent.includes(due.kind)) { skip(`${due.kind} already sent`); continue; }
+    if (dormant && r.setup_sent.length > 0) { skip('dormant league: one reminder a season'); continue; }
     const age = t - new Date(r.created_at).getTime();
     if (age >= 0 && age < 3 * DAY) { skip('league created in the last 3 days'); continue; }
     if (r.recently_renewed) { skip('renewed in the last 3 days'); continue; }
@@ -244,21 +258,45 @@ export async function planSetupReminders(now = new Date(), excludeUserIds: Itera
       leagueId: r.id, leagueName: r.name, joinCode: r.join_code, userId: r.user_id, email: r.email, displayName: r.display_name,
       memberCount: r.member_count, dormant, channels: dormant ? ['email'] : ['push', 'email'],
       state, missing, push: setupPushText(r.name, season, due, state),
+      due, keyDates: keyDates(season, t, leagueExcluded),
     });
   }
   return { ...base, leagues, skipped };
 }
 
+// The league's tournaments still to come, for the email's key dates.
+function keyDates(season: number, now: number, excluded?: ReadonlySet<string>) {
+  return seasonEvents(season, excluded)
+    .filter((e) => e.lockAt > now)
+    .map((e) => ({ name: EVENT_NAMES[e.id], lockText: keyDateText(e.lockAt) }));
+}
+
+// The setup reminder email for one planned league.
+export function setupReminderEmailInput(league: SetupPlanEntry, season: number): SetupReminderEmailInput {
+  return {
+    to: league.email,
+    displayName: league.displayName,
+    leagueName: league.leagueName,
+    season,
+    summary: missingSummary(league.state, season),
+    checklist: setupChecklist(league.state, season),
+    memberCount: league.memberCount,
+    joinCode: league.joinCode,
+    nextEventName: EVENT_NAMES[league.due.next.id],
+    nextLockText: lockText(league.due.next.lockAt),
+    keyDates: league.keyDates,
+    urgent: league.due.kind !== 'setup-4wk',
+  };
+}
+
 export async function sendSetupReminders(now = new Date(), excludeUserIds: Iterable<string> = []) {
   const plan = await planSetupReminders(now, excludeUserIds);
-  const { season, due } = plan;
-  if (!due) return { season, sent: 0 };
+  const { season } = plan;
   const sql = db();
-  const keyDates = seasonEvents(season)
-    .filter((e) => e.lockAt > now.getTime())
-    .map((e) => ({ name: EVENT_NAMES[e.id], lockText: keyDateText(e.lockAt) }));
   let sent = 0;
+  const kinds = new Set<string>();
   for (const league of plan.leagues) {
+    const due = league.due;
     const claimed = await sql`
       insert into league_reminders_sent (league_id, tournament_id, season, kind)
       values (${league.leagueId}, ${SETUP_KEY}, ${season}, ${due.kind})
@@ -270,22 +308,10 @@ export async function sendSetupReminders(now = new Date(), excludeUserIds: Itera
       await sendPushToUsers([league.userId], { ...league.push, data: { tab: 'Commissioner Hub' } }).catch(() => 0);
     }
     if (isEmailConfigured()) {
-      await sendSetupReminderEmail({
-        to: league.email,
-        displayName: league.displayName,
-        leagueName: league.leagueName,
-        season,
-        summary: missingSummary(league.state, season),
-        checklist: setupChecklist(league.state, season),
-        memberCount: league.memberCount,
-        joinCode: league.joinCode,
-        nextEventName: EVENT_NAMES[due.next.id],
-        nextLockText: lockText(due.next.lockAt),
-        keyDates,
-        urgent: due.kind !== 'setup-4wk',
-      }).catch(() => {});
+      await sendSetupReminderEmail(setupReminderEmailInput(league, season)).catch(() => {});
     }
+    kinds.add(due.kind);
     sent++;
   }
-  return { season, kind: due.kind, sent };
+  return { season, kind: [...kinds].join(',') || null, sent };
 }

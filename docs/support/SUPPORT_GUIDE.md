@@ -316,8 +316,9 @@ Golf Majors Pool for every league at once, not by commissioners.
   account (0 = notifications aren't on for any device).
 - Website: no push notifications; email is used for codes, resets, and renewal and setup reminders.
 - **Season reminders for commissioners (push + email, mid-morning US time):**
-  - *Renew:* a league that hasn't renewed its season pass gets reminders when the season starts
-    (Sept 1), about 3 weeks before The Players, and the week of each major still to come.
+  - *Renew:* a league that hasn't renewed its season pass gets reminders about
+    3 weeks before The Players (or the league's first tournament), and the week of each major still
+    to come. Nothing is sent in the fall.
   - *Set up your pool:* a league that is active for the season (renewed, or free founder league) but
     whose "Get ready" checklist in Admin isn't done: season-long pool yes/no for this season, entry
     fees plus how members pay (Venmo or a payment note), and a payout plan. A league with no entry

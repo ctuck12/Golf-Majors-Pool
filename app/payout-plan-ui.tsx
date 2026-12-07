@@ -5,7 +5,8 @@ import { Minus, Plus } from 'lucide-react';
 import { computePayouts, ordinal, planProblem, type PayoutMode, type PayoutPlan, type PayoutRule } from './lib/payout-plan';
 import { formatMoney } from './lib/venmo';
 import { ErrorText, Modal, primaryButton, secondaryButton, sectionLabel } from './venmo-ui';
-import type { PayoutInfo, TournamentId } from './lib/pool-store-shared';
+import type { PassPayback, PayoutInfo, TournamentId } from './lib/pool-store-shared';
+import { PassPaybackNote } from './pass-payback-note';
 
 // Commissioner tool: the league's payout plan (how the pot is split, for every tournament) and,
 // for the current tournament, what it pays right now, with exact amounts as a one-off override.
@@ -236,7 +237,13 @@ export function PayoutPlanModal<P>({
   onPool,
   onOpenEntryFees,
   onClose,
+  passPayback,
+  leagueName = 'Your league',
+  tournaments = [],
 }: {
+  passPayback?: PassPayback | null;
+  leagueName?: string;
+  tournaments?: { id: TournamentId; label: string }[];
   plan: PayoutPlan | null;
   tournamentId: TournamentId;
   tournamentLabel: string;
@@ -292,7 +299,7 @@ export function PayoutPlanModal<P>({
         <PlanEditor
           initialPlan={plan}
           fee={entryFee}
-          passShare={current?.passShare ?? 0}
+          passShare={current?.passShare || passPayback?.shares[tournamentId] || 0}
           defaultEntries={Math.max(info?.entries || memberCount || 10, 1)}
           saveLabel="Save payout plan"
           onSave={async (draft) => {
@@ -307,6 +314,8 @@ export function PayoutPlanModal<P>({
 
   return (
     <Modal compact title="Payouts" onClose={onClose}>
+      <PassPaybackNote payback={passPayback} leagueName={leagueName} tournaments={tournaments} current={tournamentId} />
+
       {/* ── Right now ─────────────────────────────────────────────── */}
       <div style={{ background: '#f4f8fb', border: '1px solid #e2e9ef', borderRadius: 14, padding: 14, display: 'grid', gap: 10 }}>
         <div style={{ ...sectionLabel, marginBottom: 0 }}>{tournamentLabel} right now</div>

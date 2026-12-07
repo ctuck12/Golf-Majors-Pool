@@ -3,7 +3,7 @@
 // from when they lived in page.tsx.
 
 import type { PayoutPlan } from './lib/payout-plan';
-import type { PayoutInfo } from './lib/pool-store-shared';
+import type { PassPayback, PayoutInfo } from './lib/pool-store-shared';
 import type { SeasonEvents } from './lib/season-events';
 import { isNativeApp } from './native-bridge';
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
@@ -956,6 +956,7 @@ export type PoolInfo = {
   // How the league splits the pot, and per tournament the entries, pot and whether amounts were typed in.
   payoutPlan?: PayoutPlan | null;
   payoutInfo?: Partial<Record<TournamentId, PayoutInfo>>;
+  passPayback?: PassPayback;
   // How to pay the entry fee when it isn't through the commissioner's Venmo.
   paymentNote?: string | null;
   seasonFee?: number | null;

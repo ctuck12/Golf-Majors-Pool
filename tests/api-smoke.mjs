@@ -598,6 +598,41 @@ if (SUPPORT_TOKEN) {
       assert.match((await pressConfirm(token, 'code', '123456')).html, /already used/);
     });
 
+    await check('the season pass is paid back evenly over the tournaments the league plays', async () => {
+      const league = await leagueFor(`Payback ${unique}`);
+      const [admin] = await sql`select id from users where email = ${ADMIN_EMAIL}`;
+      const now = new Date();
+      const passSeason = now.getUTCMonth() >= 8 ? now.getUTCFullYear() + 1 : now.getUTCFullYear();
+      await sql`update leagues set plan = 'small', member_limit = 12, paid_season = ${passSeason} where id = ${league.id}`;
+      await sql`insert into league_purchases (id, user_id, product_id, store, league_id, action, season, redeemed_at)
+        values (${`smoke-payback-${unique}`}, ${admin.id}, 'gmp.season.12', 'app_store', ${league.id}, 'renew', ${passSeason}, now())`;
+      let r = await call('admin', '/api/auth/session');
+      assert.equal(r.json.pool.id, league.id);
+      const payback = r.json.pool.passPayback;
+      assert.ok(payback, 'the commissioner sees the payback plan');
+      assert.equal(payback.paid, 24.99);
+      const sum = (shares) => Object.values(shares).reduce((a, b) => a + b, 0);
+      // Only tournaments still to come this season are played by a brand-new league.
+      const played = Object.keys(payback.shares);
+      assert.equal(sum(payback.shares), 25, JSON.stringify(payback));
+      // Skip one: the full $25 is split over one fewer tournament, and nothing comes from the skipped one.
+      const skip = played.find((tid) => (r.json.pool.seasonEvents?.[passSeason]?.[tid] ?? null) === null);
+      const res = await call('admin', '/api/commissioner/season-events', 'POST', { tournamentId: skip, season: passSeason, skipped: true });
+      if (res.status === 200) {
+        r = await call('admin', '/api/auth/session');
+        const after = r.json.pool.passPayback;
+        assert.equal(after.shares[skip], undefined, JSON.stringify(after));
+        assert.equal(Object.keys(after.shares).length, played.length - 1);
+        assert.equal(sum(after.shares), 25, JSON.stringify(after));
+        const amounts = Object.values(after.shares);
+        assert.ok(Math.max(...amounts) - Math.min(...amounts) <= 1, 'even, to the dollar');
+      }
+      // Members never see it.
+      await register('pip', 'Pip', 'Pitch', league.code);
+      r = await call('pip', '/api/auth/session');
+      assert.equal(r.json.pool.passPayback, undefined);
+    });
+
     if (REVENUECAT_MOCK_PORT) {
       await check('request-apply-pass: only an unused pass the commissioner can use, asks when unsure, applies on confirm', async () => {
         const joId = await register('jo', 'Jo', 'Jigger');

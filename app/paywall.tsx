@@ -217,6 +217,10 @@ export function PaywallModal<T extends SessionLike>({
 
         <div style={{ padding: 20, display: 'grid', gap: 16 }}>
           <div style={{ fontSize: 14, color: '#5b6b79', lineHeight: 1.5 }}>{intro}</div>
+          <div style={{ fontSize: 13, color: '#173b63', lineHeight: 1.45, background: '#eef6ff', border: '1px solid #c9dcf2', borderRadius: 12, padding: '9px 12px' }}>
+            <b>You get it back.</b> If your league has entry fees, the app works the pass cost into the payouts: it comes out of the
+            pots evenly, split over the tournaments your league plays, before winners are paid.
+          </div>
 
           {/* Name and unused (already paid) passes work anywhere; buying a new pass is app-only. */}
           {purchasesAvailable || usableUnused.length > 0 ? (

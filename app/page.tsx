@@ -1098,6 +1098,8 @@ export default function Page() {
             onPool={(next) => setPool((current) => (current ? { ...current, ...next } : next))}
             onAddVenmo={() => { setEntryFeesOpen(false); setVenmoModalOpen(true); }}
             venmoEnabled={pool.venmoEnabled !== false}
+            passPayback={pool.passPayback ?? null}
+            leagueName={pool.name}
             onVenmoEnabled={async (enabled) => {
               const res = await fetch('/api/commissioner/venmo', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled }) });
               const payload = (await res.json().catch(() => ({}))) as SessionPayload & { error?: string };
@@ -1198,6 +1200,9 @@ export default function Page() {
             onPool={(next) => setPool((current) => (current ? { ...current, ...next } : next))}
             onOpenEntryFees={() => { setPayoutPlanOpen(false); setEntryFeesOpen(true); }}
             onClose={() => setPayoutPlanOpen(false)}
+            passPayback={pool.passPayback ?? null}
+            leagueName={pool.name}
+            tournaments={TOURNAMENTS.map((t) => ({ id: t.id as TournamentId, label: t.name }))}
           />
         ) : null}
 

@@ -7,7 +7,8 @@ import { VenmoMark } from './venmo-mark';
 import { GmpBadge } from './gmp-badge';
 import { FitTitle } from './fit-title';
 import { FounderPopupLogo } from './founder-popup-logo';
-import type { PayoutSent, TournamentId } from './lib/pool-store-shared';
+import type { PassPayback, PayoutSent, TournamentId } from './lib/pool-store-shared';
+import { PassPaybackNote } from './pass-payback-note';
 import {
   formatMoney,
   formatVenmo,
@@ -458,8 +459,13 @@ export function EntryFeesModal<P>({
   onAddVenmo,
   venmoEnabled = true,
   onVenmoEnabled,
+  passPayback,
+  leagueName = 'Your league',
 }: {
   open: boolean;
+  // The season pass cost and how it's paid back from the pots (see PassPaybackNote).
+  passPayback?: PassPayback | null;
+  leagueName?: string;
   // Whether this league uses Venmo, and how to change that (the commissioner can switch any time).
   venmoEnabled?: boolean;
   onVenmoEnabled?: (enabled: boolean) => Promise<void>;
@@ -621,6 +627,8 @@ export function EntryFeesModal<P>({
           {firstTime ? <><b>$30 is recommended</b> and filled in for you. Change any of them, or clear one for no fee that tournament.</> : 'Leave one blank for no fee that tournament.'}
         </div>
       </div>
+
+      <PassPaybackNote payback={passPayback} leagueName={leagueName} tournaments={tournaments} />
 
       <ErrorText>{error}</ErrorText>
       <button type="button" onClick={() => void save()} disabled={busy} style={{ ...primaryButton(busy), padding: '11px 16px' }}>

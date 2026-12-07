@@ -287,21 +287,47 @@ async function loadPool(sql: AnySql, league: { id: string; name: string; join_co
     select product_id, season, redeemed_at from league_purchases
     where league_id = ${league.id} and redeemed_at is not null
   `;
-  const sharesBySeason = new Map<number, number[]>();
+  // Only the tournaments the league plays that season share the cost (skip The Players and the
+  // pass is split over the other four), so the commissioner is always paid back in full.
+  const playedIds = (season: number) => TOURNAMENT_IDS.filter((id) => !isExcluded(seasonEvents, id, season));
+  const passesFor = (season: number) =>
+    // Upgrades saved before they recorded a season count toward the season they were bought in.
+    passRows
+      .filter((r) => (r.season ?? currentSeason(r.redeemed_at)) === season)
+      .map((r) => ({ usd: passPriceUsd(r.product_id), at: r.redeemed_at.getTime() }));
+  const sharesBySeason = new Map<number, Partial<Record<TournamentId, number>>>();
   const passShareFor = (tid: TournamentId, season: number) => {
     if (!sharesBySeason.has(season)) {
-      // Upgrades saved before they recorded a season count toward the season they were bought in.
-      const passes = passRows
-        .filter((r) => (r.season ?? currentSeason(r.redeemed_at)) === season)
-        .map((r) => ({ usd: passPriceUsd(r.product_id), at: r.redeemed_at.getTime() }));
-      const events = TOURNAMENT_IDS.map((id) => {
+      const passes = passesFor(season);
+      const ids = playedIds(season);
+      const events = ids.map((id) => {
         const lock = getTournamentMeta(id, season)?.lockAtUtc;
         return { lockAt: lock ? Date.parse(lock) : Infinity, pot: (pool.entryFees![id] ?? 0) * entriesFor(id, season) };
       });
-      sharesBySeason.set(season, passes.length ? seasonPassShares(passes, events) : TOURNAMENT_IDS.map(() => 0));
+      const shares = passes.length ? seasonPassShares(passes, events) : ids.map(() => 0);
+      sharesBySeason.set(season, Object.fromEntries(ids.map((id, i) => [id, shares[i]])));
     }
-    return sharesBySeason.get(season)![TOURNAMENT_IDS.indexOf(tid)];
+    return sharesBySeason.get(season)![tid] ?? 0;
   };
+  // The plan for this season, before any pot is known: what the pass cost and how much each
+  // tournament the league plays pays back (shown to the commissioner on Entry Fees and Payouts).
+  {
+    const season = currentSeason();
+    const passes = passesFor(season);
+    if (passes.length) {
+      const ids = playedIds(season);
+      const events = ids.map((id) => {
+        const lock = getTournamentMeta(id, season)?.lockAtUtc;
+        return { lockAt: lock ? Date.parse(lock) : Infinity, pot: Infinity };
+      });
+      const planned = seasonPassShares(passes, events);
+      pool.passPayback = {
+        season,
+        paid: Math.round(passes.reduce((sum, p) => sum + p.usd, 0) * 100) / 100,
+        shares: Object.fromEntries(ids.map((id, i) => [id, planned[i]])),
+      };
+    }
+  }
 
   // Payouts for each tournament's event on show: amounts the commissioner typed in for that event,
   // else the league's plan applied to the pot (entry fee × entries), less the season pass share.
@@ -732,6 +758,8 @@ export async function getSessionContext(token: string | undefined): Promise<Sess
       demoSalaries: league.is_demo ? league.demo_salaries ?? null : null,
       venmo: league.venmo_enabled !== false ? leagueVenmo(members) : null,
       payoutsSent,
+      // What the season pass cost and how it's paid back: the commissioner's business only.
+      passPayback: isCommissioner ? pool.passPayback : undefined,
       announcement,
     },
     entries,

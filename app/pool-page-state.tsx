@@ -511,18 +511,22 @@ export function usePoolPage() {
   const tabExclusion = (tid: TournamentId) => eventStatus(pool?.seasonEvents, tid, tabSeason(tid));
   // The tournament a tab opens on: the current/next one, skipping tournaments the league isn't playing.
   const autoTournament = (statuses: typeof tournamentCardStatuses, at: Date) => {
-    const id = getDefaultTournamentId(statuses, at, (tid) => Boolean(eventStatus(
+    const shownExcluded = (tid: TournamentId) => Boolean(eventStatus(
       pool?.seasonEvents, tid,
       statuses[tid]?.label === 'LOCKED' ? (latestStartedSeason(tid, at) ?? picksSeason(tid, at)) : picksSeason(tid, at),
-    )));
-    return id;
+    ));
+    const id = getDefaultTournamentId(statuses, at, shownExcluded);
+    if (!shownExcluded(id)) return id;
+    // Nothing shown is one the league played (a new league in the off-season): go by the coming season.
+    return getDefaultTournamentId(statuses, at, (tid) => Boolean(eventStatus(pool?.seasonEvents, tid, picksSeason(tid, at))));
   };
   const selectedExclusion = eventStatus(pool?.seasonEvents, selectedTournament, standingsSeason);
   const entriesTournamentId = getDefaultTournamentId(tournamentCardStatuses, new Date(), (tid) => Boolean(eventStatus(pool?.seasonEvents, tid, picksSeason(tid, new Date(nowTick)))));
   // Once the league's tournaments load, move an automatically chosen tab off one it isn't playing
   // (a tab the member tapped stays put).
   const seasonEventsKey = JSON.stringify(pool?.seasonEvents ?? {});
-  const [seenSeasonEventsKey, setSeenSeasonEventsKey] = useState(seasonEventsKey);
+  // Starts empty so the first render checks too (the league can already be loaded from cache).
+  const [seenSeasonEventsKey, setSeenSeasonEventsKey] = useState('');
   if (seenSeasonEventsKey !== seasonEventsKey) {
     setSeenSeasonEventsKey(seasonEventsKey);
     if (selectedTournament === lastAutoTournament) {

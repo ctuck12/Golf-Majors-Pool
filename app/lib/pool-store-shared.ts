@@ -79,6 +79,9 @@ export type PublicPool = {
   // Per tournament: the event the payouts are for, its entries and pot, and whether the
   // commissioner typed the amounts in (manual) rather than the plan working them out.
   payoutInfo?: Partial<Record<TournamentId, PayoutInfo>>;
+  // Commissioners: this season's pass cost and the planned payback from each tournament the league
+  // plays (whole dollars; the actual share can be smaller when a pot is, and the rest rolls on).
+  passPayback?: PassPayback;
   // How to pay the entry fee when it isn't through the commissioner's Venmo.
   paymentNote?: string | null;
   // The season championship's buy-in and payout plan for the current season (null unless the league
@@ -104,6 +107,8 @@ export type PaymentStatus = 'reported' | 'confirmed';
 
 // passShare: what comes out of this pot first to pay the commissioner back for the season pass.
 export type PayoutInfo = { season: number; entries: number; pot: number; manual: boolean; entrants?: string[]; passShare?: number };
+
+export type PassPayback = { season: number; paid: number; shares: Partial<Record<TournamentId, number>> };
 
 export type LeagueContact = { id: string; name: string; email: string; venmo?: string | null };
 

@@ -171,7 +171,8 @@ looks like a real data problem, escalate.
     (Sept 1), about 3 weeks before The Players, and the week of each major still to come.
   - *Set up your pool:* a league that is active for the season (renewed, or free founder league) but
     whose "Get ready" checklist in Admin isn't done: season-long pool yes/no for this season, entry
-    fees plus how members pay (Venmo or a payment note), and a payout plan. Sent about 4 weeks before
+    fees plus how members pay (Venmo or a payment note), and a payout plan. A league with no entry
+    fees counts as a free league: only the season-long pool question is needed. Sent about 4 weeks before
     The Players, again in the last 10 days before it, and once in the week before the next major for a
     league still not set up after The Players. At most three a season, never more than one reminder
     a day per commissioner (renewal goes first), and they stop as soon as the checklist is done. The

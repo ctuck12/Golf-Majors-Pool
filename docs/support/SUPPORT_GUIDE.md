@@ -179,6 +179,11 @@ Point commissioners to the Commissioner Guide in the app (Admin). Key points:
 - After it's final: "Pay Winners"; results save to Past Results; season standings in Reports.
 - New join code: generate one in the league panel — old codes and links stop working, current members
   are unaffected.
+- Add someone directly: Member Management → "Add a new member" (display name, email, password) →
+  "Create member". No phone number is needed there: the new member is asked for their mobile number
+  ("Add your mobile number") the first time they sign in. The commissioner shares the email and
+  password with them. Inviting with the join code or invite link also works, and lets people pick
+  their own password.
 - Step down: Member Management → the member → "Make Commissioner".
 - Creating a new league is not open to everyone yet ("Creating new leagues opens soon.").
 - League names are unique across the app (ignoring capitals and extra spaces). "A league with that

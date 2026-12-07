@@ -46,14 +46,18 @@ export async function POST(request: Request) {
       displayName?: string;
       email?: string;
       password?: string;
+      phone?: string;
     };
 
-    // New members join the commissioner's own league.
+    // New members join the commissioner's own league. The form has no phone field: the member is
+    // asked for their mobile number on the "Add your mobile number" screen when they first sign in.
     const member = await registerUser({
       displayName: body.displayName ?? '',
       email: body.email ?? '',
       password: body.password ?? '',
       joinCode: session.pool.joinCode,
+      phone: body.phone ?? '',
+      phoneOptional: true,
     });
 
     return NextResponse.json({ member });

@@ -412,6 +412,9 @@ export async function registerUser(input: {
   password: string;
   joinCode?: string;
   phone?: string;
+  // Accounts a commissioner creates for someone may leave the number out; the app then asks the
+  // person for it ("Add your mobile number") the first time they sign in.
+  phoneOptional?: boolean;
 }) {
   // New sign-ups give a first and last name; the name shown in the pool is both together.
   const firstName = (input.firstName ?? '').trim();
@@ -437,7 +440,7 @@ export async function registerUser(input: {
   if (password.length < 8) {
     throw new Error('Password must be at least 8 characters.');
   }
-  const phone = normalizePhone(input.phone);
+  const phone = input.phoneOptional && !(input.phone ?? '').trim() ? null : normalizePhone(input.phone);
 
   try {
     return await db().begin(async (sql) => {

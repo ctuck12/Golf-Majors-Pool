@@ -130,6 +130,14 @@ export const setMemberRole = async (requestingUserId: string, memberId: string, 
   (await postgresOnly()).setMemberRole(requestingUserId, memberId, role);
 export const deleteOwnAccount = async (userId: string) =>
   (await postgresOnly()).deleteOwnAccount(userId);
+export const accountDeletionCheck = async (userId: string) =>
+  (await postgresOnly()).accountDeletionCheck(userId);
+// Also drops any live password reset code sent to the old address (it would still work otherwise).
+export const changeSignInEmail = async (userId: string, newEmail: string) => {
+  const changed = await (await postgresOnly()).changeSignInEmail(userId, newEmail);
+  await redis.del(`password-reset-code:${normalizeEmail(changed.oldEmail)}`).catch(() => 0);
+  return changed;
+};
 export const checkPassAction = async (userId: string, productId: string, action: PassAction) =>
   (await postgresOnly()).checkPassAction(userId, productId, action);
 export const listUnusedPasses = async (userId: string) =>

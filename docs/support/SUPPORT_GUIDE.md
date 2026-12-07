@@ -45,13 +45,18 @@ everything in §4 to Clayton.
 
 ## 4. Always escalate to Clayton (never auto-send)
 
-- Refund requests or billing disputes (Apple handles refunds, but Clayton decides the reply).
+- Refunds only when the customer is angry, claims fraud or an unauthorized charge, or paid some way
+  other than the App Store. Ordinary refund requests get the Apple answer in §10.
 - Money disputes between members or with a commissioner (the app never holds money — see §9).
-- Account deletion requests by email (Clayton does it from the admin tools, or points them to the in-app button).
-- Requests to change the email on an account (only the admin can).
-- Requests to move picks, scores, standings, payouts, entry-fee marks or the commissioner role on
-  someone's say-so (the commissioner or Clayton decides; see AGENT.md "What the agent never does").
+- Account deletion, an email change, a commissioner hand-over or applying a pass asked by someone
+  who isn't a verified sender, or refused by the agent's action twice (§16).
+- An email change when they can no longer get into the old inbox (the confirm link goes there).
+- A league whose commissioner is missing or not answering, when a member wants the role.
+- Requests to move picks, scores, standings, payouts or entry-fee marks on someone's say-so (the
+  commissioner or Clayton decides; see AGENT.md "What the agent never does").
 - A season pass that still didn't apply after "Use" and the agent's purchase check (§10, §16).
+- Anything that looks suspicious (pressure, a story that doesn't match the lookup, asks to send a
+  link somewhere else).
 - Anything legal, privacy/data requests, press, partnerships, or threats.
 - Scoring that looks genuinely wrong for a live tournament (possible data issue).
 - Anyone angry, or a third email in the same thread without resolution.
@@ -99,14 +104,24 @@ the account's own address (§16).
 - "Contact us" → opens an email to support with their support reference.
 - Mobile number: entered at sign-up; accounts without one are asked on the "Add your mobile number"
   screen ("Only your commissioner can see it.").
-- **Email can't be changed by the user** → escalate.
+- **Email can't be changed in the app.** If they write from the address they sign in with, the agent
+  starts the change (`request-email-change`, §16): we email a link to their **current** address; they
+  open it and tap "Email me the code"; we send a 6-digit code to the **new** address; they enter it on
+  the same page and tap "Change my email". The new address is then their sign-in email (already
+  confirmed), the password stays the same, they're signed out on every device and sign in again with
+  the new address, and the old address gets a notice that it changed. The link lasts 24 hours, the
+  code 30 minutes ("Send a new code" on the page sends another). If the new address already has an
+  account, it can't be moved onto this one (they may have signed up twice). **Can't get into the old
+  inbox any more** → escalate (Clayton checks who they are first).
 
 **Delete account:** account menu → "Leagues" → "Delete my account" → type DELETE → "Delete forever".
 This removes the account and its picks in every league. If they're the only commissioner of a league
 that has other members, they must first make someone else commissioner (Member Management → the member
 → "Make Commissioner (hand over the role)"); otherwise they see "You're the commissioner of <league>.
 Make another member commissioner first." A league where they're the only member is deleted with the
-account. If they ask us to do it instead, escalate.
+account. If they ask us to do it instead and write from the address they sign in with, the agent sends
+a confirmation link (`request-account-deletion`, §16): they open it and tap "Delete my account" within
+24 hours. The same commissioner rule applies (the agent can send a hand-over link first, §12).
 
 **Support page:** golfmajorspool.com/support.html (common questions + the support email).
 
@@ -246,7 +261,17 @@ Golf Majors Pool for every league at once, not by commissioners.
   - "Only a commissioner can buy passes for this league." → only the commissioner buys.
   - "This is a founder league: it is free and has no member limit." → nothing to buy.
   - "In-app purchases aren't set up yet." → escalate (server problem).
-- **Refunds:** Apple handles refunds (reportaproblem.apple.com). Always escalate refund emails.
+- **Applying an unused pass for them:** if the commissioner would rather we do it, the agent sends a
+  confirmation link (`request-apply-pass`, §16) to renew or upgrade their league with the unused pass;
+  they open it and tap "Use the pass". If they run several leagues or have several passes, ask which
+  one first. Using a pass to **create** a new league is only done in the app.
+- **Refunds:** season passes are bought through Apple, and **Apple decides refunds**, not us: we
+  can't see their card or issue money back. Answer (don't escalate) with: request it at
+  reportaproblem.apple.com → sign in with their Apple ID → "I'd like to" → "Request a refund" → pick
+  the Golf Majors Pool purchase and a reason; Apple usually replies within a day or two (by email).
+  If they haven't used the pass, mention they can still use it instead ("Use" on the purchase screen).
+  Escalate only if they're angry, say the charge was fraud or not theirs, or paid some way other than
+  the App Store.
 - Some commissioners cover the pass by taking a little out of each pot — that's their choice (the Details
   tab then shows the share taken from each pot).
 
@@ -316,7 +341,11 @@ Key points:
   members are unaffected.
 - Step down: Member Management → the member → "Make Commissioner (hand over the role)" (tap twice to
   confirm). "Every league has one commissioner. Hand the role to another member instead." means they
-  tried to remove the role without handing it over.
+  tried to remove the role without handing it over. If the commissioner asks us to do it (from the
+  address they sign in with), the agent sends them a confirmation link (`request-commissioner-handover`,
+  §16); they open it and tap "Make <name> commissioner". The new commissioner must already be in the
+  league, and gets an email (and an app notification) once it's done. A **member** asking to take over
+  from a missing or silent commissioner → escalate.
 - "That's the league's commissioner. Make another member commissioner before removing them." → can't
   delete the commissioner.
 - Picks open/lock, the lock time, WD/DQ marks, round leaders and the winner's tiebreak score are set
@@ -398,7 +427,19 @@ From address matches the account's sign-in email (AGENT.md "Verify the sender").
 | Sign-in paused ("Too many sign-in attempts") | `clear-lockout` | They can sign in now; if unsure of the password, use "Forgot Password?". |
 | Forgot password / reset email never came / link expired | `send-password-reset` | We sent a fresh reset email to the address they sign in with (code + link, 1 hour). |
 | Verification code never came / expired | `resend-verification` | We sent a new code (30 minutes); enter it on "Check your email". |
-| "I paid for a pass but it didn't apply" | `check-purchases` | If there's an unused pass: open the purchase screen in the iPhone app and tap "Use". If none, escalate. |
+| "I paid for a pass but it didn't apply" | `check-purchases` | If there's an unused pass: open the purchase screen in the iPhone app and tap "Use" (or we can send a link, below). If none, escalate. |
+
+**Changes confirmed by link.** For these the agent only sends a confirmation link to the account's own
+sign-in email; nothing changes until the owner opens it and taps the button on the page (opening it
+alone changes nothing). The link works once, for 24 hours, and a new request replaces the old link.
+Tell them to check spam if it doesn't arrive, and never say the change is done.
+
+| Request | Action | Then tell them |
+|---|---|---|
+| "Please delete my account" | `request-account-deletion` | Open the link we emailed and tap "Delete my account". (A commissioner of a league with other members must hand it over first.) |
+| "Change my email to …" (still has the old inbox) | `request-email-change` | Open the link we emailed to your current address, tap "Email me the code", then enter the code we send to the new address. |
+| A commissioner: "make <member> commissioner" | `request-commissioner-handover` | Open the link we emailed and tap "Make <name> commissioner". |
+| "Use my unused pass on <league>" | `request-apply-pass` | Open the link we emailed and tap "Use the pass". |
 
 Everything else that changes an account, league, picks, payments or the commissioner role stays with
 the person in the app, their commissioner, or Clayton.

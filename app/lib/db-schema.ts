@@ -381,6 +381,22 @@ create table if not exists support_contacts (
 );
 create index if not exists support_contacts_code_idx on support_contacts (code, created_at desc);
 
+-- What the support agent (or the admin) did through /api/admin/support/actions/...: one row per
+-- call, who asked, which account, the Gmail thread it was for, and the outcome. Also how those
+-- actions are rate-limited and kept from repeating. Goes with the account when it is deleted.
+create table if not exists support_actions (
+  id bigserial primary key,
+  action text not null,
+  user_id text references users(id) on delete cascade,
+  actor text not null,
+  thread text,
+  outcome text not null,
+  detail text,
+  created_at timestamptz not null default now()
+);
+create index if not exists support_actions_user_idx on support_actions (user_id, action, created_at desc);
+create index if not exists support_actions_created_idx on support_actions (created_at desc);
+
 alter table users enable row level security;
 alter table sessions enable row level security;
 alter table leagues enable row level security;
@@ -403,4 +419,5 @@ alter table league_announcements enable row level security;
 alter table league_announcement_seen enable row level security;
 alter table support_refs enable row level security;
 alter table support_contacts enable row level security;
+alter table support_actions enable row level security;
 `;

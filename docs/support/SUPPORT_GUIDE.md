@@ -12,20 +12,22 @@ automatically — never write a signature or sign-off name in the reply).
 ## 1. How the agent works
 
 The step-by-step run instructions are in `docs/support/AGENT.md`. In short: the agent answers
-on its own when this guide covers the question. It hands everything in §4 to Clayton.
+on its own when this guide covers the question, fixes the few things it safely can (§16), and hands
+everything in §4 to Clayton.
 
 ## 2. Categories
 
 | Category | Examples |
 |---|---|
-| Account | can't sign in, reset password, verification code, change email/phone, delete account |
-| Joining | join code doesn't work, league full, pass expired, can't find league |
-| Picks | how picks work, deadline, edit picks, missed deadline, withdrawn golfer |
-| Scoring | points look wrong, tiebreaks, leaderboard not updating |
-| Payments | entry fees, Venmo, "I don't use Venmo", who holds the money |
+| Account | can't sign in, sign-in paused, reset password, verification code, change email/phone, delete account |
+| Joining | join code doesn't work, league full, pass expired, can't find league, switch leagues, leave |
+| Picks | how picks work, deadline, edit picks, missed deadline, withdrawn golfer, tiebreaker |
+| Scoring | points look wrong, tiebreaks, leaderboard not updating, round leader bonus |
+| Payments | entry fees, Venmo, "I don't use Venmo", who holds the money, paying winners |
 | Season pass | buying, price, upgrade, promo code, refund, "unused pass" |
 | App | download, Android, notifications, app not updating, crash |
-| Commissioner | running a league, transferring commissioner, invites, payouts |
+| Commissioner | running a league, transferring commissioner, invites, payouts, season pool, messaging |
+| Reports | Season Standings, Hall of Champions, Past Results, pick history |
 | Feedback | feature requests, praise, complaints |
 | Spam | sales pitches, SEO offers, unrelated — label only, no draft |
 
@@ -33,11 +35,13 @@ on its own when this guide covers the question. It hands everything in §4 to Cl
 
 - Friendly, short, plain English. Golf buddies, not a bank. 3–6 sentences is usually right.
 - Answer the actual question first, then any steps as a short numbered list.
-- Use the app's real button names in quotes ("Join a league", "Forgot password").
+- Use the app's real button names in quotes ("Join a league", "Forgot Password?").
 - Thank people for bug reports and feature ideas; never promise a date for a fix or feature.
 - Write as "we" — the Golf Majors Pool team. End with a short closing line ("Hope that helps!") and
   no name; the signature is added automatically.
 - Start with "Hi <first name>," when the customer's name is clear, otherwise "Hi there,".
+- Several questions in one email: answer each one, in the order asked, with a short bold lead-in
+  ("<b>Your picks:</b> …") so nothing gets lost.
 
 ## 4. Always escalate to Clayton (never auto-send)
 
@@ -45,69 +49,129 @@ on its own when this guide covers the question. It hands everything in §4 to Cl
 - Money disputes between members or with a commissioner (the app never holds money — see §9).
 - Account deletion requests by email (Clayton does it from the admin tools, or points them to the in-app button).
 - Requests to change the email on an account (only the admin can).
+- Requests to move picks, scores, standings, payouts, entry-fee marks or the commissioner role on
+  someone's say-so (the commissioner or Clayton decides; see AGENT.md "What the agent never does").
+- A season pass that still didn't apply after "Use" and the agent's purchase check (§10, §16).
 - Anything legal, privacy/data requests, press, partnerships, or threats.
 - Scoring that looks genuinely wrong for a live tournament (possible data issue).
 - Anyone angry, or a third email in the same thread without resolution.
+- A sign-in pause that support already lifted twice in 24 hours (the action refuses a third time).
 - Anything this guide doesn't cover.
 
 ## 5. Account
 
-**Signing up:** first and last name, email, a password of 8+ characters, and a mobile number. A league
-join code is optional. We email a 6-digit verification code; a new code can be requested once a minute.
-Email must be verified before saving picks or creating a league.
+**Signing up:** "Create account" (on the sign-in screen tap "or sign up"): first and last name, email,
+a password of 8+ characters, and a mobile number (required). The league code ("League code (optional)")
+can be entered here or later. We email a 6-digit verification code; a new code can be requested once a
+minute. Email must be verified before saving picks or creating a league. By signing up they accept the
+Terms and Privacy Policy and confirm they're 18 or older.
+
+**The "Check your email" screen** (after sign-up, or when signing in to an unconfirmed account):
+enter the 6-digit code and tap "Verify email". "Resend code" sends a new one (once a minute). The code
+is good for 30 minutes and allows 5 wrong tries. "Use a different email" signs out so they can start
+over with another address. An account a commissioner created for someone (Member Management → "Add
+Members") gets its code the first time that person signs in.
 
 **Can't sign in:**
 - Check the email address for typos. Passwords are at least 8 characters.
-- After 10 failed attempts in 15 minutes, sign-in is paused: wait 15 minutes, or use "Forgot password".
+- "Email or password is incorrect." covers both a wrong password and an email with no account. If
+  they're sure of the address, it's the password: use "Forgot Password?". If they may have signed up
+  with another address, ask them to try it.
+- After 10 failed attempts in 15 minutes for one email (or 30 from one network), sign-in is paused:
+  "Too many sign-in attempts. Wait 15 minutes, or use "Forgot password" to reset it." Waiting 15
+  minutes always works. The agent can also lift the pause (§16) if the sender owns the account.
 - Sessions last 30 days and renew while you use the app.
 
-**Forgot password:** tap "Forgot password". We email a 6-digit code and a link, both good for 1 hour.
-Enter the code, choose a new password, and you're signed in. Check spam/promotions if it doesn't
-arrive. (We send the same message whether or not the account exists, so if nothing arrives, they may
-have signed up with a different email.)
+**Forgot password:** on the sign-in screen tap "Forgot Password?", enter the email, tap "Continue".
+We email a 6-digit code and a link, both good for 1 hour. On the "Check your inbox" screen they type
+the code and tap "Continue" (or tap the link in the email), then enter a new password (8+ characters)
+and tap "Update Password"; they're signed in and signed out everywhere else. "Resend email" (after a
+short countdown) sends a fresh code — only the newest code works. Check spam/promotions if it doesn't
+arrive. We send the same message whether or not the account exists, so if nothing arrives they may
+have signed up with a different email ("try another address"). The agent can send the reset email to
+the account's own address (§16).
+
+**Changing details (signed in):** tap the person icon in the header to open the account menu.
+- "Settings" → "Change password" (new password, 8+ characters, "Save password") or "Display name"
+  ("Save name", 2+ characters).
+- "Venmo" → their Venmo username (only shown when their league uses Venmo).
+- "Leagues" → switch, join, invite, leave, delete account.
+- "Contact us" → opens an email to support with their support reference.
+- Mobile number: entered at sign-up; accounts without one are asked on the "Add your mobile number"
+  screen ("Only your commissioner can see it.").
+- **Email can't be changed by the user** → escalate.
+
+**Delete account:** account menu → "Leagues" → "Delete my account" → type DELETE → "Delete forever".
+This removes the account and its picks in every league. If they're the only commissioner of a league
+that has other members, they must first make someone else commissioner (Member Management → the member
+→ "Make Commissioner (hand over the role)"); otherwise they see "You're the commissioner of <league>.
+Make another member commissioner first." A league where they're the only member is deleted with the
+account. If they ask us to do it instead, escalate.
 
 **Support page:** golfmajorspool.com/support.html (common questions + the support email).
 
-**Emails from the app:** the "Contact us" button (account menu, Commissioner Hub) opens an email with
-the subject "Golf Majors Pool Help" ending in one line, `Support Reference: GMP-XXXXXX`. That code is the
-person's account; AGENT.md explains how to look it up.
+**Emails from the app:** the "Contact us" button (account menu, and the bottom of the Commissioner Hub)
+opens an email with the subject "Golf Majors Pool Help" ending in one line, `Support Reference: GMP-XXXXXX`.
+That code is the person's account; AGENT.md explains how to look it up.
 
-**Didn't get the verification code:** check spam/promotions, then request a new one (once a minute).
-
-**Changing details:** name and password can be changed in the app. Phone number can be updated in the
-app. Venmo username is in the account menu. **Email can't be changed by the user** → escalate.
-
-**Delete account:** in the app open the Leagues panel → "Delete my account" → type DELETE. This
-removes the account and its picks in every league. If they're the only commissioner of a league that
-has other members, they must first make someone else commissioner (Member Management → the member →
-"Make Commissioner"). If they ask us to do it instead, escalate.
+**Didn't get the verification code:** check spam/promotions, then tap "Resend code" (once a minute).
+The agent can also send a new code to the account's own address (§16).
 
 ## 6. Joining a league
 
-- Join by entering the code under "Join a league", or by opening the invite link the commissioner sent
+- Join by entering the code under account menu → "Leagues" → "Join a league" ("Have a code from a
+  commissioner?") → "Join League", or by opening the invite link the commissioner sent
   (`golfmajorspool.com/?join=CODE`). New users can enter the code while creating their account.
-- **"That pool join code was not recognized."** — the code is wrong or the commissioner generated a new
-  one (old codes stop working). Ask the commissioner for the current code.
-- **"This league is full."** — the commissioner needs to upgrade the league's season pass.
-- **"This league's season pass has expired."** — the commissioner needs to renew it.
-- You can be in several leagues and switch between them in the Leagues panel.
-- Leaving: "Leave [league]" and confirm. Their picks in that league are removed; they can rejoin with
-  the code. A commissioner must hand off the role before leaving.
+- **"That pool join code was not recognized."** — the code is wrong or the commissioner made a new
+  one (old codes stop working). Ask the commissioner for the current code or link.
+- **"Enter a pool join code."** — the box was empty.
+- **"This league is full. Ask your commissioner to upgrade their plan."** — the commissioner needs to
+  upgrade the league's season pass ("Upgrade member limit").
+- **"This league's season pass has expired. Ask your commissioner to renew it."** — the commissioner
+  needs to renew it.
+- You can be in several leagues. Account menu → "Leagues" lists "Your leagues" with "Switch" next to
+  each; the app shows one league at a time.
+- Leaving: account menu → "Leagues" → "Leave <league>" → "Tap again to leave <league>". Their picks in
+  that league are removed; they can rejoin with the code. A commissioner must hand off the role
+  first ("You're the commissioner of <league>. Make another member commissioner before leaving.").
+- Can't find their league after signing in: they may have used a different email for it, or they
+  were removed by the commissioner. Look them up (AGENT.md) before answering.
 
 ## 7. Picks
 
 - Tournaments: The Players, the Masters, PGA Championship, U.S. Open and The Open.
 - Pick **6 golfers under a $50,000 salary cap**. Salaries are based on odds to win. All 6 count. You
   can pick the same golfer in more than one tournament.
-- Picks open Monday of tournament week and lock at the **first Round 1 tee time on Thursday**. The
-  lock time is the same for every league; commissioners can't change it (only Golf Majors Pool can,
-  e.g. for a weather delay). Don't tell customers to ask their commissioner about the lock time.
+- **Where:** the "My Entry" tab → "Manage Entry" → "Make Picks" (or "Edit Picks" once submitted).
+  Tap the plus sign to add a golfer and the minus sign to remove one; "Remaining Salary" shows what's
+  left. Enter the tiebreaker (a 3-digit number: the winner's 4-round total strokes, e.g. 278; the box
+  shows the course par as a hint), then "Submit Roster" → "Confirm Your Roster" → "Submit" (or
+  "Submit & Pay" in Venmo leagues with an entry fee, which then opens Venmo). "View Pick History"
+  shows earlier submissions; "Rename Entry" changes the name shown on the standings.
+- Picks open Monday of tournament week, once the field and salaries are set (before that the Standings
+  card says picks can't be entered until the field is finalized). They lock at the **first Round 1
+  tee time on Thursday**. The lock time is the same for every league; commissioners can't change it
+  (only Golf Majors Pool can, e.g. for a weather delay). Don't tell customers to ask their commissioner
+  about the lock time. For dates and times, read `app/lib/tournament-config.ts` (lockAtUtc) and
+  convert to Eastern time.
 - Picks can be changed as often as you like until they lock.
-- Other members can't see your picks until the tournament starts.
-- **Missed the deadline:** the app can't accept picks after the lock, but the commissioner can enter
-  them for you (Member Management → Manage or Submit Picks). Point them to their commissioner.
+- Other members can't see your picks until the tournament starts ("Picks are hidden until this
+  tournament begins.").
+- **Missed the deadline:** the app can't accept picks after the lock ("Picks are locked for this
+  tournament."), but the commissioner can enter them for you (Member Management → the member →
+  "Manage or Submit Picks", works after the lock too). Point them to their commissioner. The agent
+  never enters or changes picks.
 - **Withdrawn / disqualified golfer:** no substitutions after the lock. The golfer keeps the points
   they earned before withdrawing; the missed-cut penalty (−10) does not apply to a withdrawal.
+
+**Errors when saving picks:**
+- "Confirm your email first. Enter the code we emailed you." → verify the email (§5); the agent can
+  resend the code.
+- "This league's season pass has expired. Your commissioner can renew it in the app." → §10.
+- "Picks are locked for this tournament." → past the lock; see "Missed the deadline".
+- "Roster must include exactly 6 valid golfers." → they have fewer than 6 (or a golfer not in this
+  week's field).
+- "You're viewing this league as the app admin…" → only Clayton sees this.
 
 ## 8. Scoring
 
@@ -121,51 +185,88 @@ Finish: 1st 40, 2nd 25, 3rd 20, 4th 18, 5th 16, 6th 14, 7th 12, 8th 10, 9th 9, 1
 16–20th 6, 21–25th 5, 26–30th 3, 31–40th 1. Missed cut −10.
 
 Ties, in order: (1) closest prediction of the champion's 4-round total, (2) had the champion,
-(3) fewest missed cuts, (4) compare best golfer, then second best, and so on.
+(3) fewest missed cuts, (4) compare best golfer, then second best, and so on. ("Tiebreaker Rules" in
+the app explains each step.)
 
-The full scoring table is on the Details tab in the app. Scores update automatically during play. The
-commissioner has the final say on their league's standings, tiebreaks and payouts.
+The full scoring table is on the Details tab in the app ("Scoring System"); "Bonus Points" and "Final
+Results" on the Standings tab break points down. Scores update automatically during play; the leaderboard
+can switch between "Picked Only" and "Full Leaderboard". Cut lines (the ⓘ next to "Leaderboard"): The Players top 65
+& ties, the Masters top 50 & ties, PGA Championship top 70 & ties, U.S. Open top 60 & ties, The Open
+top 70 & ties. The commissioner has the final say on their league's standings, tiebreaks and payouts.
 
 If someone says a score is wrong: ask which golfer, which hole/round, and what they expected. If it
-looks like a real data problem, escalate.
+looks like a real data problem, escalate. Round leader bonuses and player WD/DQ status are fixed by
+Golf Majors Pool for every league at once, not by commissioners.
 
 ## 9. Entry fees & Venmo
 
 - **Golf Majors Pool never holds or moves money.** Entry fees and winnings go directly between members
   and the commissioner. We can't refund or chase entry fees — that's between members and the commissioner.
-- Each league chooses Venmo or "Another way" to collect fees (commissioners can change it in Admin →
-  Entry Fees).
+- Each league chooses Venmo or "Another way" to collect fees (commissioners can change it in the
+  Commish tab → "Entry Fees", the "Use Venmo in this league" switch).
 - With Venmo on, "Submit & Pay" opens Venmo with the fee filled in. The commissioner confirms it came
-  through in the Entry Fee Tracker.
+  through in the "Entry Fee Tracker".
 - No Venmo? Tap "I don't use Venmo" — they won't be asked again, and can tap "I already paid" once
-  they've paid the commissioner another way.
+  they've paid the commissioner another way (it asks "How did you pay?"). "Undo" takes it back.
+- The Details tab shows each tournament's entry fee, how the pot is paid, and how to pay ("How to pay:
+  <the commissioner's note>" in non-Venmo leagues).
+- Entry fee labels a commissioner sees in the tracker: "Paid", "Sent on Venmo", "Says paid · <method>",
+  "No Venmo · collect", "Not paid yet". Only the commissioner can confirm a payment; a member's "I
+  already paid" can't undo a confirmation.
+- Venmo username errors: "That doesn't look like a Venmo username. It's the @name on your Venmo profile,
+  like @Jane-Smith-12." → in Venmo tap "Me"; the @name is under their photo.
+- Winnings: the commissioner pays from "Pay Winners" on the Standings tab (Venmo leagues) or marks
+  winners paid ("Mark Winners Paid"). Members get a "You've been paid 💸" notification.
 
 ## 10. League season pass (commissioners)
 
 - A one-time purchase per league per season, bought in the iPhone app (Apple In-App Purchase).
-  **Nothing renews automatically.** It can't be bought on the website.
+  **Nothing renews automatically.** It can't be bought on the website (the website says "New league
+  passes are bought in the Golf Majors Pool iPhone app").
 - Prices by league size: up to 6 members $8.99 · 12 $24.99 · 25 $49.99 · 50 $79.99 · 100 $99.99.
   Upgrading to a bigger size costs only the difference.
 - A season runs from The Players through The Open; a new season starts September 1 (a pass bought in
   September or later covers the next season).
-- If it expires, members can't make picks or join until it's renewed. Reminders go out by push and email.
-- Promo codes: "Have a promo code?" on the purchase screen (App Store offer codes).
-- **"I paid but it didn't apply":** reopen the purchase screen — an interrupted purchase is saved as an
-  "unused pass"; tap "Use". If that doesn't work, escalate.
+- If it expires, members can't make picks or join until it's renewed. Members see "<league>'s season
+  pass has expired. Your commissioner can renew it in the app."; the commissioner sees a "Renew" button.
+  Reminders go out by push and email.
+- Where: account menu → "Leagues" → "This league's plan" → "Renew for this season" or "Upgrade member
+  limit", then "Pay and renew" / "Pay and upgrade". Commish tab "Get ready" checklist → "Renew for <season>".
+- Promo codes: "Have a promo code?" on the purchase screen (App Store offer codes). Once Apple confirms
+  it, the pass appears above; tap "Use".
+- **"I paid but it didn't apply":** reopen the purchase screen (signed in as the account that paid) — an
+  interrupted purchase is saved under "You have an unused pass"; tap "Use". The agent can check what
+  the account has paid for (§16). If it still won't apply, escalate.
+- **Pass errors, explained:**
+  - "We couldn't confirm that purchase yet. Wait a moment and try again; you won't be charged twice." → wait a minute and tap "Use" again.
+  - "This league is already paid for the <season> season." → nothing to do; to grow it use "Upgrade member limit".
+  - "This league has N members; choose a pass for at least that many." → pick a bigger size.
+  - "This league's pass has expired. Renew it for the <season> season instead." → renew, not upgrade.
+  - "This league is on the <size> plan; choose an upgrade from that plan." → pick the upgrade that starts from their current size.
+  - "Only a commissioner can buy passes for this league." → only the commissioner buys.
+  - "This is a founder league: it is free and has no member limit." → nothing to buy.
+  - "In-app purchases aren't set up yet." → escalate (server problem).
 - **Refunds:** Apple handles refunds (reportaproblem.apple.com). Always escalate refund emails.
-- Some commissioners cover the pass by taking a little out of each pot — that's their choice.
+- Some commissioners cover the pass by taking a little out of each pot — that's their choice (the Details
+  tab then shows the share taken from each pot).
 
 ## 11. The app
 
 - iPhone app plus the website golfmajorspool.com (works the same in any browser, including Android).
 - **No Android app yet** — Android users should use golfmajorspool.com in their browser.
+- Tabs: "Standings", "My Entry", "Details", "Reports", and for commissioners "Commish" (the
+  Commissioner Hub; called "Admin" in the founder league).
 - Updates to the app arrive automatically in the background and apply the next time it's opened. If
   something looks out of date, fully close the app and reopen it.
-- **Notifications (iPhone):** turned on from the "Turn on notifications" card in the app. To turn them
-  off, go to iPhone Settings → Notifications → Golf Majors Pool. Notifications we send: picks open
+- **Notifications (iPhone):** turned on from the "Turn on notifications" card in the app ("Turn on").
+  If they dismissed the card or said no to iOS's prompt, turn them on in iPhone Settings →
+  Notifications → Golf Majors Pool. To turn them off, same place. Notifications we send: picks open
   (Monday), a reminder the evening before lock if you haven't picked, picks lock soon, your golfer takes
   the lead, you're in / out of the money, tournament final, you've been paid, messages from your
-  commissioner. Commissioners also get "[member] submitted picks" and a last-call summary.
+  commissioner (Pool Announcement). Commissioners also get "[member] submitted their picks" and a
+  last-call summary. The lookup's `notificationDevices` says how many iPhones are registered for the
+  account (0 = notifications aren't on for any device).
+- Website: no push notifications; email is used for codes, resets, and renewal and setup reminders.
 - **Season reminders for commissioners (push + email, mid-morning US time):**
   - *Renew:* a league that hasn't renewed its season pass gets reminders when the season starts
     (Sept 1), about 3 weeks before The Players, and the week of each major still to come.
@@ -180,25 +281,124 @@ looks like a real data problem, escalate.
     gets a single email a season and no push. There's no separate opt-out: finishing setup stops
     them (push can be turned off in iPhone Settings). Escalate anyone who wants the emails stopped.
 - Crash or bug: ask for iPhone model, iOS version, what they tapped, and a screenshot. Draft a thank-you
-  and investigate (see §1.5).
+  and investigate (AGENT.md "Bug reports").
 
 ## 12. Commissioners
 
-Point commissioners to the Commissioner Guide in the app (Admin). Key points:
-- Before the season: the "Get ready" checklist in Admin (season pass, entry fees, payment method,
-  payouts, invites). Suggested setup: $30 per tournament, top 3 paid.
+Point commissioners to the "Commissioner Guide" tile at the top of the Commish tab. The tiles:
+- "Member Management" — everyone in the league. Tap a member: "Edit Display Name", Venmo, "Make
+  Commissioner (hand over the role)", "Manage or Submit Picks" (works after the lock), "Clear Picks",
+  "Delete Member" (removes them from the league; an account in no other league is deleted).
+- "Invite & Leagues" — the league code, "Copy invite link", "Copy code", and "Make a new code".
+- "Message Your Pool" — the tournament-week text ("Picks are open" / "Last call ⏰"), as a group text,
+  one by one, or an app notification; shows who opened the app.
+- "Pool Announcement" — a quick update to everyone (app notification + pop-up). Up to 3 per league per
+  7 days ("You can send 3 announcements a week. Try again in a few days."). "No one else is in your
+  league yet." → invite people first.
+- "Entry Fees" — the fee per tournament (blank = no fee), Venmo on/off, and "How members pay you".
+- "Entry Fee Tracker" — who has paid; "Mark paid" / mark unpaid.
+- "Payouts" — how the pot is split (percentages, "the rest", or fixed amounts); exact amounts for one
+  tournament override the plan.
+- "Season Pool" — an optional season-long buy-in and prize ("Yes, season pool" / "No, tournaments only").
+- "Pay Winners" — after the tournament is final; also a button on the Standings tab (only the
+  commissioner sees it).
+
+Key points:
+- Before the season: the "Get ready" checklist at the top of the Commish tab (season pass, entry fees,
+  payment method, payouts, invites). Suggested setup: $30 per tournament, top 3 paid.
 - Tournament week: "Message Your Pool" on Monday; the Entry Fee Tracker shows who's in and paid;
-  late picks via Member Management.
-- After it's final: "Pay Winners"; results save to Past Results; season standings in Reports.
-- New join code: generate one in the league panel — old codes and links stop working, current members
-  are unaffected.
-- Step down: Member Management → the member → "Make Commissioner".
+  late picks via Member Management. Reminder emails (to members without picks, or with picks but
+  unpaid) can go out once per kind every 6 hours ("A reminder went out in the last 6 hours. Try
+  again later.").
+- After it's final: "Pay Winners"; results save to Past Results (Reports → "Pool Standings History");
+  season standings in Reports → "Season Standings"; winners in Reports → "Hall of Champions".
+- New join code: "Make a new code" in Invite & Leagues — old codes and links stop working, current
+  members are unaffected.
+- Step down: Member Management → the member → "Make Commissioner (hand over the role)" (tap twice to
+  confirm). "Every league has one commissioner. Hand the role to another member instead." means they
+  tried to remove the role without handing it over.
+- "That's the league's commissioner. Make another member commissioner before removing them." → can't
+  delete the commissioner.
+- Picks open/lock, the lock time, WD/DQ marks, round leaders and the winner's tiebreak score are set
+  by Golf Majors Pool for every league ("Picks open and lock for every league at once, so only Golf
+  Majors Pool can change them.").
+- "Add Members" in Member Management currently fails with "Enter a valid mobile number, like
+  (555) 123-4567." (a known bug: the form has no phone field). Until it's fixed, invite people with
+  the code or link so they make their own account.
 - Creating a new league is not open to everyone yet ("Creating new leagues opens soon.").
 - League names are unique across the app (ignoring capitals and extra spaces). "A league with that
-  name already exists. Please choose a different name." → pick another name.
+  name already exists. Please choose a different name." → pick another name. Names are 3 to 60 characters.
+- Payout and fee errors: "Enter entry fees between $0 and $10,000.", "Enter a season buy-in between $1
+  and $10,000.", "Choose how <n> place is paid.", "Enter an amount for <n> place." — fix the value shown.
 
-## 13. Legal
+## 13. Reports
+
+Reports tab, pick one from the menu: "Season Standings" (points from every major added up; with a
+season pool, the pot and what each place wins), "Hall of Champions" (every winner in the league's
+history, most titles first), "Player Pick Summary", "Pool Member Pick History", "Pool Member Pick
+Summary", "Player Performance Summary", "Pool Standings History" (past results by tournament and year).
+Past results are kept per league; a new member sees the league's history, not other leagues'.
+
+## 14. Legal
 
 - Terms: https://golfmajorspool.com/terms.html · Privacy: https://golfmajorspool.com/privacy.html
 - Operated by Tucker App Studio LLC. Users must be 18+, and are responsible for making sure pools are
   legal where they live. Any legal or privacy question → escalate.
+
+## 15. Error messages, explained (A–Z)
+
+Customers often paste the exact message. Find it here; the section in brackets has the fix.
+
+| Message | Meaning / what to tell them |
+|---|---|
+| A code was just sent. Wait a minute before asking for another. | Codes go out once a minute. Wait, then "Resend code". [§5] |
+| A league with that name already exists. Please choose a different name. | League names are unique. [§12] |
+| A reminder went out in the last 6 hours. Try again later. | Commissioner reminders are limited. [§12] |
+| An account with that email already exists. | They already signed up: sign in, or "Forgot Password?". [§5] |
+| Confirm your email first. Enter the code we emailed you. | Verify the email before saving picks. [§5, §16] |
+| Creating new leagues opens soon. | League creation isn't open to everyone yet. [§12] |
+| Email isn't set up yet. | Server problem → escalate. |
+| Email or password is incorrect. | Wrong password, or no account with that email. [§5] |
+| Enter a valid email address. | Typo in the email. |
+| Enter a valid mobile number, like (555) 123-4567. | 10-digit US number, or +country code. Also the "Add Members" bug. [§12] |
+| Enter the 6-digit code from the email. | They typed fewer than 6 digits. |
+| Enter your first and last name. / Enter your name (at least 2 characters). | Both names are required at sign-up. |
+| Every league has one commissioner. Hand the role to another member instead. | [§12] |
+| Password must be at least 8 characters. | Choose a longer password. |
+| Picks are locked for this tournament. | Past the lock. [§7] |
+| Picks open and lock for every league at once, so only Golf Majors Pool can change them. | [§12] |
+| Roster must include exactly 6 valid golfers. | [§7] |
+| That code has expired. Resend the code below for a new one. | Confirmation code older than 30 minutes. "Resend code". [§5] |
+| That code has expired. Tap Resend email for a new one. | Reset code older than 1 hour. "Resend email". [§5] |
+| That code isn't right. Check the email and try again. | Wrong digits, or an older code (only the newest works). |
+| That doesn't look like a Venmo username… | [§9] |
+| That pool join code was not recognized. | [§6] |
+| This league is full. Ask your commissioner to upgrade their plan. | [§6, §10] |
+| This league's season pass has expired. … | [§6, §10] |
+| This reset link is invalid or has expired. Request a new one. | Links work once, for 1 hour. "Forgot Password?" again. [§5, §16] |
+| Too many sign-in attempts. Wait 15 minutes, or use "Forgot password" to reset it. | Sign-in pause. [§5, §16] |
+| Too many tries. Resend the code below for a new one. / Too many tries. Tap Resend email for a new code. | 5 wrong codes used it up; get a new one. |
+| Type DELETE to confirm. | Account deletion needs the word DELETE. [§5] |
+| We couldn't send the email right now. Please try again shortly. | Email provider hiccup. Try again in a few minutes. |
+| You can send 3 announcements a week. Try again in a few days. | [§12] |
+| You do not have access to commissioner tools. | Only the league's commissioner can do that. |
+| You're not in that league. | They left or were removed; ask the commissioner for the code. |
+| You're the commissioner of <league>. Make another member commissioner first / before leaving. | [§5, §6] |
+| Season pass messages | See §10 "Pass errors, explained". |
+
+## 16. Fixes the agent can make itself
+
+These run through `/api/admin/support/actions/...` (AGENT.md has the commands). Each one only ever
+sends something to the account's **own** sign-in email, lifts a pause the person could wait out, or
+reads state — so it's safe even if the sender isn't who they say. The agent runs them only when the
+From address matches the account's sign-in email (AGENT.md "Verify the sender").
+
+| Problem | Action | Then tell them |
+|---|---|---|
+| Sign-in paused ("Too many sign-in attempts") | `clear-lockout` | They can sign in now; if unsure of the password, use "Forgot Password?". |
+| Forgot password / reset email never came / link expired | `send-password-reset` | We sent a fresh reset email to the address they sign in with (code + link, 1 hour). |
+| Verification code never came / expired | `resend-verification` | We sent a new code (30 minutes); enter it on "Check your email". |
+| "I paid for a pass but it didn't apply" | `check-purchases` | If there's an unused pass: open the purchase screen in the iPhone app and tap "Use". If none, escalate. |
+
+Everything else that changes an account, league, picks, payments or the commissioner role stays with
+the person in the app, their commissioner, or Clayton.

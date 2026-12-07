@@ -2,13 +2,10 @@ import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { createEmailVerificationCode, createSession, getSessionContext, loginUser, SESSION_COOKIE_NAME } from '../../../lib/pool-store';
 import { isEmailConfigured, sendVerificationCodeEmail } from '../../../lib/email';
+import { LOGIN_MAX_PER_EMAIL, LOGIN_MAX_PER_IP, LOGIN_WINDOW_SECONDS, loginFailEmailKey, loginFailIpKey } from '../../../lib/login-limits';
 import redis from '../../../lib/redis';
 
-// Failed sign-ins are limited so passwords can't be guessed: 10 per email, or 30 from one
-// network, in 15 minutes. A successful sign-in clears the email's count.
-const WINDOW_SECONDS = 15 * 60;
-const MAX_PER_EMAIL = 10;
-const MAX_PER_IP = 30;
+// Failed sign-ins are limited (see app/lib/login-limits.ts). A successful sign-in clears the email's count.
 
 function clientIp(request: Request) {
   return request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || request.headers.get('x-real-ip') || 'unknown';
@@ -16,7 +13,7 @@ function clientIp(request: Request) {
 
 async function countFailure(key: string) {
   const count = await redis.incr(key);
-  if (count === 1) await redis.expire(key, WINDOW_SECONDS);
+  if (count === 1) await redis.expire(key, LOGIN_WINDOW_SECONDS);
 }
 
 export async function POST(request: Request) {
@@ -26,10 +23,10 @@ export async function POST(request: Request) {
       password?: string;
     };
 
-    const emailKey = `login-fail:${(body.email ?? '').trim().toLowerCase()}`;
-    const ipKey = `login-fail-ip:${clientIp(request)}`;
+    const emailKey = loginFailEmailKey(body.email ?? '');
+    const ipKey = loginFailIpKey(clientIp(request));
     const [emailFails, ipFails] = await redis.mget(emailKey, ipKey).catch(() => [null, null]);
-    if (Number(emailFails ?? 0) >= MAX_PER_EMAIL || Number(ipFails ?? 0) >= MAX_PER_IP) {
+    if (Number(emailFails ?? 0) >= LOGIN_MAX_PER_EMAIL || Number(ipFails ?? 0) >= LOGIN_MAX_PER_IP) {
       return NextResponse.json(
         { error: 'Too many sign-in attempts. Wait 15 minutes, or use "Forgot password" to reset it.' },
         { status: 429 },

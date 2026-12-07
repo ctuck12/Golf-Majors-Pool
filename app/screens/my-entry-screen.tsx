@@ -7,6 +7,7 @@ import { SALARY_CAP, REQUIRED_GOLFERS, totalParFor, TOURNAMENTS, TOURNAMENT_PICK
 import { EntryFeeStatus } from '../entry-fee-status';
 import type { PoolPage } from '../pool-page-state';
 import { TournamentNameText } from '../tournament-wordmark';
+import { ExcludedEventCard } from '../excluded-event-card';
 
 // Moved out of app/page.tsx unchanged. `p` is the page's state (usePoolPage()).
 export function MyEntryScreen({ p }: { p: PoolPage }) {
@@ -73,6 +74,10 @@ export function MyEntryScreen({ p }: { p: PoolPage }) {
   const pickAddTip = useTip<HTMLButtonElement>('pick-add');
   const tiebreakTip = useTip<HTMLInputElement>('pick-tiebreak', p.selectedRoster.length >= REQUIRED_GOLFERS);
   const historyTip = useTip<HTMLButtonElement>('entry-history', p.hasSubmittedRoster);
+  // The league isn't playing this event: no pick sheet, just the card saying why.
+  if (sessionUser && p.entriesExclusion) {
+    return <ExcludedEventCard p={p} tournamentId={entriesTournamentId} season={p.entriesSeason} status={p.entriesExclusion} />;
+  }
   return (
     <main style={{ marginTop: isMobile ? 14 : 24, display: 'grid', gap: isMobile ? 12 : 20 }}>
             {!sessionUser ? (

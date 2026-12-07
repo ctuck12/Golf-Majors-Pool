@@ -11,6 +11,13 @@ import {
 import { currentTournamentMeta, effectiveLockTime, picksSeason } from '../../lib/tournament-config';
 import { getLockTimeOverrides } from '../../lib/lock-time-store';
 import { pushPicksSubmitted } from '../../lib/push-triggers';
+import { eventName, eventStatus, type SeasonEventStatus } from '../../lib/season-events';
+
+function excludedPicksError(status: SeasonEventStatus, leagueName: string, tournamentId: TournamentId) {
+  return status === 'skipped'
+    ? `${leagueName} isn't playing ${eventName(tournamentId)} this season, so there are no picks to make for it.`
+    : `${leagueName} started after ${eventName(tournamentId)} teed off, so it isn't part of your league's season.`;
+}
 function isTournamentId(value: string): value is TournamentId {
   return TOURNAMENT_IDS.includes(value as TournamentId);
 }
@@ -61,6 +68,11 @@ export async function POST(request: Request) {
         { error: "This league's season pass has expired. Your commissioner can renew it in the app." },
         { status: 403 },
       );
+    }
+    // A tournament the league skipped (or that teed off before the league started) has no picks.
+    const excluded = eventStatus(session.pool?.seasonEvents, tournamentId, picksSeason(tournamentId));
+    if (excluded && session.pool) {
+      return NextResponse.json({ error: excludedPicksError(excluded, session.pool.name, tournamentId) }, { status: 403 });
     }
     if (session.pool?.lineupLocks?.[tournamentId] === true) {
       return NextResponse.json({ error: 'Picks are locked for this tournament.' }, { status: 403 });

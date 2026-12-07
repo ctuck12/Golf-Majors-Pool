@@ -4,6 +4,7 @@ import { NextRequest } from 'next/server';
 import redis from '@/app/lib/redis';
 import { legacyRowKey, legacyYears } from '@/app/lib/legacy-archive';
 import { eventHasStarted } from '@/app/lib/tournament-config';
+import { isExcluded } from '@/app/lib/season-events';
 import { cookies } from 'next/headers';
 import { DEFAULT_POOL_ID, getSessionContext, SESSION_COOKIE_NAME, archiveSeasonsFor, readStandingsArchive, saveStandingsArchive, userDataBackend } from '@/app/lib/pool-store';
 
@@ -38,7 +39,7 @@ export async function GET(req: NextRequest) {
     // List the saved seasons for this tournament.
     const years = new Set(await archiveSeasonsFor(league.id, tid));
     if (isFounder) for (const y of await legacyYears(tid)) years.add(y);
-    return Response.json({ tournamentId: tid, years: [...years].filter((y) => eventHasStarted(tid, y)).sort((a, b) => b - a) });
+    return Response.json({ tournamentId: tid, years: [...years].filter((y) => eventHasStarted(tid, y) && !isExcluded(league.seasonEvents, tid, y)).sort((a, b) => b - a) });
   }
   const year = parseInt(yearParam, 10);
   if (isNaN(year)) return Response.json({ error: 'bad year' }, { status: 400 });
@@ -73,6 +74,8 @@ export async function POST(req: NextRequest) {
   if (isNaN(year) || year < 2000 || year > 2100) return Response.json({ error: 'bad year' }, { status: 400 });
   // Results can only be final for an event that has been played.
   if (!eventHasStarted(tid, year)) return Response.json({ error: 'That tournament has not been played yet.' }, { status: 400 });
+  // Nothing is saved for an event the league skipped or started after.
+  if (isExcluded(league.seasonEvents, tid, year)) return Response.json({ ok: true, skipped: 'not played by this league' });
   // Require a real, non-trivial standings payload so a partial/empty client render can't clobber a
   // good archive.
   if (standings.length < 1) return Response.json({ error: 'empty standings' }, { status: 400 });

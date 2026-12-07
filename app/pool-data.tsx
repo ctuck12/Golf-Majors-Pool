@@ -4,6 +4,7 @@
 
 import type { PayoutPlan } from './lib/payout-plan';
 import type { PayoutInfo } from './lib/pool-store-shared';
+import type { SeasonEvents } from './lib/season-events';
 import { isNativeApp } from './native-bridge';
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { type LeagueSummary } from './league-panel';
@@ -961,6 +962,8 @@ export type PoolInfo = {
   // The current pool season and each season's season-long pool setting (missing: not decided yet).
   poolSeason?: number;
   seasonPools?: Record<number, { enabled: boolean; fee: number | null; plan: PayoutPlan | null }>;
+  // Tournaments the league isn't playing, by season ('skipped' or 'before_start'); missing = played.
+  seasonEvents?: SeasonEvents;
   // Entry fee status per tournament, by member id (members get only their own).
   entryPayments?: Partial<Record<TournamentId, Record<string, 'reported' | 'confirmed'>>>;
   // How each member says they paid (same scope as entryPayments).
@@ -983,6 +986,8 @@ export type PoolEntry = {
   phone?: string | null;
   // Earlier seasons' picks, by year (rosters / tieBreaks above are each tournament's current season).
   pastSeasons?: SeasonPicks['pastSeasons'];
+  // When they joined the league (events that locked before then show "Joined after this event").
+  joinedAt?: string;
 };
 
 export type CommissionerMember = AuthUser;

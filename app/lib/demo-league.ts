@@ -191,6 +191,8 @@ export async function fillDemoLeague(leagueId: string): Promise<DemoFillResult> 
     // they add up to $50,000 or less, like a real pick sheet).
     const demoSalaries = Object.fromEntries(events.filter((e) => e.standIn).map((e) => [e.tournamentId, Object.fromEntries(e.field.map((p) => [String(p.id), p.salary]))]));
     await tx`update leagues set demo_salaries = ${tx.json(demoSalaries as never)} where id = ${league.id}`;
+    // The sample season plays every tournament.
+    await tx`delete from league_season_events where league_id = ${league.id} and season = ${DEMO_SEASON}`;
     await tx`update leagues set is_demo = true, payout_plan = coalesce(payout_plan, ${tx.json(PAYOUT_PLAN as never)}) where id = ${league.id}`;
     // The sample season ran a season-long pool (the current season is left for the commissioner to decide).
     await tx`

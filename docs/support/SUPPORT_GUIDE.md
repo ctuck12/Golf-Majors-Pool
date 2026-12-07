@@ -106,6 +106,25 @@ has other members, they must first make someone else commissioner (Member Manage
 - Other members can't see your picks until the tournament starts.
 - **Missed the deadline:** the app can't accept picks after the lock, but the commissioner can enter
   them for you (Member Management → Manage or Submit Picks). Point them to their commissioner.
+- **Which tournaments a league plays:** every league plays all five unless:
+  - **Started mid-season:** a league created after a tournament's picks locked doesn't play that
+    tournament that season (or anything in an earlier season). Its tab shows "Not part of <League>'s
+    <year> season — your league started with <first event>", and those events show "—" in Season
+    Standings. This is fixed; it can't be added back by the commissioner.
+  - **Skipped:** the commissioner can skip a tournament for the season (Admin → Tournaments This
+    Season), and un-skip it, any time **before its picks lock**. After the lock it's fixed. A skipped
+    tournament shows a "Skipped" card in its tab and a dimmed "Skipped" tag on the tournament tabs.
+  - A skipped / before-start tournament has no picks ("<League> isn't playing <event> this season"
+    when someone tries), no entry fee, no reminders or notifications for that league, and doesn't
+    count in Season Standings, the season championship or the Hall of Champions. The season is
+    complete after the last tournament the league plays.
+  - Picks saved before a tournament was skipped are kept but don't count; they come back if it's
+    un-skipped before the lock.
+  - Wrong tournament skipped after the lock, or a league wants an earlier event added back: escalate
+    (only Golf Majors Pool can change it after the lock).
+- **Joined mid-season:** a member who joined after a tournament's picks locked shows "—" ("Joined
+  after this event") for it in Season Standings, not a 0; their season total is just what they played.
+  They still count toward the season pool's pot like everyone else in the standings.
 - **Withdrawn / disqualified golfer:** no substitutions after the lock. The golfer keeps the points
   they earned before withdrawing; the missed-cut penalty (−10) does not apply to a withdrawal.
 
@@ -177,6 +196,8 @@ Point commissioners to the Commissioner Guide in the app (Admin). Key points:
 - Tournament week: "Message Your Pool" on Monday; the Entry Fee Tracker shows who's in and paid;
   late picks via Member Management.
 - After it's final: "Pay Winners"; results save to Past Results; season standings in Reports.
+- Not playing a tournament (e.g. The Open)? Admin → "Tournaments This Season" → Skip, before its picks
+  lock. See §7 "Which tournaments a league plays".
 - New join code: generate one in the league panel — old codes and links stop working, current members
   are unaffected.
 - Step down: Member Management → the member → "Make Commissioner".

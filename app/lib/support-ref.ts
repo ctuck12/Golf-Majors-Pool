@@ -101,6 +101,13 @@ export async function lookupSupport(by: { ref?: string | null; email?: string | 
     select league_id, tournament_id, season, status, method from league_entry_payments where user_id = ${user.id}
   `;
 
+  // Tournaments each league isn't playing ('skipped' by the commissioner, or 'before_start').
+  const seasonEvents = leagues.length
+    ? await sql<{ league_id: string; tournament_id: string; season: number; status: string }[]>`
+        select league_id, tournament_id, season, status from league_season_events where league_id in ${sql(leagues.map((l) => l.id))}
+      `
+    : [];
+
   const contacts = refRow
     ? await sql<{ league_id: string | null; details: ContactDetails; created_at: Date }[]>`
         select league_id, details, created_at from support_contacts where code = ${refRow.code} order by created_at desc limit 5
@@ -134,9 +141,12 @@ export async function lookupSupport(by: { ref?: string | null; email?: string | 
         const s = picksSeason(tid);
         const roster = rosters.find((r) => r.league_id === l.id && r.tournament_id === tid && r.season === s);
         const paid = payments.find((p) => p.league_id === l.id && p.tournament_id === tid && p.season === s);
+        const excluded = seasonEvents.find((e) => e.league_id === l.id && e.tournament_id === tid && e.season === s);
         return {
           tournament: tid,
           season: s,
+          // 'played', 'skipped' (commissioner chose not to play it) or 'before_start' (league created after it locked).
+          leagueStatus: excluded?.status ?? 'played',
           picks: roster?.golfer_ids?.length ? `${roster.golfer_ids.length} golfers, submitted ${roster.submitted_at?.toISOString() ?? 'unknown'}, last changed ${roster.updated_at.toISOString()}` : 'none',
           tieBreak: roster?.tie_break ?? null,
           entryFee: paid ? `${paid.status}${paid.method ? ` (${paid.method})` : ''}` : 'not marked',

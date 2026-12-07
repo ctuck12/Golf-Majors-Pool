@@ -24,9 +24,11 @@ const DAY = 24 * 60 * 60 * 1000;
 
 type Reminder = { kind: string; tournamentId: string; urgent: boolean; next: { id: string; lockAt: number } | null };
 
-// Which reminder is due now for a league that needs renewing, if any.
-export function dueRenewalReminder(season: number, now: number): Reminder | null {
-  const events = TOURNAMENT_KEYS.map((id) => ({ id, lockAt: Date.parse(getTournamentMeta(id, season)?.lockAtUtc ?? '') }))
+// Which reminder is due now for a league that needs renewing, if any. `skipped`: tournaments the
+// league isn't playing this season (it's reminded before the next one it does play).
+export function dueRenewalReminder(season: number, now: number, skipped: ReadonlySet<string> = new Set()): Reminder | null {
+  const events = TOURNAMENT_KEYS.filter((id) => !skipped.has(id))
+    .map((id) => ({ id, lockAt: Date.parse(getTournamentMeta(id, season)?.lockAtUtc ?? '') }))
     .filter((e) => !Number.isNaN(e.lockAt));
   const next = events.find((e) => e.lockAt > now) ?? null;
   if (!next) return null; // the season's majors are all under way or over
@@ -44,8 +46,7 @@ function lockText(lockAt: number) {
 
 export async function sendRenewalReminders(now = new Date()) {
   const season = currentSeason(now);
-  const due = dueRenewalReminder(season, now.getTime());
-  if (!due) return { season, sent: 0 };
+  if (!dueRenewalReminder(season, now.getTime())) return { season, sent: 0 };
 
   const sql = db();
   const leagues = await sql<{ id: string; name: string; user_id: string; email: string; display_name: string }[]>`
@@ -55,9 +56,16 @@ export async function sendRenewalReminders(now = new Date()) {
     join users u on u.id = m.user_id
     where l.plan <> 'founder' and l.paid_season = ${season - 1}
   `;
+  const skippedRows = await sql<{ league_id: string; tournament_id: string }[]>`
+    select league_id, tournament_id from league_season_events where season = ${season}
+  `;
 
   let sent = 0;
+  const kinds = new Set<string>();
   for (const league of leagues) {
+    const due = dueRenewalReminder(season, now.getTime(), new Set(skippedRows.filter((r) => r.league_id === league.id).map((r) => r.tournament_id)));
+    if (!due) continue;
+    kinds.add(due.kind);
     // Once per league per reminder (the key includes the season).
     const claimed = await sql`
       insert into league_reminders_sent (league_id, tournament_id, season, kind)
@@ -86,5 +94,5 @@ export async function sendRenewalReminders(now = new Date()) {
     }
     sent++;
   }
-  return { season, kind: due.kind, sent };
+  return { season, kind: [...kinds].join(',') || null, sent };
 }

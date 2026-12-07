@@ -112,6 +112,7 @@ export function CommissionerGuide<P>({
             <>Work through the <b>Get ready</b> checklist at the top of Admin: season pool, entry fees{venmo ? <> and your <VenmoMark tone="blue" /></> : ' and how members pay'}, payouts, then invite your members.</>,
             <>Everything you set shows up for members on the <b>Details</b> tab, so the rules are always in one place.</>,
             <>Agree your house rules up front: pay before the first tee, and what happens with late picks.</>,
+            <>Not playing all five majors? <b>Tournaments This Season</b> in Admin lets you skip one (and bring it back) until its picks lock. A skipped major has no picks, fees or reminders and doesn&apos;t count toward the season standings. Started mid-season? Majors that teed off before your league began aren&apos;t part of your season.</>,
           ])}
           <h3 style={h3}>Not sure what to pick? Use ours</h3>
           <p style={p}>{formatMoney(SUGGESTED_FEE)} a tournament, top 3 paid: 3rd doubles their money, 1st gets 67.5% of the rest, 2nd the remainder. With 20 entries that&apos;s 1st {formatMoney(example.first)}, 2nd {formatMoney(example.second)}, 3rd {formatMoney(example.third)}.</p>

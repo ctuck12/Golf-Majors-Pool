@@ -8,6 +8,7 @@ import { type PaywallMode } from './paywall';
 import { openVenmoPayment } from './venmo-ui';
 import { ENTRY_FEE_NOTE } from '@/app/lib/venmo';
 import { currentTournamentMeta, effectiveLockTime, getTournamentMeta, latestStartedSeason, picksSeason } from '@/app/lib/tournament-config';
+import { eventLockMs, eventStatus, joinedAfterEvent } from '@/app/lib/season-events';
 import { History, Lock, Save } from 'lucide-react';
 import { buildPlaceholderScoreBreakdown } from './lib/scoring';
 import { unregisterPushToken, usePushRegistration } from './push-client';
@@ -499,10 +500,20 @@ export function usePoolPage() {
     ? (latestStartedSeason(selectedTournament, new Date(nowTick)) ?? selectedPicksSeason)
     : selectedPicksSeason;
   const standingsMeta = getTournamentMeta(selectedTournament, standingsSeason);
+  // Tournaments this league isn't playing (skipped by the commissioner, or teed off before the league
+  // started). Each tab is about one season's event: the upcoming or live one, or, on the results view
+  // after an event, the season it was played in (same rule as standingsSeason).
+  const tabSeason = (tid: TournamentId) => tournamentCardStatuses[tid]?.label === 'LOCKED'
+    ? (latestStartedSeason(tid, new Date(nowTick)) ?? picksSeason(tid, new Date(nowTick)))
+    : picksSeason(tid, new Date(nowTick));
+  const tabExclusion = (tid: TournamentId) => eventStatus(pool?.seasonEvents, tid, tabSeason(tid));
+  const selectedExclusion = eventStatus(pool?.seasonEvents, selectedTournament, standingsSeason);
   const entriesTournamentId = getDefaultTournamentId(tournamentCardStatuses, new Date());
   const careerTournamentId = pickHistoryPlayerPopup?.ctxTournamentId ?? selectedTournament;
   const entriesTournament = TOURNAMENTS.find((item) => item.id === entriesTournamentId) ?? TOURNAMENTS[0];
   const entriesTournamentStatus = tournamentCardStatuses[entriesTournamentId];
+  const entriesSeason = picksSeason(entriesTournamentId, new Date(nowTick));
+  const entriesExclusion = eventStatus(pool?.seasonEvents, entriesTournamentId, entriesSeason);
   // Picks are open when the commissioner's toggle is on AND the event is in the pre-tournament/live
   // window (UP NEXT once the field is finalized, ACTIVE, or an unknown/null status) — the toggle is the
   // control, not the auto-computed status, so opening picks during UP NEXT works as intended.
@@ -1013,6 +1024,31 @@ export function usePoolPage() {
     } catch {
       // Keep the current UI in place if a soft refresh misses the network.
     }
+  };
+
+  // Commissioner: skip a tournament this season, or bring it back (allowed until its picks lock; the
+  // server checks). Returns an error message, or '' when saved.
+  const [seasonEventBusy, setSeasonEventBusy] = useState<string | null>(null);
+  const setTournamentSkipped = async (tournamentId: TournamentId, season: number, skipped: boolean) => {
+    setSeasonEventBusy(`${tournamentId}:${season}`);
+    try {
+      await readJson('/api/commissioner/season-events', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tournamentId, season, skipped }),
+      });
+      await refreshCurrentSession();
+      return '';
+    } catch (err) {
+      return err instanceof Error ? err.message : 'Unable to save.';
+    } finally {
+      setSeasonEventBusy(null);
+    }
+  };
+  // Whether an event's picks have locked (its lock time, with this week's lock-time override).
+  const eventLocked = (tournamentId: TournamentId, season: number) => {
+    const lock = eventLockMs(tournamentId, season, season === picksSeason(tournamentId, new Date(nowTick)) ? lockTimeOverrides[tournamentId] : undefined);
+    return lock !== null && nowTick >= lock;
   };
 
   const handleRegister = async () => {
@@ -2190,7 +2226,10 @@ export function usePoolPage() {
 
   const liveStandingEntries = (
     poolEntries.length > 0
-      ? poolEntries.map((entry) => ({
+      ? poolEntries
+        // A member who joined after this event's picks locked wasn't in it (they never had picks).
+        .filter((entry) => !(joinedAfterEvent(entry.joinedAt, selectedTournament, standingsSeason) && !(rosterInSeason(entry, selectedTournament, standingsSeason)?.length)))
+        .map((entry) => ({
           ...entry,
           rosters: { ...entry.rosters, [selectedTournament]: rosterInSeason(entry, selectedTournament, standingsSeason) },
           tieBreaks: { ...entry.tieBreaks, [selectedTournament]: tieBreakInSeason(entry, selectedTournament, standingsSeason) },
@@ -3246,6 +3285,14 @@ export function usePoolPage() {
     selectedPicksSeason,
     standingsSeason,
     standingsMeta,
+    tabSeason,
+    tabExclusion,
+    selectedExclusion,
+    entriesSeason,
+    entriesExclusion,
+    seasonEventBusy,
+    setTournamentSkipped,
+    eventLocked,
     entriesTournamentId,
     careerTournamentId,
     entriesTournament,

@@ -34,8 +34,10 @@ const DAY = 24 * 60 * 60;
 // their pool the details, which opens Message Your Pool when tapped.
 export async function pushPicksOpen(input: { tournamentId: TournamentId; season: number; adminId: string }) {
   if (!isPushConfigured()) return;
-  const commissioners = new Set((await allCommissionerIds()).filter((id) => id !== input.adminId));
-  const members = (await allLeagueMemberIds()).filter((id) => id !== input.adminId && !commissioners.has(id));
+  // Only leagues playing this event (a league that skipped it, or started after it, hears nothing).
+  const event = { tournamentId: input.tournamentId, season: input.season };
+  const commissioners = new Set((await allCommissionerIds(event)).filter((id) => id !== input.adminId));
+  const members = (await allLeagueMemberIds(event)).filter((id) => id !== input.adminId && !commissioners.has(id));
   await sendPushOnce(`picks-open:all:${input.tournamentId}:${input.season}`, 30 * DAY, members, {
     title: `${TITLE[input.tournamentId]} picks are open ⛳`,
     body: 'The field is set. Pick your 6 golfers before the first tee time.',

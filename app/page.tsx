@@ -1338,6 +1338,9 @@ export default function Page() {
             >
               {TOURNAMENTS.map((item, idx) => {
                 const active = item.id === selectedTournament;
+                // Not played by this league this season: dimmed with a small tag, still in its place so
+                // the season reads in order.
+                const exclusion = p.tabExclusion(item.id);
                 return (
                   <button
                     key={item.id}
@@ -1356,6 +1359,8 @@ export default function Page() {
                       textAlign: 'center',
                       cursor: 'pointer',
                       display: 'flex',
+                      flexDirection: exclusion ? 'column' : 'row',
+                      gap: exclusion ? 2 : 0,
                       alignItems: 'center',
                       justifyContent: 'center',
                       fontSize: 11,
@@ -1376,15 +1381,38 @@ export default function Page() {
                           maxWidth: '100%',
                           // PGA's heavy block letters read larger than the others at the same size.
                           width: item.id === 'pga' ? '80%' : '100%',
-                          height: (isMobile ? (item.id === 'masters' ? 40 : item.id === 'pga' || item.id === 'players' ? 36 : 28) : (TOURNAMENT_TAB_LOGO_HEIGHTS[item.id] ?? 40)) * (item.id === 'pga' ? 0.8 : 1),
+                          // Not played: a smaller, faded mark with its tag underneath, in the same tab height.
+                          height: (isMobile ? (item.id === 'masters' ? 40 : item.id === 'pga' || item.id === 'players' ? 36 : 28) : (TOURNAMENT_TAB_LOGO_HEIGHTS[item.id] ?? 40)) * (item.id === 'pga' ? 0.8 : 1) * (exclusion ? 0.55 : 1),
+                          minHeight: 0,
                           objectFit: 'contain',
                           display: 'block',
                           margin: '0 auto',
+                          ...(exclusion ? { opacity: 0.35, filter: 'grayscale(1)' } : {}),
                         }}
                       />
                     ) : (
-                      <span>{item.name}</span>
+                      <span style={exclusion ? { opacity: 0.4 } : undefined}>{item.name}</span>
                     )}
+                    {exclusion ? (
+                      <span
+                        style={{
+                          flexShrink: 0,
+                          borderRadius: 4,
+                          padding: '1px 4px',
+                          background: '#eef2f5',
+                          color: '#5b6b79',
+                          fontSize: isMobile ? 7.5 : 9,
+                          fontWeight: 800,
+                          letterSpacing: '0.05em',
+                          textTransform: 'uppercase',
+                          whiteSpace: 'nowrap',
+                          lineHeight: 1.3,
+                          pointerEvents: 'none',
+                        }}
+                      >
+                        {exclusion === 'skipped' ? 'Skipped' : 'Before start'}
+                      </span>
+                    ) : null}
                   </button>
                 );
               })}

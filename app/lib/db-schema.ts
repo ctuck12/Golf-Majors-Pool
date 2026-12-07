@@ -1,3 +1,14 @@
+import { getTournamentMeta, POOL_SEASONS, TOURNAMENT_KEYS } from './tournament-config';
+
+// Every scheduled event's lock time, as SQL values (season, tournament, lock), for the one-time
+// backfill of league_season_events below.
+const SCHEDULED_LOCKS_SQL = POOL_SEASONS.flatMap((season) =>
+  TOURNAMENT_KEYS.flatMap((tid) => {
+    const lock = getTournamentMeta(tid, season)?.lockAtUtc;
+    return lock ? [`(${season}, '${tid}', '${lock}'::timestamptz)`] : [];
+  }),
+).join(',\n      ');
+
 // User-data tables in Postgres (Supabase). Safe to run repeatedly: every statement is
 // "if not exists". Applied by /api/admin/migrate-user-data before it copies data in.
 //
@@ -381,6 +392,43 @@ create table if not exists support_contacts (
 );
 create index if not exists support_contacts_code_idx on support_contacts (code, created_at desc);
 
+-- Which tournaments each league plays, per season (see app/lib/season-events.ts). No row = played.
+-- 'before_start': the league was created after that event's picks locked (fixed).
+-- 'skipped': the commissioner isn't playing it this season (changeable until its picks lock).
+create table if not exists league_season_events (
+  league_id text not null references leagues(id) on delete cascade,
+  season integer not null,
+  tournament_id text not null,
+  status text not null check (status in ('skipped', 'before_start')),
+  set_by text references users(id) on delete set null,
+  updated_at timestamptz not null default now(),
+  primary key (league_id, season, tournament_id)
+);
+-- One time: events that had teed off before each league was created (its first season's earlier
+-- events, and any earlier season). Only events the
+-- league has no picks, results or entry fees for, so nothing a league already played is set aside.
+-- The founder league and the demo league play everything.
+do $$
+declare applied integer;
+begin
+  insert into app_migrations (name) values ('league-season-events-backfill') on conflict do nothing;
+  get diagnostics applied = row_count;
+  if applied = 1 then
+    insert into league_season_events (league_id, season, tournament_id, status)
+    select l.id, s.season, s.tid, 'before_start'
+    from leagues l
+    join (values
+      ${SCHEDULED_LOCKS_SQL}
+    ) as s(season, tid, lock_at) on s.lock_at <= l.created_at
+    where l.id <> 'golf-majors-pool' and coalesce(l.is_demo, false) = false
+      and not exists (select 1 from rosters r where r.league_id = l.id and r.tournament_id = s.tid and r.season = s.season
+        and r.golfer_ids is not null and cardinality(r.golfer_ids) > 0)
+      and not exists (select 1 from league_standings_archive a where a.league_id = l.id and a.tournament_id = s.tid and a.season = s.season)
+      and not exists (select 1 from league_entry_payments p where p.league_id = l.id and p.tournament_id = s.tid and p.season = s.season)
+    on conflict do nothing;
+  end if;
+end $$;
+
 alter table users enable row level security;
 alter table sessions enable row level security;
 alter table leagues enable row level security;
@@ -403,4 +451,5 @@ alter table league_announcements enable row level security;
 alter table league_announcement_seen enable row level security;
 alter table support_refs enable row level security;
 alter table support_contacts enable row level security;
+alter table league_season_events enable row level security;
 `;

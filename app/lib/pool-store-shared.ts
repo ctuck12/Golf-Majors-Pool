@@ -1,4 +1,5 @@
 import type { PayoutPlan } from './payout-plan';
+import type { SeasonEvents } from './season-events';
 import { scryptSync } from 'node:crypto';
 import { PLAYER_POOL_WITH_PGA_IDS } from './player-pool';
 
@@ -49,6 +50,8 @@ export type PublicPoolEntry = {
   // Their mobile number (or one the commissioner filled in), commissioners only, for texting the pool.
   phone?: string | null;
   pastSeasons?: PastSeasonPicks;
+  // When they joined this league (events that locked before then show "Joined after this event").
+  joinedAt?: string;
 };
 
 // rosters / tieBreaks / rosterSubmittedAt above are each tournament's CURRENT season (the event
@@ -85,6 +88,8 @@ export type PublicPool = {
   // missing here hasn't been decided yet).
   poolSeason?: number;
   seasonPools?: Record<number, SeasonPool>;
+  // Tournaments the league isn't playing, by season ('skipped' or 'before_start'); missing = played.
+  seasonEvents?: SeasonEvents;
   // Entry fee status per tournament (for the event on show), by member id. Members get only theirs.
   entryPayments?: Partial<Record<TournamentId, Record<string, PaymentStatus>>>;
   // How each member says they paid, when they said (same scope as entryPayments).

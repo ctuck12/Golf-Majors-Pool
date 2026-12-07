@@ -473,7 +473,7 @@ Marked-up pictures of the app (the place to tap circled in red, numbered when th
 the steps written under the picture). Put one in a reply with `<p>[[shot:name]]</p>` right after the
 step it shows; see AGENT.md "Auto-reply" for the rules. They show the demo league on an iPhone, so
 names and amounts aren't the customer's. Each lives at `https://golfmajorspool.com/help/<name>.png`
-and is made by `scripts/help-shots.cjs`.
+and is made by `scripts/help-shots.mjs`.
 
 **Members** (also fine for commissioners, except where noted)
 

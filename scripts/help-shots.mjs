@@ -8,12 +8,19 @@
 //
 //   BASE_URL=http://localhost:3600 \
 //   COMMISH_EMAIL=... COMMISH_PASSWORD=... MEMBER_EMAIL=... MEMBER_PASSWORD=... \
-//   node scripts/help-shots.cjs [shot-name ...]
+//   node scripts/help-shots.mjs [shot-name ...]
 //
 // Re-run it whenever a screen it shows changes. Never point it at production accounts.
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+import sharp from 'sharp';
+
+// Playwright isn't a dependency of the app; use the copy installed on the machine (found via NODE_PATH).
+const require = createRequire(import.meta.url);
 const { chromium, devices } = require('playwright');
-const path = require('node:path');
-const sharp = require('sharp');
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const BASE = process.env.BASE_URL || 'http://localhost:3600';
 const OUT = path.join(__dirname, '..', 'public', 'help');

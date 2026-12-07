@@ -5,9 +5,9 @@ import { isEmailConfigured, sendRenewalReminderEmail } from './email';
 import { sendPushToUsers } from './push';
 
 // Reminders to commissioners whose league hasn't been renewed for the new season (a new season
-// starts September 1; until a league is renewed, its members can't make picks or join):
-//   - when the new season starts (or the first day after that this runs)
-//   - about 3 weeks before The Players
+// starts September 1; until a league is renewed, its members can't make picks or join). Nothing
+// goes out in the fall: September is far too early to ask.
+//   - about 3 weeks before The Players (or the first tournament the league plays)
 //   - the week of each major still to come, so a league that missed The Players is reminded
 //     before the Masters, and so on
 // Each one goes out once per league (push to the commissioner's phone, plus an email). Only
@@ -58,8 +58,11 @@ export function dueRenewalReminder(season: number, now: number, excluded: Readon
   if (!next) return null; // the season's majors are all under way or over
   const untilLock = next.lockAt - now;
   if (untilLock <= 7 * DAY) return { kind: 'renew-week', tournamentId: next.id, urgent: true, next };
-  if (next.id === 'players' && untilLock <= 21 * DAY) return { kind: 'renew-3wk', tournamentId: 'players', urgent: false, next };
-  return { kind: 'renew-start', tournamentId: 'season', urgent: false, next };
+  // The 3-week heads-up is for the season's first tournament (The Players, or the first one the
+  // league plays); after that, only the week-of reminders.
+  const first = seasonEvents(season, excluded)[0];
+  if (next.id === first?.id && untilLock <= 21 * DAY) return { kind: 'renew-3wk', tournamentId: next.id, urgent: false, next };
+  return null;
 }
 
 // "Thursday, March 11, 6:40 AM CST"

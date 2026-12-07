@@ -133,6 +133,7 @@ function toPublicUser(user: UserRow, poolIds: string[], data: RosterData): Publi
 
 // The app admin can open any league, member or not, and acts as its commissioner there (to
 // diagnose and fix problems for any user). Their active league is simply the one they last opened.
+// In a league they belong to, their real role applies (so handing over the commissioner role works).
 async function findAdminViewedLeague(sql: AnySql, userId: string): Promise<LeagueRow | null> {
   const [user] = await sql<{ email: string; display_name: string; active_league_id: string | null }[]>`
     select email, display_name, active_league_id from users where id = ${userId}
@@ -142,6 +143,7 @@ async function findAdminViewedLeague(sql: AnySql, userId: string): Promise<Leagu
     select l.id, l.name, l.join_code, l.plan, l.member_limit, l.paid_season, l.venmo_collector_id, l.venmo_enabled, l.is_demo, l.demo_salaries,
       'commissioner'::text as role
     from leagues l where l.id = ${user.active_league_id}
+      and not exists (select 1 from league_members m where m.league_id = l.id and m.user_id = ${userId})
   `;
   return league ?? null;
 }

@@ -10,9 +10,10 @@ import { DAY, EVENT_NAMES, lockText, seasonEvents, type SeasonEvent } from './re
 // the top of the Admin tab (app/admin-setup-card.tsx). Setup is done when, like that card says:
 //   1. the season-long pool question is answered for this season (a league_season_pools row,
 //      yes or no),
-//   2. at least one tournament has an entry fee AND members know how to pay (the commissioner's
-//      Venmo when the league uses Venmo, or a payment note), and
-//   3. a payout plan is saved.
+//   2. if the league charges entry fees, members know how to pay (the commissioner's Venmo when
+//      the league uses Venmo, or a payment note), and
+//   3. if the league charges entry fees, a payout plan is saved.
+// A league with no entry fees is a free league: steps 2 and 3 count as done.
 // (Entry fees and the payout plan carry over from season to season, so a returning league usually
 // only has the season-pool question left.)
 //
@@ -65,8 +66,8 @@ const money = (n: number) => (Number.isInteger(n) ? `$${n.toLocaleString('en-US'
 export function missingSetupSteps(s: SetupState): SetupStepKey[] {
   const missing: SetupStepKey[] = [];
   if (!s.seasonPool.decided) missing.push('season-pool');
-  if (s.fees.min === null) missing.push('fees');
-  else if (!(s.payment.venmoEnabled ? s.payment.venmo || s.payment.note : s.payment.note)) missing.push('payment');
+  if (s.fees.min === null) return missing; // free league: nothing to collect or pay out
+  if (!(s.payment.venmoEnabled ? s.payment.venmo || s.payment.note : s.payment.note)) missing.push('payment');
   if (s.payoutPlaces === null) missing.push('payouts');
   return missing;
 }
@@ -91,7 +92,8 @@ export function missingSummary(s: SetupState, season: number) {
 
 // The email's checklist: the Admin tab's three steps, with what's set so far.
 export function setupChecklist(s: SetupState, season: number): SetupChecklistItem[] {
-  const feesDone = s.fees.min !== null && (s.payment.venmoEnabled ? s.payment.venmo || s.payment.note : s.payment.note);
+  const free = s.fees.min === null;
+  const feesDone = free || (s.payment.venmoEnabled ? s.payment.venmo || s.payment.note : s.payment.note);
   const feeRange = s.fees.min === null ? '' : s.fees.min === s.fees.max ? money(s.fees.min) : `${money(s.fees.min)}–${money(s.fees.max!)}`;
   return [
     {
@@ -106,16 +108,18 @@ export function setupChecklist(s: SetupState, season: number): SetupChecklistIte
     {
       title: 'Entry fees & how members pay',
       done: Boolean(feesDone),
-      detail: feesDone
+      detail: free
+        ? 'No entry fees: a free league.'
+        : feesDone
         ? `${feeRange} per tournament · ${s.payment.venmoEnabled && s.payment.venmo ? 'paid on Venmo' : 'your payment note'}.`
-        : s.fees.min !== null
-          ? `${feeRange} per tournament. ${s.payment.venmoEnabled ? 'Add your Venmo, or say how members pay you.' : 'Say how members pay you.'}`
-          : 'Set the fee for each tournament (leave one blank if it’s free).',
+        : `${feeRange} per tournament. ${s.payment.venmoEnabled ? 'Add your Venmo, or say how members pay you.' : 'Say how members pay you.'}`,
     },
     {
       title: 'Payouts',
-      done: s.payoutPlaces !== null,
-      detail: s.payoutPlaces !== null
+      done: free || s.payoutPlaces !== null,
+      detail: free
+        ? 'Nothing to pay out without entry fees.'
+        : s.payoutPlaces !== null
         ? `${s.payoutPlaces === 1 ? 'Winner takes the pot' : `Top ${s.payoutPlaces} paid`}. Amounts work themselves out as picks come in.`
         : 'Choose how many places get paid and how much.',
     },

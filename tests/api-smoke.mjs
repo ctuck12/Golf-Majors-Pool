@@ -274,9 +274,9 @@ if (CRON_SECRET) {
     assert.equal(r.json.setup.kind, 'setup-4wk');
     let league = mine(r.json);
     assert.ok(league, JSON.stringify(r.json.setup));
-    assert.deepEqual(league.missing, ['season-pool', 'fees', 'payouts']);
+    // No entry fees yet = a free league: only the season-pool question is left.
+    assert.deepEqual(league.missing, ['season-pool']);
     assert.deepEqual(league.channels, ['push', 'email']);
-    assert.match(league.push.body, /season-long pool, set your entry fees and choose your payout plan/);
     assert.ok(!r.json.setup.leagues.some((l) => l.leagueName.startsWith('Smoke League')), "the app admin's own leagues are left out");
     r = await call('cron', at(5), 'GET', undefined, cron);
     assert.equal(r.json.setup.kind, 'setup-10d');

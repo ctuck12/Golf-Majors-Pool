@@ -79,21 +79,21 @@ export function AdminSetupCard({
   steps.push({
     key: 'fees',
     title: 'Entry fees & how members pay',
-    detail: fees.length && hasPayment
+    detail: !fees.length
+      ? 'No entry fees: a free league. Set fees any time.'
+      : hasPayment
       ? `${formatMoney(Math.min(...fees))}${Math.max(...fees) !== Math.min(...fees) ? `–${formatMoney(Math.max(...fees))}` : ''} per tournament · ${venmoOn && pool.venmo ? 'paid on Venmo' : 'your payment note'}`
-      : fees.length
-        ? venmoOn ? 'Add your Venmo, or say how members pay you.' : 'Say how members pay you.'
-        : 'Set the fee for each tournament (leave one blank if it’s free).',
-    done: fees.length > 0 && hasPayment,
-    action: fees.length > 0 && hasPayment ? 'Change' : 'Set up',
+      : venmoOn ? 'Add your Venmo, or say how members pay you.' : 'Say how members pay you.',
+    done: !fees.length || hasPayment,
+    action: !fees.length || hasPayment ? 'Change' : 'Set up',
     onClick: onEntryFees,
   });
   steps.push({
     key: 'payouts',
     title: 'Payouts',
-    detail: pool.payoutPlan ? 'How the pot is split. Amounts work themselves out.' : 'Choose how many places get paid and how much.',
-    done: !!pool.payoutPlan,
-    action: pool.payoutPlan ? 'Change' : 'Set up',
+    detail: !fees.length ? 'Nothing to pay out without entry fees.' : pool.payoutPlan ? 'How the pot is split. Amounts work themselves out.' : 'Choose how many places get paid and how much.',
+    done: !fees.length || !!pool.payoutPlan,
+    action: !fees.length || pool.payoutPlan ? 'Change' : 'Set up',
     onClick: onPayouts,
   });
   const required = steps.filter((s) => !s.optional);

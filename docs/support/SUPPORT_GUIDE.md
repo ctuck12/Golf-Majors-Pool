@@ -466,3 +466,44 @@ Tell them to check spam if it doesn't arrive, and never say the change is done.
 
 Everything else that changes an account, league, picks, payments or the commissioner role stays with
 the person in the app, their commissioner, or Clayton.
+
+## 17. Help screenshots
+
+Marked-up pictures of the app (the place to tap circled in red, numbered when there are steps, with
+the steps written under the picture). Put one in a reply with `<p>[[shot:name]]</p>` right after the
+step it shows; see AGENT.md "Auto-reply" for the rules. They show the demo league on an iPhone, so
+names and amounts aren't the customer's. Each lives at `https://golfmajorspool.com/help/<name>.png`
+and is made by `scripts/help-shots.cjs`.
+
+**Members** (also fine for commissioners, except where noted)
+
+| Name | Shows | Use for |
+|---|---|---|
+| `make-picks` | 1 My Entry tab, 2 Make Picks / Edit Picks | "How do I make / change my picks?" |
+| `standings-tabs` | the tournament tabs on Standings | "How do I see another tournament's results?" |
+| `reports-menu` | 1 Reports, 2 Season Standings in its menu | season standings, Hall of Champions, pick history, past results |
+| `account-button` | the person icon, top right | first step for anything in the member's menu (not for commissioners: they use the Commish tab) |
+| `account-menu` | the menu: 1 Leagues, 2 Settings | switching/joining leagues; display name and password |
+| `member-venmo` | Venmo in that menu | "How do I add/change my Venmo?" (only in leagues that use Venmo) |
+| `switch-league` | Leagues panel, "Your leagues" list | "How do I switch to my other league?" |
+| `join-league` | Leagues panel, "Join a league" | "Where do I enter the code?" |
+
+Members reach the Leagues panel from the person icon → Leagues; commissioners from Commish → Invite &
+Leagues. Pair `account-button` with `account-menu`, `member-venmo`, `switch-league` or `join-league`
+for a member who can't find the menu.
+
+**Commissioners only**
+
+| Name | Shows | Use for |
+|---|---|---|
+| `commish-tab` | the Commish tab | "Where are the commissioner tools?" |
+| `commish-invite` | Invite & Leagues | league code and invite link, switching leagues |
+| `commish-entry-fees` | Entry Fees & Venmo | setting fees, turning Venmo on/off, changing who gets paid |
+| `commish-fee-tracker` | Entry Fee Tracker | marking who has paid |
+| `commish-payouts` | Payouts | how the pot is split (and the season pass payback) |
+| `commish-pay-winners` | Pay Winners | paying winners once results are final |
+| `commish-members` | Member Management | removing a member, making someone else commissioner |
+| `commish-message` | Message Your Pool | texting or emailing the league |
+| `commish-tournaments` | Tournaments This Season | skipping a tournament, or playing it after all |
+| `commish-season-pool` | Season Pool | setting up the season-long prize |
+

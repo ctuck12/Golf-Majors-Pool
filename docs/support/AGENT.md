@@ -217,7 +217,19 @@ Still escalate (never an action):
    - `htmlBody` = the reply as simple HTML (`<p>`, `<ol>`/`<ul>`, `<b>`)
    - `includeSignature` = false
 2. Follow the guide's tone section: no signature, no sign-off name.
-3. Label the thread **Support/Ready to send** and **Support/<Category>**. The script sends it within
+3. **Screenshots, when they help.** If the customer is asking where something is or how to get to it
+   (and the app's guide has a "Help screenshots" table), add the matching marked-up picture: write
+   `<p>[[shot:name]]</p>` on its own line, right after the step it shows. The sending script turns it
+   into the picture. Rules:
+   - Only names from that table, spelled exactly. Never invent one or link an image yourself.
+   - At most 2 per reply (the script refuses more than 3), and only when finding the place is the
+     question. Not for yes/no answers, money questions, account fixes or bug reports.
+   - The picture shows the demo league, so the names and numbers in it won't be theirs. Keep the
+     written steps complete: the reply must still make sense if pictures are blocked.
+   - Pick the commissioner (`commish-…`) pictures only for that league's commissioner; members don't
+     have the Commish tab.
+   - Escalated drafts may carry tags too; Clayton sends those through the same script.
+4. Label the thread **Support/Ready to send** and **Support/<Category>**. The script sends it within
    about 5 minutes.
 
 ## Escalate

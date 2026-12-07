@@ -22,6 +22,11 @@
  * the banner at the top of every reply from that domain, sized to BANNER_WIDTH with BANNER_GAP of space
  * below it. New app = new template email, nothing else.
  *
+ * Help screenshots: a reply may hold [[shot:name]] lines; each becomes the marked-up picture at
+ * https://<the app's domain>/help/name.png (see withShots_). After pasting an update that adds this,
+ * run `setup` once more and approve the new "connect to an external service" permission (it checks
+ * each picture exists before sending).
+ *
  * Instant replies live in a second file, instant.gs (docs/support/gmail-instant.gs); its
  * setupInstant makes this script send every minute and start the agent as soon as mail arrives.
  *
@@ -40,6 +45,8 @@ const TEMPLATE_LABEL = 'Templates';
 const P_STYLE = 'margin:0 0 18px;font-size:15px;line-height:22px';
 const BANNER_WIDTH = 240; // logo width at the top of every reply (px)
 const BANNER_GAP = 20; // space between the logo and "Hi …" (px)
+const SHOT_WIDTH = 300; // help screenshots in replies (px)
+const MAX_SHOTS = 3; // most help screenshots one reply may carry
 
 function setup() {
   Object.values(LABELS).forEach(labelNamed_);
@@ -76,7 +83,7 @@ function sendReadyReplies() {
       const alias = aliasFor_(real, aliases);
       if (!alias) throw new Error('Customer did not write to a "Send mail as" address');
 
-      const body = replyHtml_(draft.getMessage().getBody());
+      const body = withShots_(replyHtml_(draft.getMessage().getBody()), alias.sendAsEmail);
       if (!body.replace(/<[^>]*>/g, '').trim()) throw new Error('Draft is empty');
       const signature = alias.signature ? '<br><div class="gmail_signature">' + alias.signature + '</div>' : '';
 
@@ -143,6 +150,28 @@ function bannerFor_(address, cache) {
     break;
   }
   return (cache[domain] = banner);
+}
+
+// Help screenshots: the agent writes [[shot:make-picks]] on a line of its own, and it becomes that
+// app's marked-up picture, https://<the address's domain>/help/make-picks.png (Gmail drops images from
+// drafts the agent makes, so they're added here). A name that isn't on the site, a broken tag, or more
+// than MAX_SHOTS stops the send ("Send failed"), so a customer never gets a broken picture.
+function withShots_(html, address) {
+  const base = 'https://' + address.split('@')[1].toLowerCase() + '/help/';
+  let count = 0;
+  const out = html.replace(/<p[^>]*>\s*\[\[shot:([a-z0-9-]+)\]\]\s*<\/p>|\[\[shot:([a-z0-9-]+)\]\]/gi, (match, a, b) => {
+    const name = (a || b).toLowerCase();
+    const url = base + name + '.png';
+    const res = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true });
+    const type = String(res.getHeaders()['Content-Type'] || res.getHeaders()['content-type'] || '');
+    if (res.getResponseCode() !== 200 || type.indexOf('image/') !== 0) throw new Error('No help screenshot named "' + name + '"');
+    count += 1;
+    return '<div style="margin:2px 0 18px"><img src="' + url + '" alt="Screenshot: ' + name.replace(/-/g, ' ') + '" width="' + SHOT_WIDTH +
+      '" style="display:block;border:0;width:' + SHOT_WIDTH + 'px;max-width:100%;height:auto;border-radius:12px"></div>';
+  });
+  if (count > MAX_SHOTS) throw new Error('More than ' + MAX_SHOTS + ' help screenshots');
+  if (/\[\[\s*shot/i.test(out)) throw new Error('A help screenshot tag is written wrong');
+  return out;
 }
 
 // Match the templates' paragraph spacing.

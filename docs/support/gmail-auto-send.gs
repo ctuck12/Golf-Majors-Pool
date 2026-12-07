@@ -22,6 +22,9 @@
  * the banner at the top of every reply from that domain, sized to BANNER_WIDTH with BANNER_GAP of space
  * below it. New app = new template email, nothing else.
  *
+ * Instant replies live in a second file, instant.gs (docs/support/gmail-instant.gs); its
+ * setupInstant makes this script send every minute and start the agent as soon as mail arrives.
+ *
  * Safety: it only sends a draft when (a) the thread has the "Ready to send" label, (b) the thread's
  * latest real message is still the customer's (nobody replied in the meantime), and (c) the customer
  * wrote to one of your "Send mail as" addresses. Anything else gets "Support/Send failed" and is left

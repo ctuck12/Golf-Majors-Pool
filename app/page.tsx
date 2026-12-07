@@ -765,7 +765,7 @@ export default function Page() {
                   <input
                     value={registerForm.phone}
                     onChange={(event) => setRegisterForm({ ...registerForm, phone: formatPhoneInput(event.target.value) })}
-                    placeholder="Mobile number"
+                    placeholder="Mobile number (optional)"
                     type="tel"
                     inputMode="tel"
                     autoComplete="tel"
@@ -1270,6 +1270,7 @@ export default function Page() {
             seasonExpired: pool.seasonExpired ?? false,
           } : null}
           onOpenPaywall={setPaywallMode}
+          phone={sessionUser?.phone ?? null}
           onAccountDeleted={() => {
             setSessionUser(null);
             setPool(null);

@@ -925,6 +925,7 @@ export type AuthUser = {
   venmo?: string | null;
   venmoDeclined?: boolean;
   phone?: string | null;
+  phoneDeclined?: boolean;
   tips?: { off: boolean; seen: string[] };
   // false until a new account enters its emailed code.
   emailVerified?: boolean;

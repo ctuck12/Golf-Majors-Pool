@@ -30,8 +30,9 @@ export type PublicUser = {
   // Venmo username without the @ (null when not added yet), and whether they said they don't use Venmo.
   venmo?: string | null;
   venmoDeclined?: boolean;
-  // Mobile number (+15551234567); null until added.
+  // Mobile number (+15551234567); null until added. Optional: phoneDeclined = they tapped Skip.
   phone?: string | null;
+  phoneDeclined?: boolean;
   // App tips: which ones they've seen, and whether tips are off.
   tips?: { off: boolean; seen: string[] };
   // false until a new account enters the code emailed to it (undefined = not tracked, e.g. Redis).

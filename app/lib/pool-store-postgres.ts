@@ -54,6 +54,7 @@ type UserRow = {
   email_verified_at?: Date | null;
   venmo_declined?: boolean;
   phone?: string | null;
+  phone_declined?: boolean;
   tips?: { off?: boolean; seen?: string[] } | null;
 };
 
@@ -116,6 +117,7 @@ function toPublicUser(user: UserRow, poolIds: string[], data: RosterData): Publi
     venmoDeclined: user.venmo_declined === true,
     // null = not added yet (the app asks for it); undefined when the row was read without it.
     ...(user.phone !== undefined ? { phone: user.phone } : {}),
+    ...(user.phone_declined ? { phoneDeclined: true } : {}),
     ...(user.tips !== undefined ? { tips: tipsFor(user) } : {}),
     // Rows read without the column (e.g. right after sign-up) count as unconfirmed only when null.
     emailVerified: user.email_verified_at !== null,
@@ -393,7 +395,7 @@ async function loadPoolIds(sql: AnySql, userIds: string[]) {
 
 async function loadLeagueMembers(sql: AnySql, leagueId: string) {
   return sql<MemberRow[]>`
-    select u.id, u.email, u.display_name, u.password_hash, u.password_salt, u.created_at, u.venmo, u.email_verified_at, u.venmo_declined, u.phone, u.tips, m.role,
+    select u.id, u.email, u.display_name, u.password_hash, u.password_salt, u.created_at, u.venmo, u.email_verified_at, u.venmo_declined, u.phone, u.phone_declined, u.tips, m.role,
       m.phone as league_phone, m.joined_at
     from league_members m
     join users u on u.id = m.user_id
@@ -472,7 +474,11 @@ export async function registerUser(input: {
   if (password.length < 8) {
     throw new Error('Password must be at least 8 characters.');
   }
-  const phone = input.phoneOptional && !(input.phone ?? '').trim() ? null : normalizePhone(input.phone);
+  // A mobile number is optional (Apple doesn't allow requiring data the app can work without).
+  const phone = !(input.phone ?? '').trim() ? null : normalizePhone(input.phone);
+  // Left blank on their own sign-up form (marked optional): don't ask again. An account a
+  // commissioner adds (phoneOptional) still gets asked once, the first time they open the app.
+  const phoneDeclined = !phone && !input.phoneOptional;
 
   try {
     return await db().begin(async (sql) => {
@@ -498,9 +504,9 @@ export async function registerUser(input: {
       const id = randomBytes(12).toString('hex');
       const { password_hash, password_salt } = setPasswordFields(password);
       const [user] = await sql<UserRow[]>`
-        insert into users (id, email, display_name, password_hash, password_salt, active_league_id, phone)
-        values (${id}, ${email}, ${displayName}, ${password_hash}, ${password_salt}, ${league?.id ?? null}, ${phone})
-        returning id, email, display_name, password_hash, password_salt, created_at, venmo, email_verified_at, venmo_declined, phone, tips
+        insert into users (id, email, display_name, password_hash, password_salt, active_league_id, phone, phone_declined)
+        values (${id}, ${email}, ${displayName}, ${password_hash}, ${password_salt}, ${league?.id ?? null}, ${phone}, ${phoneDeclined})
+        returning id, email, display_name, password_hash, password_salt, created_at, venmo, email_verified_at, venmo_declined, phone, phone_declined, tips
       `;
       if (league) {
         await sql`insert into league_members (league_id, user_id) values (${league.id}, ${id})`;
@@ -520,7 +526,7 @@ export async function loginUser(input: { email: string; password: string }) {
   const sql = db();
   const email = normalizeEmail(input.email);
   const [user] = await sql<UserRow[]>`
-    select id, email, display_name, password_hash, password_salt, created_at, venmo, email_verified_at, venmo_declined, phone, tips from users where email = ${email}
+    select id, email, display_name, password_hash, password_salt, created_at, venmo, email_verified_at, venmo_declined, phone, phone_declined, tips from users where email = ${email}
   `;
 
   if (!user) {
@@ -623,7 +629,7 @@ export async function getSessionContext(token: string | undefined): Promise<Sess
 
   const sql = db();
   const [user] = await sql<UserRow[]>`
-    select u.id, u.email, u.display_name, u.password_hash, u.password_salt, u.created_at, u.venmo, u.email_verified_at, u.venmo_declined, u.phone, u.tips
+    select u.id, u.email, u.display_name, u.password_hash, u.password_salt, u.created_at, u.venmo, u.email_verified_at, u.venmo_declined, u.phone, u.phone_declined, u.tips
     from sessions s
     join users u on u.id = s.user_id
     where s.token_hash = ${hashSessionToken(token)} and s.expires_at > now()
@@ -881,7 +887,7 @@ export async function updateUserAccount(
     }
 
     const [user] = await sql<UserRow[]>`
-      select id, email, display_name, password_hash, password_salt, created_at, venmo, email_verified_at, venmo_declined, phone, tips from users where id = ${userId}
+      select id, email, display_name, password_hash, password_salt, created_at, venmo, email_verified_at, venmo_declined, phone, phone_declined, tips from users where id = ${userId}
     `;
     const league = await findActiveLeague(sql, userId);
     return publicUserInLeague(sql, user, league?.id ?? null);
@@ -999,7 +1005,7 @@ export async function updatePoolMember(requestingUserId: string, memberId: strin
       }
 
       const [member] = await sql<UserRow[]>`
-        select id, email, display_name, password_hash, password_salt, created_at, venmo, email_verified_at, venmo_declined, phone, tips from users where id = ${memberId}
+        select id, email, display_name, password_hash, password_salt, created_at, venmo, email_verified_at, venmo_declined, phone, phone_declined, tips from users where id = ${memberId}
       `;
       return publicUserInLeague(sql, member, league.id);
     });
@@ -1616,8 +1622,18 @@ export async function redeemPass(userId: string, productId: string, action: Pass
 
 // Saves the user's own mobile number.
 export async function updateUserPhone(userId: string, phoneInput: unknown) {
+  // "" removes it (and the app doesn't ask again: it's optional).
+  if (typeof phoneInput === 'string' && phoneInput.trim() === '') {
+    await db()`update users set phone = null, phone_declined = true where id = ${userId}`;
+    return;
+  }
   const phone = normalizePhone(phoneInput);
-  await db()`update users set phone = ${phone} where id = ${userId}`;
+  await db()`update users set phone = ${phone}, phone_declined = false where id = ${userId}`;
+}
+
+// "Skip" on the add-your-mobile prompt: a number is optional, so the app stops asking.
+export async function declineUserPhone(userId: string) {
+  await db()`update users set phone_declined = true where id = ${userId}`;
 }
 
 // A commissioner fills in (or clears, with "") a number for a member who hasn't added their own.
@@ -1640,7 +1656,7 @@ export async function updateUserVenmo(userId: string, venmoInput: unknown) {
   const sql = db();
   const [user] = await sql<UserRow[]>`
     update users set venmo = ${venmo}, venmo_declined = case when ${venmo}::text is null then venmo_declined else false end where id = ${userId}
-    returning id, email, display_name, password_hash, password_salt, created_at, venmo, email_verified_at, venmo_declined, phone, tips
+    returning id, email, display_name, password_hash, password_salt, created_at, venmo, email_verified_at, venmo_declined, phone, phone_declined, tips
   `;
   if (!user) {
     throw new Error('User account was not found.');

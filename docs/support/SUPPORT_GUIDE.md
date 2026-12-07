@@ -66,7 +66,7 @@ everything in §4 to Clayton.
 ## 5. Account
 
 **Signing up:** "Create account" (on the sign-in screen tap "or sign up"): first and last name, email,
-a password of 8+ characters, and a mobile number (required). The league code ("League code (optional)")
+a password of 8+ characters, and a mobile number (optional: "Mobile number (optional)"). The league code ("League code (optional)")
 can be entered here or later. We email a 6-digit verification code; a new code can be requested once a
 minute. Email must be verified before saving picks or creating a league. By signing up they accept the
 Terms and Privacy Policy and confirm they're 18 or older.
@@ -102,8 +102,9 @@ the account's own address (§16).
 - "Venmo" → their Venmo username (only shown when their league uses Venmo).
 - "Leagues" → switch, join, invite, leave, delete account.
 - "Contact us" → opens an email to support with their support reference.
-- Mobile number: entered at sign-up; accounts without one are asked on the "Add your mobile number"
-  screen ("Only your commissioner can see it.").
+- Mobile number: optional. Entered at sign-up, or later in Leagues → Your account → "Mobile number"
+  (add, change or "Remove"). Accounts a commissioner added without one see the "Add your mobile number"
+  screen once ("Skip for now" stops it). Only commissioners of their leagues see it.
 - **Email can't be changed in the app.** If they write from the address they sign in with, the agent
   starts the change (`request-email-change`, §16): we email a link to their **current** address; they
   open it and tap "Email me the code"; we send a 6-digit code to the **new** address; they enter it on
@@ -410,7 +411,7 @@ Customers often paste the exact message. Find it here; the section in brackets h
 | Email isn't set up yet. | Server problem → escalate. |
 | Email or password is incorrect. | Wrong password, or no account with that email. [§5] |
 | Enter a valid email address. | Typo in the email. |
-| Enter a valid mobile number, like (555) 123-4567. | 10-digit US number, or +country code. Also the "Add Members" bug. [§12] |
+| Enter a valid mobile number, like (555) 123-4567. | 10-digit US number, or +country code. The number is optional: leave the box empty instead. |
 | Enter the 6-digit code from the email. | They typed fewer than 6 digits. |
 | Enter your first and last name. / Enter your name (at least 2 characters). | Both names are required at sign-up. |
 | Every league has one commissioner. Hand the role to another member instead. | [§12] |

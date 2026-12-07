@@ -451,9 +451,9 @@ export function usePoolPage() {
   const isAppAdmin = sessionFlags.isAppAdmin;
   // A new account that hasn't entered its emailed code yet (accounts from before codes count as confirmed).
   const needsEmailCode = sessionUser?.emailVerified === false;
-  // Everyone gives a mobile number (so the commissioner can text the pool); members who signed up
-  // before it was asked for add it the next time they open the app.
-  const needsPhone = !needsEmailCode && sessionUser?.phone === null;
+  // A mobile number is optional (the commissioner uses it to text the pool). Accounts without one
+  // are asked once; "Skip" (phoneDeclined) stops it.
+  const needsPhone = !needsEmailCode && sessionUser?.phone === null && !sessionUser?.phoneDeclined;
   // In a league that pays through Venmo, every member needs their Venmo username.
   const needsVenmo = !needsEmailCode && !needsPhone && !!sessionUser && !sessionUser.venmo && !sessionUser.venmoDeclined && !!pool && pool.venmoEnabled !== false;
   const canManagePool = isAppAdmin || pool?.role === 'commissioner';

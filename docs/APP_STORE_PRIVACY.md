@@ -21,7 +21,7 @@ For every data type below, answer the follow-up questions the same way unless no
 |---|---|---|
 | Contact Info | **Name** | First and last name on the standings |
 | Contact Info | **Email Address** | Sign-in, verification code, password reset |
-| Contact Info | **Phone Number** | Required at sign-up; commissioners text the league |
+| Contact Info | **Phone Number** | Optional (sign-up or Leagues → Your account); commissioners text the league |
 | Contact Info | **Other User Contact Info** | Venmo username (leagues that use Venmo) |
 | User Content | **Customer Support** | Support reference and Contact us records |
 | User Content | **Other User Content** | Picks, tie-breaks, entry-fee status, commissioner announcements |

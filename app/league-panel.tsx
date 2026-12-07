@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, type CSSProperties, type ReactNode } from 'react';
-import { Check, ChevronDown, ChevronRight, Copy, KeyRound, Layers, LogOut, Plus, RefreshCw, Trophy, Users, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Copy, KeyRound, Layers, LogOut, Plus, RefreshCw, Smartphone, Trophy, Users, X } from 'lucide-react';
+import { formatPhone, formatPhoneInput, normalizePhone } from './lib/phone';
 import { PUBLIC_SITE } from './lib/pool-message';
 import { tierForLimit, type LeagueTier } from './lib/league-passes';
 import type { PaywallMode } from './paywall';
@@ -101,6 +102,50 @@ export function inviteLinkFor(joinCode: string) {
   // Inside the iPhone app the page's own address isn't a web link; share the public site's.
   const origin = /^https?:$/.test(window.location.protocol) ? window.location.origin : PUBLIC_SITE;
   return `${origin}/?join=${encodeURIComponent(joinCode)}`;
+}
+
+// The account's own mobile number (optional): add, change or remove it.
+function PhoneForm<T extends SessionLike>({ phone, onSession }: { phone: string | null; onSession: (payload: T) => void }) {
+  const [value, setValue] = useState(phone ? formatPhone(phone) : '');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [saved, setSaved] = useState('');
+  const save = async (next: string) => {
+    setError('');
+    setSaved('');
+    if (next.trim()) {
+      try {
+        normalizePhone(next);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Check your number.');
+        return;
+      }
+    }
+    setBusy(true);
+    try {
+      onSession(await postJson<T>('/api/account/phone', { phone: next }, 'PATCH'));
+      if (!next.trim()) setValue('');
+      setSaved(next.trim() ? 'Saved.' : 'Removed.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to save your number.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <form onSubmit={(event) => { event.preventDefault(); void save(value); }} style={{ display: 'grid', gap: 10 }}>
+      <div style={{ fontSize: 13, color: '#5b6b79', lineHeight: 1.45 }}>Optional. Your commissioner uses it to text the pool. Only commissioners of your leagues can see it.</div>
+      <input value={value} onChange={(event) => setValue(formatPhoneInput(event.target.value))} placeholder="(555) 123-4567" aria-label="Mobile number" type="tel" inputMode="tel" autoComplete="tel" style={inputStyle} />
+      {error ? <div style={{ fontSize: 13, color: '#a61b1b' }}>{error}</div> : null}
+      {saved ? <div style={{ fontSize: 13, color: '#15803d' }}>{saved}</div> : null}
+      <div style={{ display: 'flex', gap: 8 }}>
+        {phone ? (
+          <button type="button" disabled={busy} onClick={() => void save('')} style={{ ...secondaryButton, flex: 1 }}>Remove</button>
+        ) : null}
+        <button type="submit" disabled={busy || !value.trim()} style={{ ...primaryButton(busy, !value.trim()), flex: 1 }}>{busy ? 'Saving…' : 'Save'}</button>
+      </div>
+    </form>
+  );
 }
 
 function JoinForm<T extends SessionLike>({
@@ -398,6 +443,7 @@ export function LeagueModal<T extends SessionLike>({
   onAccountDeleted,
   activePlan,
   onOpenPaywall,
+  phone = null,
 }: {
   open: boolean;
   onClose: () => void;
@@ -420,6 +466,8 @@ export function LeagueModal<T extends SessionLike>({
     seasonExpired: boolean;
   } | null;
   onOpenPaywall: (mode: PaywallMode) => void;
+  // The signed-in account's mobile number (null = none), for the "Mobile number" row.
+  phone?: string | null;
 }) {
   const [switching, setSwitching] = useState<string | null>(null);
   const [error, setError] = useState('');
@@ -431,7 +479,7 @@ export function LeagueModal<T extends SessionLike>({
   const [leaveBusy, setLeaveBusy] = useState(false);
   const [leaveError, setLeaveError] = useState('');
   // Join / Create open only when tapped (an invite link opens Join).
-  const [openRow, setOpenRow] = useState<'join' | 'create' | null>(initialJoinCode ? 'join' : null);
+  const [openRow, setOpenRow] = useState<'join' | 'create' | 'phone' | null>(initialJoinCode ? 'join' : null);
 
   if (!open) return null;
 
@@ -555,6 +603,13 @@ export function LeagueModal<T extends SessionLike>({
                 </ActionRow>
               )}
             </div>
+          </div>
+
+          <div>
+            <div style={sectionLabel}>Your account</div>
+            <ActionRow icon={<Smartphone size={18} />} title="Mobile number" sub={phone ? formatPhone(phone) : 'Not added (optional)'} open={openRow === 'phone'} onToggle={() => setOpenRow((r) => (r === 'phone' ? null : 'phone'))}>
+              <PhoneForm<T> phone={phone} onSession={handleSession} />
+            </ActionRow>
           </div>
 
           <div style={{ borderTop: '1px solid #e2e8ef', paddingTop: 16 }}>

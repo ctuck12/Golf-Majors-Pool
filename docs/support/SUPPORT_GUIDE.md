@@ -97,8 +97,9 @@ has other members, they must first make someone else commissioner (Member Manage
 - Tournaments: The Players, the Masters, PGA Championship, U.S. Open and The Open.
 - Pick **6 golfers under a $50,000 salary cap**. Salaries are based on odds to win. All 6 count. You
   can pick the same golfer in more than one tournament.
-- Picks open Monday of tournament week and lock at the **first Round 1 tee time on Thursday** (a
-  commissioner can set a different lock time for their league).
+- Picks open Monday of tournament week and lock at the **first Round 1 tee time on Thursday**. The
+  lock time is the same for every league; commissioners can't change it (only Golf Majors Pool can,
+  e.g. for a weather delay). Don't tell customers to ask their commissioner about the lock time.
 - Picks can be changed as often as you like until they lock.
 - Other members can't see your picks until the tournament starts.
 - **Missed the deadline:** the app can't accept picks after the lock, but the commissioner can enter

@@ -19,7 +19,8 @@
  *
  * Banner: if a thread labeled "Templates" holds a message sent from the alias's domain (e.g. your
  * "Golf Majors Pool Support Response Template"), the image at the top of that template is added as
- * the banner at the top of every reply from that domain. New app = new template email, nothing else.
+ * the banner at the top of every reply from that domain, sized to BANNER_WIDTH with BANNER_GAP of space
+ * below it. New app = new template email, nothing else.
  *
  * Safety: it only sends a draft when (a) the thread has the "Ready to send" label, (b) the thread's
  * latest real message is still the customer's (nobody replied in the meantime), and (c) the customer
@@ -34,6 +35,8 @@ const LABELS = {
 };
 const TEMPLATE_LABEL = 'Templates';
 const P_STYLE = 'margin:0 0 18px;font-size:15px;line-height:22px';
+const BANNER_WIDTH = 240; // logo width at the top of every reply (px)
+const BANNER_GAP = 20; // space between the logo and "Hi …" (px)
 
 function setup() {
   Object.values(LABELS).forEach(labelNamed_);
@@ -126,7 +129,13 @@ function bannerFor_(address, cache) {
     const img = /<img[^>]*>/i.exec(html);
     const firstText = html.search(/<(p|table)[\s>]/i);
     if (img && (firstText < 0 || img.index < firstText)) {
-      banner = img[0].replace(/\s(class|tabindex)="[^"]*"/gi, '').replace(/cursor:\s*pointer;?\s*/i, '');
+      const src = /\ssrc="([^"]*)"/i.exec(img[0]);
+      const alt = /\salt="([^"]*)"/i.exec(img[0]);
+      // Every app's logo the same size, with the same breathing room before "Hi …".
+      if (src) {
+        banner = '<div style="margin:0 0 ' + BANNER_GAP + 'px"><img src="' + src[1] + '" alt="' + (alt ? alt[1] : '') +
+          '" width="' + BANNER_WIDTH + '" style="display:block;border:0;width:' + BANNER_WIDTH + 'px;max-width:100%;height:auto"></div>';
+      }
     }
     break;
   }

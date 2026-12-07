@@ -4,7 +4,7 @@ import { Capacitor } from '@capacitor/core';
 // "Contact us" entry points: the account menu and the Commissioner Hub. Every one opens the user's
 // mail app addressed to support (mailto works on the web and in the iPhone app). A mail link can only
 // carry plain text, so instead of a block of details the email ends with one line: the account's
-// support reference ("Support ref: GMP-7KQ2X9"). The support agent looks it up to see the account,
+// support reference ("Support Reference: GMP-7KQ2X9"). The support agent looks it up to see the account,
 // its leagues, picks and fees. Each tap also records what they were on (app version, device,
 // screen) under that code. See app/lib/support-ref.ts and docs/support/AGENT.md.
 export const SUPPORT_EMAIL = 'support@golfmajorspool.com';
@@ -77,6 +77,6 @@ export function reportSupportTap(screen: string) {
 }
 
 export function supportMailto(ref: string | null) {
-  const body = ref ? ['', '', '', '', `Support ref: ${ref} (please keep this line)`].join('\r\n') : '';
+  const body = ref ? ['', '', '', '', `Support Reference: ${ref}`].join('\r\n') : '';
   return `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(SUBJECT)}${body ? `&body=${encodeURIComponent(body)}` : ''}`;
 }

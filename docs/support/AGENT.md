@@ -33,7 +33,7 @@ Read the app's guide fully before writing any reply.
 2. **Understand it.** Read the whole thread, not just the last message. Use earlier replies for context
    and never repeat an answer that already didn't work.
    - **Look the customer up (Golf Majors Pool).** Emails sent with the app's "Contact us" button end
-     with a line like `Support ref: GMP-7KQ2X9`. Look it up:
+     with a line like `Support Reference: GMP-7KQ2X9` (older emails may say `Support ref:`). Look it up:
      `curl -s "https://golfmajorspool.com/api/admin/support?ref=GMP-7KQ2X9"`
      No ref line? Look up the address they wrote from instead:
      `curl -s "https://golfmajorspool.com/api/admin/support?email=<their address>"`

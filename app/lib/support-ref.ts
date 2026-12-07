@@ -2,6 +2,8 @@ import { randomInt } from 'node:crypto';
 import { db, ensureSchema } from './db';
 import { picksSeason } from './tournament-config';
 import { currentSeason } from './league-passes';
+import { LOGIN_MAX_PER_EMAIL, loginFailEmailKey } from './login-limits';
+import redis from './redis';
 
 // Support reference codes. Every account gets one short code ("GMP-7KQ2X9") that goes at the
 // bottom of its "Contact us" emails. The support agent looks the code up (see
@@ -62,14 +64,13 @@ export async function recordSupportContact(userId: string, leagueId: string | nu
   return code;
 }
 
-// Everything support needs about one account, found by its code or its sign-in email.
-export async function lookupSupport(by: { ref?: string | null; email?: string | null }) {
+// The account a support code (preferred) or sign-in email points to, or null.
+export async function findSupportUser(by: { ref?: string | null; email?: string | null }) {
   await ensureSchema();
   const sql = db();
   const ref = by.ref ? normalizeRef(by.ref) : null;
   const email = by.email?.trim().toLowerCase() || null;
   if (!ref && !email) return null;
-
   const [user] = ref
     ? await sql<UserLookupRow[]>`
         select u.id, u.email, u.display_name, u.phone, u.venmo, u.created_at, u.email_verified_at, u.active_league_id
@@ -77,7 +78,34 @@ export async function lookupSupport(by: { ref?: string | null; email?: string | 
     : await sql<UserLookupRow[]>`
         select id, email, display_name, phone, venmo, created_at, email_verified_at, active_league_id
         from users where email = ${email}`;
+  return user ?? null;
+}
+
+// Sign-in state kept in Redis: is sign-in paused, and are a reset or confirmation code still live.
+async function signInStatus(user: UserLookupRow) {
+  try {
+    const [fails, resetTtl, verifyTtl] = await Promise.all([
+      redis.get(loginFailEmailKey(user.email)),
+      redis.ttl(`password-reset-code:${user.email}`),
+      redis.ttl(`email-verify:${user.id}`),
+    ]);
+    const failed = Number(fails ?? 0);
+    return {
+      failedAttemptsLast15Min: failed,
+      paused: failed >= LOGIN_MAX_PER_EMAIL,
+      resetCodeValidForMinutes: resetTtl > 0 ? Math.ceil(resetTtl / 60) : null,
+      confirmationCodeValidForMinutes: verifyTtl > 0 ? Math.ceil(verifyTtl / 60) : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+// Everything support needs about one account, found by its code or its sign-in email.
+export async function lookupSupport(by: { ref?: string | null; email?: string | null }) {
+  const user = await findSupportUser(by);
   if (!user) return null;
+  const sql = db();
 
   const [refRow] = await sql<{ code: string }[]>`select code from support_refs where user_id = ${user.id}`;
   const season = currentSeason();
@@ -107,6 +135,11 @@ export async function lookupSupport(by: { ref?: string | null; email?: string | 
       `
     : [];
   const leagueName = new Map(leagues.map((l) => [l.id, l.name]));
+  const [devices] = await sql<{ n: number }[]>`select count(*)::int as n from push_tokens where user_id = ${user.id}`;
+  const actions = await sql<{ action: string; outcome: string; thread: string | null; created_at: Date }[]>`
+    select action, outcome, thread, created_at from support_actions where user_id = ${user.id}
+    order by created_at desc limit 10
+  `;
 
   return {
     ref: refRow?.code ?? null,
@@ -118,7 +151,13 @@ export async function lookupSupport(by: { ref?: string | null; email?: string | 
       venmo: user.venmo ?? null,
       createdAt: user.created_at.toISOString(),
       emailVerified: user.email_verified_at !== null,
+      // iPhones signed in to this account with notifications allowed (0 = no app notifications).
+      notificationDevices: devices?.n ?? 0,
     },
+    // Sign-in pause and live reset / confirmation codes (null if Redis couldn't be read).
+    signIn: await signInStatus(user),
+    // What support already did for this account through the actions endpoints, newest first.
+    supportActions: actions.map((a) => ({ at: a.created_at.toISOString(), action: a.action, outcome: a.outcome, thread: a.thread })),
     leagues: leagues.map((l) => ({
       name: l.name,
       joinCode: l.join_code,
@@ -152,7 +191,7 @@ export async function lookupSupport(by: { ref?: string | null; email?: string | 
   };
 }
 
-type UserLookupRow = {
+export type UserLookupRow = {
   id: string;
   email: string;
   display_name: string;

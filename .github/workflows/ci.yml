@@ -51,6 +51,8 @@ jobs:
           DATABASE_URL: postgres://postgres:postgres@localhost:5432/ci
           REDIS_URL: redis://localhost:6379
           CRON_SECRET: ci-secret
+          # Test-only key for the support agent endpoints (the real one is a Vercel env var).
+          SUPPORT_LOOKUP_TOKEN: test-support-token-1234567890
         run: |
           npx next start -p 3000 > next.log 2>&1 &
           for i in $(seq 1 60); do curl -sf http://localhost:3000/api/auth/session > /dev/null && break; sleep 1; done

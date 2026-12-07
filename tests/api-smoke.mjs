@@ -9,6 +9,8 @@ import assert from 'node:assert/strict';
 
 const BASE = process.env.BASE_URL ?? 'http://localhost:3000';
 const CRON_SECRET = process.env.CRON_SECRET ?? '';
+// The support agent's key; the server under test must have the same SUPPORT_LOOKUP_TOKEN.
+const SUPPORT_TOKEN = process.env.SUPPORT_LOOKUP_TOKEN ?? '';
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? 'ctuck12@gmail.com';
 const jar = {};
 let passed = 0;
@@ -243,6 +245,48 @@ await check('failed sign-ins are limited', async () => {
   for (let i = 0; i < 11; i++) last = await call('guess', '/api/auth/login', 'POST', { email: target, password: `wrong-${i}` });
   assert.equal(last.status, 429);
 });
+
+if (SUPPORT_TOKEN) {
+  const support = (path, body, token = SUPPORT_TOKEN) =>
+    call('support', `/api/admin/support${path}`, body ? 'POST' : 'GET', body, { Authorization: `Bearer ${token}` });
+
+  await check('support lookup and actions need the support key', async () => {
+    assert.equal((await support(`?email=${encodeURIComponent(email('bob'))}`, undefined, 'wrong-token-wrong-token')).status, 401);
+    assert.equal((await support('/actions/clear-lockout', { email: email('bob') }, 'wrong-token-wrong-token')).status, 401);
+    assert.equal((await call('bob', '/api/admin/support/actions/send-password-reset', 'POST', { email: email('bob') })).status, 401, 'a signed-in member is not enough');
+    assert.equal((await support('/actions/clear-lockout', {})).status, 400);
+    const r = await support('/actions/clear-lockout', { email: email('nobody-here') });
+    assert.equal(r.status, 404);
+    assert.equal(r.json.outcome, 'not_found');
+  });
+
+  await check('support lookup shows the sign-in pause; clear-lockout lifts it once', async () => {
+    let r = await support(`?email=${encodeURIComponent(email('bob'))}`);
+    assert.equal(r.status, 200, JSON.stringify(r.json));
+    assert.equal(r.json.signIn.paused, true, 'paused by the failed sign-ins above');
+    r = await support('/actions/clear-lockout', { email: email('bob'), thread: 'smoke-thread' });
+    assert.equal(r.status, 200, JSON.stringify(r.json));
+    assert.equal(r.json.outcome, 'cleared');
+    r = await support('/actions/clear-lockout', { email: email('bob'), thread: 'smoke-thread' });
+    assert.equal(r.json.outcome, 'not_paused', 'repeating it changes nothing');
+    r = await call('bob', '/api/auth/login', 'POST', { email: email('bob'), password: 'password123' });
+    assert.equal(r.status, 200, 'can sign in again');
+    r = await support(`?email=${encodeURIComponent(email('bob'))}`);
+    assert.equal(r.json.signIn.paused, false);
+    assert.ok(r.json.supportActions.some((a) => a.action === 'clear-lockout' && a.outcome === 'cleared' && a.thread === 'smoke-thread'), 'logged');
+  });
+
+  await check('support email actions only go to the account itself (skipped without email set up)', async () => {
+    let r = await support('/actions/resend-verification', { email: email('bob') });
+    assert.equal(r.status, 200, JSON.stringify(r.json));
+    assert.equal(r.json.outcome, 'already_verified');
+    r = await support('/actions/send-password-reset', { email: email('bob') });
+    assert.ok([200, 503].includes(r.status), JSON.stringify(r.json));
+    assert.ok(['sent', 'already_sent', 'just_sent', 'email_not_configured'].includes(r.json.outcome), r.json.outcome);
+    r = await support('/actions/check-purchases', { email: email('bob') });
+    assert.ok([200, 503].includes(r.status), JSON.stringify(r.json));
+  });
+}
 
 if (CRON_SECRET) {
   await check('the nightly Redis backup runs', async () => {

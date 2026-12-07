@@ -198,6 +198,8 @@ alter table users add column if not exists venmo_declined boolean not null defau
 -- Mobile numbers: each user's own (required at sign-up), and numbers a commissioner filled in for
 -- members who haven't added one, so the commissioner can text the whole pool.
 alter table users add column if not exists phone text;
+-- They tapped "Skip" on the add-your-mobile prompt: the app stops asking (a number is optional).
+alter table users add column if not exists phone_declined boolean not null default false;
 alter table users add column if not exists tips jsonb;
 -- The time zone the member's phone reports, for evening reminders at their own 7 / 8 PM.
 alter table users add column if not exists time_zone text;

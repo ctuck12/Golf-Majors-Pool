@@ -88,9 +88,21 @@ await check('sign-up needs first and last name; joining by code works', async ()
   jar.bobId = r.json.user.id;
 });
 
-await check('a mobile number is required to sign up; commissioners see members\' numbers', async () => {
-  const r = await call('nophone', '/api/auth/register', 'POST', { firstName: 'No', lastName: 'Phone', email: email('nophone'), password: 'password123' });
-  assert.equal(r.status, 400);
+await check('a mobile number is optional; it can be added, skipped or removed; commissioners see members\' numbers', async () => {
+  let r = await call('nophone', '/api/auth/register', 'POST', { firstName: 'No', lastName: 'Phone', email: email('nophone'), password: 'password123' });
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  assert.equal(r.json.user.phone, null);
+  assert.equal(r.json.user.phoneDeclined, true, 'left blank on sign-up: not asked again');
+  assert.equal((await call('nophone', '/api/account/phone', 'PATCH', { phone: '12' })).status, 400);
+  r = await call('nophone', '/api/account/phone', 'PATCH', { phone: '5550000077' });
+  assert.equal(r.json.user.phone, '+15550000077');
+  assert.equal(r.json.user.phoneDeclined, undefined);
+  r = await call('nophone', '/api/account/phone', 'PATCH', { phone: '' });
+  assert.equal(r.json.user.phone, null);
+  assert.equal(r.json.user.phoneDeclined, true);
+  r = await call('nophone', '/api/account/phone', 'PATCH', { skip: true });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.user.phoneDeclined, true);
   const admin = await call('admin', '/api/auth/session');
   assert.equal(admin.json.entries.find((e) => e.id === jar.bobId)?.phone, '+15550000002');
   assert.equal((await call('bob', '/api/commissioner/member-phone', 'PATCH', { phones: { [jar.bobId]: '5551112222' } })).status, 400);

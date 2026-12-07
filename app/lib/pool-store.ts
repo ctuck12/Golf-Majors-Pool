@@ -172,6 +172,8 @@ export const setMemberPhone = async (userId: string, memberId: string, phone: un
   (await postgresOnly()).setMemberPhone(userId, memberId, phone);
 export const updateUserPhone = async (userId: string, phone: unknown) =>
   (await postgresOnly()).updateUserPhone(userId, phone);
+export const declineUserPhone = async (userId: string) =>
+  (await postgresOnly()).declineUserPhone(userId);
 export const updateUserVenmo = async (userId: string, venmo: unknown) =>
   (await postgresOnly()).updateUserVenmo(userId, venmo);
 export const declineVenmo = async (userId: string) =>

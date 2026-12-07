@@ -224,8 +224,8 @@ export function VerifyEmailGate<T>({
 
 // ── Add your mobile number ───────────────────────────────────────────────────
 
-// Required: the commissioner uses it to text the pool. Members who signed up before it was asked
-// for see this once, the next time they open the app.
+// Optional: the commissioner uses it to text the pool. Accounts without one see this once; "Skip"
+// stops it asking (it can be added later from Account).
 export function PhoneStep<T>({ onSession, onSignOut }: { onSession: (payload: T) => void; onSignOut: () => void }) {
   const [value, setValue] = useState('');
   const [busy, setBusy] = useState(false);
@@ -247,11 +247,22 @@ export function PhoneStep<T>({ onSession, onSignOut }: { onSession: (payload: T)
       setBusy(false);
     }
   };
+  const skip = async () => {
+    setError('');
+    setBusy(true);
+    try {
+      onSession(await post<T>('/api/account/phone', { skip: true }, 'PATCH'));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Something went wrong. Try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <section style={card}>
       <div style={{ fontSize: 22, fontWeight: 900, color: '#0f1720' }}>Add your mobile number</div>
       <div style={{ fontSize: 15, color: '#3d4b58', lineHeight: 1.55 }}>
-        Your commissioner uses it to text the pool when picks open. Only your commissioner can see it.
+        Optional. Your commissioner uses it to text the pool when picks open. Only your commissioner can see it.
       </div>
       <form onSubmit={(event) => { event.preventDefault(); void save(); }} style={{ display: 'grid', gap: 12 }}>
         <input
@@ -269,6 +280,7 @@ export function PhoneStep<T>({ onSession, onSignOut }: { onSession: (payload: T)
           {busy ? 'Saving…' : 'Save'}
         </button>
       </form>
+      <button type="button" disabled={busy} onClick={() => void skip()} style={{ ...link, textAlign: 'center', fontSize: 14 }}>Skip for now</button>
       <button type="button" onClick={onSignOut} style={{ ...link, textAlign: 'center', fontSize: 13, color: '#6b7b88' }}>Sign out</button>
     </section>
   );

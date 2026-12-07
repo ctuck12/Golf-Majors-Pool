@@ -397,6 +397,26 @@ create table if not exists support_actions (
 create index if not exists support_actions_user_idx on support_actions (user_id, action, created_at desc);
 create index if not exists support_actions_created_idx on support_actions (created_at desc);
 
+-- Confirm links for the support actions that would change something (delete an account, change the
+-- sign-in email, hand over a league, apply a season pass): the action only emails a single-use link
+-- to the account's own sign-in email, and the change happens when the owner opens it and presses
+-- Confirm (/support/confirm). Only a SHA-256 of the link's token is stored. A newer request of the
+-- same kind replaces the older link (used_at set, result 'replaced'). payload holds what will happen
+-- (and, for an email change, the hash of the code sent to the new address).
+create table if not exists support_confirmations (
+  id bigserial primary key,
+  token_hash text not null unique,
+  user_id text not null references users(id) on delete cascade,
+  action text not null,
+  payload jsonb not null default '{}'::jsonb,
+  thread text,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null,
+  used_at timestamptz,
+  result text
+);
+create index if not exists support_confirmations_user_idx on support_confirmations (user_id, action, created_at desc);
+
 alter table users enable row level security;
 alter table sessions enable row level security;
 alter table leagues enable row level security;
@@ -420,4 +440,5 @@ alter table league_announcement_seen enable row level security;
 alter table support_refs enable row level security;
 alter table support_contacts enable row level security;
 alter table support_actions enable row level security;
+alter table support_confirmations enable row level security;
 `;

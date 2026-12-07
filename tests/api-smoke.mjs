@@ -3,11 +3,19 @@
 //
 // Covers the flows that would hurt most if they broke: sign-up and sign-in, leagues and join codes,
 // one commissioner per league, Venmo and entry fees, saving picks, leaving a league, Past Results
-// per league, admin-only tools and the sign-in attempt limit. (Email isn't configured in CI, so new
-// accounts are confirmed straight away.)
+// per league, admin-only tools and the sign-in attempt limit, and the support agent's actions with
+// their confirm links. (Email isn't configured in CI, so new accounts are confirmed straight away.)
 import assert from 'node:assert/strict';
+import { createHash, randomBytes } from 'node:crypto';
+import http from 'node:http';
 
 const BASE = process.env.BASE_URL ?? 'http://localhost:3000';
+// The same database the server under test uses. Support confirm links only go out by email (not
+// set up in CI), so those checks read and adjust the link in the database; skipped without it.
+const DATABASE_URL = process.env.DATABASE_URL ?? '';
+// A stand-in for RevenueCat on this port; the server must have REVENUECAT_API_BASE pointing at it
+// and any REVENUECAT_SECRET_KEY. The season pass checks are skipped without it.
+const REVENUECAT_MOCK_PORT = Number(process.env.REVENUECAT_MOCK_PORT ?? 0);
 const CRON_SECRET = process.env.CRON_SECRET ?? '';
 // The support agent's key; the server under test must have the same SUPPORT_LOOKUP_TOKEN.
 const SUPPORT_TOKEN = process.env.SUPPORT_LOOKUP_TOKEN ?? '';
@@ -31,6 +39,17 @@ async function check(name, fn) {
   passed++;
   console.log(`ok  ${name}`);
 }
+
+// RevenueCat stand-in: what each user id has bought (non-subscription purchases by product id).
+const revenueCat = new Map();
+const revenueCatServer = REVENUECAT_MOCK_PORT
+  ? http.createServer((req, res) => {
+      const userId = decodeURIComponent(req.url.match(/^\/v1\/subscribers\/([^/?]+)/)?.[1] ?? '');
+      const purchases = revenueCat.get(userId);
+      res.writeHead(purchases ? 200 : 404, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(purchases ? { subscriber: { non_subscriptions: purchases } } : {}));
+    }).listen(REVENUECAT_MOCK_PORT, '127.0.0.1')
+  : null;
 
 const unique = Date.now().toString(36);
 const email = (who) => `${who}-${unique}@example.com`;
@@ -293,6 +312,244 @@ if (SUPPORT_TOKEN) {
     r = await support('/actions/check-purchases', { email: email('bob') });
     assert.ok([200, 503].includes(r.status), JSON.stringify(r.json));
   });
+
+  // ── Confirm-link actions: they only email a link; the owner confirms on /support/confirm ──
+  const LINK_ACTIONS = ['request-account-deletion', 'request-email-change', 'request-commissioner-handover', 'request-apply-pass'];
+  // Emailed when email is set up; otherwise the link is recorded but nobody gets it.
+  const linkOutcome = (r) => {
+    assert.ok(['link_sent', 'email_not_configured'].includes(r.json?.outcome), JSON.stringify(r.json));
+  };
+
+  await check('confirm-link actions need the support key', async () => {
+    for (const action of LINK_ACTIONS) {
+      assert.equal((await support(`/actions/${action}`, { email: email('bob') }, 'wrong-token-wrong-token')).status, 401, action);
+      assert.equal((await call('bob', `/api/admin/support/actions/${action}`, 'POST', { email: email('bob') })).status, 401, action);
+      const r = await support(`/actions/${action}`, { email: email('nobody-here') });
+      assert.equal(r.json.outcome, 'not_found', action);
+    }
+  });
+
+  let sql = null;
+  if (DATABASE_URL) {
+    const { default: postgres } = await import('postgres');
+    sql = postgres(DATABASE_URL, { max: 2, onnotice: () => {} });
+  }
+
+  if (sql) {
+    const sha256 = (value) => createHash('sha256').update(value).digest('hex');
+    // The newest live link of this kind for the account. Its real token only goes out by email, so
+    // the test gives it one it knows (only the hash is stored).
+    const takeLink = async (userId, kind) => {
+      const [row] = await sql`
+        select id from support_confirmations where user_id = ${userId} and action = ${kind} and used_at is null
+        order by id desc limit 1`;
+      assert.ok(row, `a ${kind} link was recorded`);
+      const token = randomBytes(32).toString('hex');
+      await sql`update support_confirmations set token_hash = ${sha256(token)} where id = ${row.id}`;
+      return { id: row.id, token };
+    };
+    const openLink = async (token) => {
+      const res = await fetch(`${BASE}/support/confirm?token=${token}`);
+      return { status: res.status, html: await res.text() };
+    };
+    const pressConfirm = async (token, step = 'confirm', code = '') => {
+      const res = await fetch(`${BASE}/support/confirm`, { method: 'POST', body: new URLSearchParams({ token, step, code }) });
+      return { status: res.status, html: await res.text() };
+    };
+    const register = async (who, first, last, joinCode) => {
+      const r = await call(who, '/api/auth/register', 'POST', { firstName: first, lastName: last, email: email(who), phone: '5550000009', password: 'password123', ...(joinCode ? { joinCode } : {}) });
+      assert.equal(r.status, 200, JSON.stringify(r.json));
+      return r.json.user.id;
+    };
+    const signsIn = async (address) => (await call('probe', '/api/auth/login', 'POST', { email: address, password: 'password123' })).status === 200;
+    // A league the admin makes and hands to `commissioner` (who must already have joined).
+    const leagueFor = async (name) => {
+      const r = await call('admin', '/api/leagues', 'POST', { name });
+      assert.equal(r.status, 200, JSON.stringify(r.json));
+      return { id: r.json.pool.id, code: r.json.pool.joinCode };
+    };
+    const handTo = async (memberId) => {
+      const r = await call('admin', `/api/commissioner/members/${memberId}`, 'PATCH', { role: 'commissioner' });
+      assert.equal(r.status, 200, JSON.stringify(r.json));
+    };
+    const roleIn = async (leagueId, userId) => (await sql`select role from league_members where league_id = ${leagueId} and user_id = ${userId}`)[0]?.role;
+
+    await check('request-account-deletion: link only; opening it changes nothing; confirming deletes once', async () => {
+      const erinId = await register('erin', 'Erin', 'Eagle');
+      let r = await support('/actions/request-account-deletion', { email: email('erin'), thread: 'smoke-v3' });
+      linkOutcome(r);
+      assert.ok(await signsIn(email('erin')), 'nothing deleted by the request');
+      const { id, token } = await takeLink(erinId, 'delete-account');
+      const [row] = await sql`select thread, expires_at, created_at from support_confirmations where id = ${id}`;
+      assert.equal(row.thread, 'smoke-v3');
+      assert.ok(Math.abs(row.expires_at - row.created_at - 24 * 3600_000) < 60_000, 'good for 24 hours');
+
+      let p = await openLink(token);
+      assert.equal(p.status, 200);
+      assert.match(p.html, /Delete your account\?/);
+      assert.match(p.html, /<form method="post"/);
+      p = await openLink(token);
+      assert.ok(await signsIn(email('erin')), 'opening the link (GET) deletes nothing');
+      assert.equal((await sql`select used_at from support_confirmations where id = ${id}`)[0].used_at, null);
+
+      assert.equal((await pressConfirm('ab'.repeat(32))).status, 404, 'an unknown token does nothing');
+      assert.match((await openLink('not-a-token')).html, /isn&#39;t valid/);
+
+      p = await pressConfirm(token);
+      assert.equal(p.status, 200, p.html);
+      assert.match(p.html, /Your account is deleted/);
+      assert.equal(await signsIn(email('erin')), false, 'deleted');
+      assert.equal((await pressConfirm(token)).status, 404, 'single use');
+    });
+
+    await check('confirm links expire, and a newer request replaces the older link', async () => {
+      const halId = await register('hal', 'Hal', 'Hazard');
+      linkOutcome(await support('/actions/request-account-deletion', { email: email('hal') }));
+      const first = await takeLink(halId, 'delete-account');
+      linkOutcome(await support('/actions/request-account-deletion', { email: email('hal') }));
+      const second = await takeLink(halId, 'delete-account');
+      let p = await pressConfirm(first.token);
+      assert.match(p.html, /This link was replaced/);
+      await sql`update support_confirmations set expires_at = now() - interval '1 minute' where id = ${second.id}`;
+      p = await openLink(second.token);
+      assert.match(p.html, /This link has expired/);
+      p = await pressConfirm(second.token);
+      assert.match(p.html, /This link has expired/);
+      assert.ok(await signsIn(email('hal')), 'nothing deleted');
+    });
+
+    await check('request-commissioner-handover: guards, then hand over only on confirm', async () => {
+      const league = await leagueFor(`Handover Smoke ${unique}`);
+      const fayId = await register('fay', 'Fay', 'Fringe', league.code);
+      const gusId = await register('gus', 'Gus', 'Green', league.code);
+      await handTo(fayId);
+      const leagueName = `Handover Smoke ${unique}`;
+
+      let r = await support('/actions/request-account-deletion', { email: email('fay') });
+      assert.equal(r.json.outcome, 'must_hand_over', JSON.stringify(r.json));
+      r = await support('/actions/request-commissioner-handover', { email: email('gus'), league: leagueName, newCommissioner: 'Fay Fringe' });
+      assert.equal(r.json.outcome, 'not_commissioner', JSON.stringify(r.json));
+      r = await support('/actions/request-commissioner-handover', { email: email('fay'), league: leagueName, newCommissioner: 'Nobody Here' });
+      assert.equal(r.json.outcome, 'not_member', JSON.stringify(r.json));
+      r = await support('/actions/request-commissioner-handover', { email: email('fay'), league: 'No Such League', newCommissioner: 'Gus Green' });
+      assert.equal(r.json.outcome, 'league_not_found', JSON.stringify(r.json));
+      r = await support('/actions/request-commissioner-handover', { email: email('fay'), league: leagueName });
+      assert.equal(r.json.outcome, 'bad_request');
+
+      r = await support('/actions/request-commissioner-handover', { email: email('fay'), league: leagueName.toUpperCase(), newCommissioner: 'gus green', thread: 'smoke-v3' });
+      linkOutcome(r);
+      const { token } = await takeLink(fayId, 'hand-over');
+      let p = await openLink(token);
+      assert.match(p.html, /Make Gus Green the commissioner\?/);
+      assert.equal(await roleIn(league.id, fayId), 'commissioner', 'opening the link changes nothing');
+      assert.equal(await roleIn(league.id, gusId), 'member');
+
+      p = await pressConfirm(token);
+      assert.match(p.html, /Gus is now the commissioner/, p.html);
+      assert.equal(await roleIn(league.id, gusId), 'commissioner');
+      assert.equal(await roleIn(league.id, fayId), 'member');
+      p = await pressConfirm(token);
+      assert.match(p.html, /already used/);
+
+      r = await support(`?email=${encodeURIComponent(email('fay'))}`);
+      assert.ok(r.json.supportActions.some((a) => a.action === 'request-commissioner-handover' && a.outcome === 'confirmed' && a.thread === 'smoke-v3'), 'logged');
+      r = await support('/actions/request-commissioner-handover', { email: email('fay'), league: leagueName, newCommissioner: 'Gus Green' });
+      assert.equal(r.json.outcome, 'not_commissioner', 'no longer the commissioner');
+    });
+
+    await check('request-email-change: link to the old address, code to the new one, then the change', async () => {
+      const ivyId = await register('ivy', 'Ivy', 'Iron');
+      let r = await support('/actions/request-email-change', { email: email('ivy') });
+      assert.equal(r.status, 400);
+      r = await support('/actions/request-email-change', { email: email('ivy'), newEmail: 'not an email' });
+      assert.equal(r.json.outcome, 'bad_request');
+      r = await support('/actions/request-email-change', { email: email('ivy'), newEmail: email('ivy').toUpperCase() });
+      assert.equal(r.json.outcome, 'same_email');
+      r = await support('/actions/request-email-change', { email: email('ivy'), newEmail: email('bob') });
+      assert.equal(r.json.outcome, 'email_in_use');
+      r = await support('/actions/request-email-change', { email: email('ivy'), newEmail: ADMIN_EMAIL });
+      assert.ok(['email_in_use', 'not_allowed'].includes(r.json.outcome), r.json.outcome);
+
+      const newAddress = email('ivy-new');
+      linkOutcome(await support('/actions/request-email-change', { email: email('ivy'), newEmail: newAddress }));
+      const { id, token } = await takeLink(ivyId, 'change-email');
+      let p = await openLink(token);
+      assert.match(p.html, /Change your sign-in email\?/);
+      p = await pressConfirm(token);
+      assert.match(p.html, /Enter the code/, p.html);
+      assert.ok(await signsIn(email('ivy')), 'still the old address until the code is entered');
+      p = await openLink(token);
+      assert.match(p.html, /Enter the code/, 'reopening the link goes back to the code');
+
+      // The code went to the new address; give it one the test knows.
+      await sql`update support_confirmations set payload = payload || ${sql.json({ codeHash: sha256(`${id}:123456`) })} where id = ${id}`;
+      p = await pressConfirm(token, 'code', '000000');
+      assert.match(p.html, /isn&#39;t right/);
+      assert.ok(await signsIn(email('ivy')));
+      p = await pressConfirm(token, 'code', '123456');
+      assert.match(p.html, /Your sign-in email is changed/, p.html);
+      const [user] = await sql`select email, email_verified_at from users where id = ${ivyId}`;
+      assert.equal(user.email, newAddress);
+      assert.ok(user.email_verified_at);
+      assert.equal(await signsIn(email('ivy')), false);
+      assert.ok(await signsIn(newAddress));
+      assert.equal((await call('ivy', '/api/auth/session')).json.user, null, 'signed out everywhere');
+      assert.match((await pressConfirm(token, 'code', '123456')).html, /already used/);
+    });
+
+    if (REVENUECAT_MOCK_PORT) {
+      await check('request-apply-pass: only an unused pass the commissioner can use, asks when unsure, applies on confirm', async () => {
+        const joId = await register('jo', 'Jo', 'Jigger');
+        const joinLeague = async (who, code) => assert.equal((await call(who, '/api/pool/join', 'POST', { joinCode: code })).status, 200);
+        // Jo joins two leagues by code and runs them; they're paid leagues whose pass has expired.
+        const a = await leagueFor(`Pass A ${unique}`);
+        await joinLeague('jo', a.code);
+        await handTo(joId);
+        const b = await leagueFor(`Pass B ${unique}`);
+        await joinLeague('jo', b.code);
+        await handTo(joId);
+        await sql`update leagues set plan = 'six', member_limit = 6, paid_season = null where id in ${sql([a.id, b.id])}`;
+
+        let r = await support('/actions/request-apply-pass', { email: email('jo') });
+        assert.equal(r.json.outcome, 'no_unused_pass', JSON.stringify(r.json));
+        revenueCat.set(joId, { 'gmp.season.6': [{ id: `smoke-pur-${unique}`, store: 'app_store', purchase_date: new Date().toISOString() }] });
+        revenueCat.set(jar.bobId, { 'gmp.season.6': [{ id: `smoke-pur-bob-${unique}`, store: 'app_store', purchase_date: new Date().toISOString() }] });
+
+        r = await support('/actions/request-apply-pass', { email: email('bob') });
+        assert.equal(r.json.outcome, 'not_commissioner', JSON.stringify(r.json));
+        r = await support('/actions/request-apply-pass', { email: email('bob'), league: `Pass A ${unique}` });
+        assert.equal(r.json.outcome, 'league_not_found', JSON.stringify(r.json));
+        r = await support('/actions/request-apply-pass', { email: email('jo') });
+        assert.equal(r.json.outcome, 'choose', JSON.stringify(r.json));
+        assert.equal(r.json.options.length, 2);
+        r = await support('/actions/request-apply-pass', { email: email('jo'), league: a.id, purchase: 'no-such-purchase' });
+        assert.equal(r.json.outcome, 'no_unused_pass');
+
+        r = await support('/actions/request-apply-pass', { email: email('jo'), league: `Pass A ${unique}` });
+        linkOutcome(r);
+        const { token } = await takeLink(joId, 'apply-pass');
+        const p0 = await openLink(token);
+        assert.match(p0.html, /Use your pass on Pass A/);
+        const unpaid = async () => (await sql`select paid_season from leagues where id = ${a.id}`)[0].paid_season;
+        assert.equal(await unpaid(), null, 'opening the link changes nothing');
+
+        const p = await pressConfirm(token);
+        assert.match(p.html, /Your pass is applied/, p.html);
+        assert.ok((await unpaid()) >= 2026);
+        const [purchase] = await sql`select league_id, redeemed_at from league_purchases where id = ${`smoke-pur-${unique}`}`;
+        assert.equal(purchase.league_id, a.id);
+        assert.ok(purchase.redeemed_at);
+        r = await support('/actions/request-apply-pass', { email: email('jo'), league: `Pass B ${unique}` });
+        assert.equal(r.json.outcome, 'no_unused_pass', 'the pass is used up');
+      });
+    } else {
+      await check('request-apply-pass needs in-app purchases set up (skipped without the RevenueCat stand-in)', async () => {
+        const r = await support('/actions/request-apply-pass', { email: email('bob') });
+        assert.ok(['purchases_not_configured', 'no_unused_pass', 'not_commissioner'].includes(r.json.outcome), JSON.stringify(r.json));
+      });
+    }
+    await sql.end();
+  }
 }
 
 if (CRON_SECRET) {
@@ -348,4 +605,5 @@ if (CRON_SECRET) {
   });
 }
 
+revenueCatServer?.close();
 console.log(`\n${passed} checks passed`);

@@ -1310,21 +1310,53 @@ async function transferCommissionerTx(sql: TxSql, leagueId: string, memberId: st
   await sql`update league_members set role = 'commissioner' where league_id = ${leagueId} and user_id = ${memberId}`;
 }
 
+// Leagues the user is the only commissioner of, with how many members each has. Deleting the
+// account deletes the ones where they're the only member, and is refused while any has others.
+async function soleCommissionerLeagues(sql: AnySql, userId: string) {
+  return sql<{ id: string; name: string; members: number }[]>`
+    select l.id, l.name,
+      (select count(*)::int from league_members x where x.league_id = l.id) as members
+    from league_members m
+    join leagues l on l.id = m.league_id
+    where m.user_id = ${userId} and m.role = 'commissioner'
+      and not exists (
+        select 1 from league_members o
+        where o.league_id = l.id and o.role = 'commissioner' and o.user_id <> ${userId}
+      )
+  `;
+}
+
+// What deleting the account would do, without doing it (same rules as deleteOwnAccount): the league
+// that blocks it until they hand over, or the leagues that would be deleted with it.
+export async function accountDeletionCheck(userId: string) {
+  const leagues = await soleCommissionerLeagues(db(), userId);
+  return {
+    blockingLeague: leagues.find((league) => league.members > 1)?.name ?? null,
+    leaguesDeletedWithIt: leagues.filter((league) => league.members <= 1).map((league) => league.name),
+  };
+}
+
+// Changes the address an account signs in with (from a support confirm link, once the new address
+// has shown it gets our mail), marks it confirmed, and signs the account out everywhere, as a
+// password reset does. Returns the old and new addresses.
+export async function changeSignInEmail(userId: string, newEmailInput: string) {
+  const newEmail = normalizeEmail(newEmailInput);
+  return db().begin(async (sql) => {
+    const [user] = await sql<{ email: string }[]>`select email from users where id = ${userId} for update`;
+    if (!user) throw new Error('User account was not found.');
+    const [taken] = await sql`select 1 from users where email = ${newEmail} and id <> ${userId}`;
+    if (taken) throw new Error('An account with that email already exists.');
+    await sql`update users set email = ${newEmail}, email_verified_at = now() where id = ${userId}`;
+    await sql`delete from sessions where user_id = ${userId}`;
+    return { oldEmail: user.email, newEmail };
+  });
+}
+
 // Deletes the user's account (Apple requires this in-app). A league they solely run is deleted
 // with them when they're its only member; otherwise they must hand the commissioner role to another member first.
 export async function deleteOwnAccount(userId: string) {
   await db().begin(async (sql) => {
-    const soleLeagues = await sql<{ id: string; name: string; members: number }[]>`
-      select l.id, l.name,
-        (select count(*)::int from league_members x where x.league_id = l.id) as members
-      from league_members m
-      join leagues l on l.id = m.league_id
-      where m.user_id = ${userId} and m.role = 'commissioner'
-        and not exists (
-          select 1 from league_members o
-          where o.league_id = l.id and o.role = 'commissioner' and o.user_id <> ${userId}
-        )
-    `;
+    const soleLeagues = await soleCommissionerLeagues(sql, userId);
 
     const blocking = soleLeagues.find((league) => league.members > 1);
     if (blocking) {

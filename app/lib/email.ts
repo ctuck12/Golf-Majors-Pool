@@ -282,3 +282,50 @@ export function setupReminderEmailContent(input: SetupReminderEmailInput) {
 export async function sendSetupReminderEmail(input: SetupReminderEmailInput) {
   await sendEmail({ to: input.to, ...setupReminderEmailContent(input) });
 }
+
+// ── Support confirm links (app/lib/support-confirm.ts) ──────────────────────
+// Emails about a change support was asked to make: a link the account's owner must open and confirm
+// (nothing changes until they do), the code that proves a new address gets mail, and notices after.
+
+export type NoticeEmailInput = {
+  to: string;
+  subject: string;
+  // Hidden preview line shown by mail apps next to the subject.
+  preview: string;
+  heading: string;
+  displayName: string;
+  lines: string[];
+  // A big code (the 6-digit code for an email change).
+  code?: string;
+  button?: { label: string; link: string };
+  footer: string;
+};
+
+export function noticeEmailContent(input: NoticeEmailInput) {
+  const first = input.displayName.split(' ')[0] || input.displayName;
+  const text = [
+    `Hi ${first},`,
+    ...input.lines,
+    ...(input.code ? [`Your code: ${input.code}`] : []),
+    ...(input.button ? [`${input.button.label}: ${input.button.link}`] : []),
+    input.footer,
+  ].join('\n\n');
+  const html = `
+      <div style="font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#0f1720">
+        <div style="display:none;max-height:0;overflow:hidden">${escapeHtml(input.preview)}</div>
+        ${emailHeader()}
+        <h2 style="margin:0 0 16px">${escapeHtml(input.heading)}</h2>
+        <p style="margin:0 0 14px;line-height:1.5">Hi ${escapeHtml(first)},</p>
+        ${input.lines.map((line) => `<p style="margin:0 0 14px;line-height:1.5">${escapeHtml(line)}</p>`).join('')}
+        ${input.code ? `<p style="margin:20px 0;font-size:34px;font-weight:800;letter-spacing:8px;color:#173b63">${input.code}</p>` : ''}
+        ${input.button ? `<p style="margin:24px 0">
+          <a href="${input.button.link}" style="background:#315f95;color:#fff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:12px;display:inline-block">${escapeHtml(input.button.label)}</a>
+        </p>` : ''}
+        <p style="font-size:13px;color:#5b6b79">${escapeHtml(input.footer)}</p>
+      </div>`;
+  return { subject: input.subject, text, html };
+}
+
+export async function sendNoticeEmail(input: NoticeEmailInput) {
+  await sendEmail({ to: input.to, ...noticeEmailContent(input) });
+}

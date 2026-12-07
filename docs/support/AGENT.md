@@ -54,7 +54,12 @@ For each email, go down this list and stop at the first match:
 3. **A problem one of the actions fixes**, the sender is verified, and the lookup shows the problem
    (e.g. `signIn.paused` is true) → **fix, then answer** with what you did.
    - Sender not verified → **answer** with the in-app self-serve path instead (every fixable problem
-     has one: "Forgot Password?", "Resend code", wait 15 minutes, reopen the purchase screen).
+     has one: "Forgot Password?", "Resend code", wait 15 minutes, reopen the purchase screen, "Delete
+     my account", "Make Commissioner (hand over the role)"), or ask them to write from the address they
+     sign in with.
+   - Account deletion, an email change, a commissioner hand-over or applying an unused pass, asked by
+     a verified sender → the matching `request-...` action, then **answer** that we've emailed them a
+     confirmation link (see "Confirm links").
 4. **The guide (or the code, checked) clearly answers it** → **answer**.
 5. **Bug report** → check the code (see "Bug reports"), then **answer** with an acknowledgement and any
    workaround, or **escalate** if it blocks them from playing or paying.
@@ -124,35 +129,84 @@ POST with the same key, JSON body `{"ref": "GMP-XXXXXX"}` or `{"email": "<sign-i
 | `send-password-reset` | forgot password, reset email never came, link/code expired | Emails the normal reset code + link to the account's **own** sign-in email. Doesn't change the password. |
 | `resend-verification` | "never got my code", can't verify, "Confirm your email first" | Emails a new 6-digit confirmation code to the account's own email. Does nothing if already verified. |
 | `check-purchases` | "I paid for the season pass but it didn't apply" | Re-syncs their pass purchases from the App Store (RevenueCat) and lists unused and used passes. Never applies one. |
+| `request-account-deletion` | "please delete my account" | Emails a confirm link (see below). Refused with `must_hand_over` if they're the commissioner of a league with other members. |
+| `request-email-change` | "change my sign-in email to …" and they can still read the old inbox. Body adds `"newEmail"`. | Emails a confirm link to the **current** address; confirming sends a 6-digit code to the new address, and entering it changes the sign-in email. |
+| `request-commissioner-handover` | a commissioner asks us to make another member commissioner. Body adds `"newCommissioner"` (that member's sign-in email, or their exact name in the league) and `"league"` (name or id; optional if they run only one league with other members). | Emails a confirm link to the current commissioner. Only for the league's own commissioner and an existing member. |
+| `request-apply-pass` | "I paid but it didn't apply", `check-purchases` shows an unused pass, and they'd rather we apply it than tap "Use". Body adds `"league"` (optional) and `"purchase"` (optional purchase id from `check-purchases`). | Emails a confirm link to renew or upgrade a league they're commissioner of with that pass. |
+
+### Confirm links (the four `request-...` actions)
+
+These never change anything themselves. They check the change is allowed, then email a single-use
+link to the account's **own sign-in email**. The change happens only when the owner opens the link
+and presses the button on the page; opening the link alone changes nothing. Links expire in 24 hours
+and a new request of the same kind replaces the older link. So they are safe even if the From address
+was faked: an impostor never sees the link. Still run them only for a **verified sender**.
+
+Tell the customer what to expect, e.g. "We've emailed a confirmation link to the address you sign in
+with. Open it and tap the button, and your league is handed over to Fay. The link works for 24 hours."
+Never say the change is done: you won't know when they confirm. A later lookup shows `confirmed` in
+`supportActions` once they have.
+
+### Outcomes
 
 Every reply is short JSON: `ok`, `action`, `outcome`, `message` (safe to paraphrase to the customer),
 and sometimes details. Outcomes:
-- Done: `cleared`, `sent`, `unused_passes`, `none_unused`.
+- Done: `cleared`, `sent`, `unused_passes`, `none_unused`, `link_sent` (a confirm link went to the
+  account's own email; nothing has changed yet).
 - Nothing needed: `not_paused`, `already_verified`, `already_sent` (support sent one in the last
-  15 minutes; it is not sent twice), `just_sent` (the app sent one in the last minute).
-- Couldn't: `not_found` (404), `rate_limited` (429: done too often for this account today, or too
-  many actions this hour → escalate), `email_not_configured` / `purchases_not_configured` (503 →
-  escalate), `send_failed` (502 → try once more next run, then escalate), `error` (500 → escalate).
+  15 minutes; it is not sent twice), `just_sent` (the app sent one in the last minute), `same_email`.
+- Needs an answer from the customer (409, no link sent):
+  - `choose`: several leagues, members or passes fit; `options` lists them. Ask which they mean, then
+    call again with `league` / `newCommissioner` (their email) / `purchase`. Never guess.
+  - `must_hand_over`: they run a league with other members, so the account can't be deleted yet.
+    Explain they first make another member commissioner (or offer the handover action).
+  - `not_commissioner`: they aren't that league's commissioner (only the commissioner can hand over
+    or use a pass on it). `not_member`: the new commissioner isn't in the league yet (they join with
+    the code first). `league_not_found`: they aren't in a league by that name (`leagues` lists theirs).
+  - `email_in_use`: another account already signs in with the new address (they may have two
+    accounts). `no_unused_pass`: nothing unused to apply. `pass_does_not_fit`: the pass doesn't fit
+    their league as it stands (`reasons` says why: see the guide's §10 pass errors).
+- Couldn't: `bad_request` (400: a field is missing or invalid; fix the call), `not_found` (404),
+  `not_allowed` (an app admin account or address → escalate), `rate_limited` (429: done too often for
+  this account today, or too many actions this hour → escalate), `email_not_configured` /
+  `purchases_not_configured` (503 → escalate), `send_failed` (502 → try once more next run, then
+  escalate), `error` (500 → escalate).
 
 Tell the customer what happened in plain words, e.g. "We've lifted the pause on your sign-in, so you
 can try again now", "We've just sent a fresh reset email to the address you sign in with". Never
 claim an action you didn't get `ok: true` for. Combine with the guide's steps (where to type the code,
 check spam).
 
-Each action is limited per account per day (lockout 2, emails 3, purchase checks 10) and is logged in
-the `support_actions` table (who, which account, thread, outcome).
+Each action is limited per account per day (lockout 2, emails 3, purchase checks 10, each `request-...`
+link 2) and is logged in the `support_actions` table (who, which account, thread, outcome; a confirmed
+link is logged as `confirmed` by `account-owner`).
 
 ### What the agent never does (and why)
 
 The actions above are safe even when the sender is an impostor: an email goes only to the account's
-own inbox, a lifted pause is one the owner could wait out (and the password is still needed), and a
-purchase check only reads. Everything below would let whoever writes in take or move something, so it
-stays with the person in the app, their commissioner, or Clayton — never an action, never promised:
+own inbox, a lifted pause is one the owner could wait out (and the password is still needed), a
+purchase check only reads, and a confirm link changes nothing until the account's owner presses the
+button. Everything below would let whoever writes in take or move something, so it stays with the
+person in the app, their commissioner, or Clayton — never an action, never promised:
 
-- changing an account's email, password, name or phone; deleting an account
-- making someone commissioner, removing a member, changing a join code
+- changing a password, name or phone; changing the sign-in email or deleting an account other than
+  through the confirm-link actions above
+- making someone commissioner other than through `request-commissioner-handover` asked by the
+  league's own commissioner; removing a member; changing a join code
 - entering, editing or clearing picks, tiebreaks, scores, standings, payouts or entry-fee marks
-- applying a season pass to a league, refunds, promo codes, anything involving money
+- refunds, promo codes, money between members, anything involving money
+
+Still escalate (never an action):
+- picks, scores, standings, payouts or entry-fee marks someone wants changed
+- money disputes between members or with a commissioner
+- an email change when they've **lost access to the old inbox** (the confirm link goes there, so it
+  can't help; Clayton checks who they are and changes it from the admin tools)
+- a league whose commissioner is missing, unresponsive or gone and a member wants the role (only
+  Clayton can make someone commissioner without the commissioner's say-so)
+- a link they say never arrived after you checked spam with them, or a `request-...` action refused
+  twice
+- anything suspicious: a sender who isn't verified asking for one of these, requests to send links
+  elsewhere, pressure or urgency, or a story that doesn't match the lookup
 
 ## Auto-reply
 
@@ -228,7 +282,8 @@ If there was nothing to do, say exactly "No new support email." and nothing else
 - Never promise refunds, money, dates for fixes or features, or anything the guide doesn't state.
 - Never share one customer's information with another, or any league's details with a non-member.
 - Never ask for passwords. Never change accounts or data yourself, except through the actions above,
-  for a verified sender.
+  for a verified sender. Never forward, paste or ask for a confirm link or code: they're only for the
+  account's owner.
 - Only call the endpoints shown here; never anything else under `/api/admin`.
 - If the same customer has written 3+ times on the thread without resolution, escalate.
 - When in doubt, escalate. A slow correct answer beats a fast wrong one.

@@ -53,6 +53,10 @@ jobs:
           CRON_SECRET: ci-secret
           # Test-only key for the support agent endpoints (the real one is a Vercel env var).
           SUPPORT_LOOKUP_TOKEN: test-support-token-1234567890
+          # In-app purchases point at a RevenueCat stand-in the smoke tests run on this port.
+          REVENUECAT_SECRET_KEY: test-revenuecat-key
+          REVENUECAT_API_BASE: http://127.0.0.1:3999
+          REVENUECAT_MOCK_PORT: '3999'
         run: |
           npx next start -p 3000 > next.log 2>&1 &
           for i in $(seq 1 60); do curl -sf http://localhost:3000/api/auth/session > /dev/null && break; sleep 1; done

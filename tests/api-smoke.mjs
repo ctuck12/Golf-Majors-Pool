@@ -249,6 +249,52 @@ if (CRON_SECRET) {
     const r = await call('cron', '/api/cron/backup-redis', 'GET', undefined, { Authorization: `Bearer ${CRON_SECRET}` });
     assert.equal(r.status, 200, JSON.stringify(r.json));
   });
+
+  await check('season reminders: dry run lists who would get a setup reminder, until setup is done', async () => {
+    const cron = { Authorization: `Bearer ${CRON_SECRET}` };
+    assert.equal((await call('cron', '/api/cron/renewal-reminders?dryRun=1')).status, 401);
+    let r = await call('cron', '/api/cron/renewal-reminders?dryRun=1', 'GET', undefined, cron);
+    assert.equal(r.status, 200, JSON.stringify(r.json));
+    assert.equal(r.json.dryRun, true);
+    const lock = r.json.setup.playersLockAt;
+    if (!lock) return; // no schedule for this season yet
+    // A founder league handed to a regular commissioner, with nothing set up yet.
+    r = await call('admin', '/api/leagues', 'POST', { name: `Setup Smoke ${unique}` });
+    assert.equal(r.status, 200, JSON.stringify(r.json));
+    const leagueId = r.json.pool.id;
+    r = await call('dana', '/api/auth/register', 'POST', { firstName: 'Dana', lastName: 'Fairway', email: email('dana'), phone: '5550000004', password: 'password123', joinCode: r.json.pool.joinCode });
+    assert.equal(r.status, 200, JSON.stringify(r.json));
+    assert.equal((await call('admin', `/api/commissioner/members/${r.json.user.id}`, 'PATCH', { role: 'commissioner' })).status, 200);
+
+    const at = (days) => `/api/cron/renewal-reminders?dryRun=1&now=${new Date(Date.parse(lock) - days * 86400000).toISOString()}`;
+    const mine = (json) => json.setup.leagues.find((l) => l.leagueId === leagueId);
+    r = await call('cron', at(40), 'GET', undefined, cron);
+    assert.equal(r.json.setup.kind, null, 'nothing more than 4 weeks out');
+    r = await call('cron', at(20), 'GET', undefined, cron);
+    assert.equal(r.json.setup.kind, 'setup-4wk');
+    let league = mine(r.json);
+    assert.ok(league, JSON.stringify(r.json.setup));
+    assert.deepEqual(league.missing, ['season-pool', 'fees', 'payouts']);
+    assert.deepEqual(league.channels, ['push', 'email']);
+    assert.match(league.push.body, /season-long pool, set your entry fees and choose your payout plan/);
+    assert.ok(!r.json.setup.leagues.some((l) => l.leagueName.startsWith('Smoke League')), "the app admin's own leagues are left out");
+    r = await call('cron', at(5), 'GET', undefined, cron);
+    assert.equal(r.json.setup.kind, 'setup-10d');
+    assert.equal((await call('cron', '/api/cron/renewal-reminders?dryRun=1&now=soon', 'GET', undefined, cron)).status, 400);
+
+    // Finish the checklist step by step: the message names only what's left.
+    await call('dana', '/api/commissioner/entry-fees', 'PATCH', { fees: { players: 20 } });
+    r = await call('cron', at(20), 'GET', undefined, cron);
+    assert.deepEqual(mine(r.json).missing, ['season-pool', 'payment', 'payouts']);
+    await call('dana', '/api/commissioner/entry-fees', 'PATCH', { paymentNote: 'Cash to Dana' });
+    await call('dana', '/api/commissioner/payout-plan', 'PATCH', { plan: { places: [{ mode: 'rest', value: 0 }], roundTo: 5 } });
+    r = await call('cron', at(20), 'GET', undefined, cron);
+    assert.deepEqual(mine(r.json).missing, ['season-pool']);
+    assert.match(mine(r.json).push.body, /^Decide whether to run a season-long pool for the \d{4} season\./);
+    assert.equal((await call('dana', '/api/commissioner/season', 'PATCH', { enabled: false, fee: null, plan: null })).status, 200);
+    r = await call('cron', at(20), 'GET', undefined, cron);
+    assert.equal(mine(r.json), undefined, 'set up: no reminder');
+  });
 }
 
 console.log(`\n${passed} checks passed`);

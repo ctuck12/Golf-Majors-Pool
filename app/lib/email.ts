@@ -190,3 +190,95 @@ export async function sendRenewalReminderEmail(input: {
       </div>`,
   });
 }
+
+export type SetupChecklistItem = { title: string; detail: string; done: boolean };
+
+export type SetupReminderEmailInput = {
+  to: string;
+  displayName: string;
+  leagueName: string;
+  season: number;
+  // "Set your entry fees and choose your payout plan for the 2027 season."
+  summary: string;
+  checklist: SetupChecklistItem[];
+  memberCount: number;
+  joinCode: string;
+  nextEventName: string;
+  nextLockText: string;
+  // Picks-lock times for the season's majors still to come (Central time).
+  keyDates: { name: string; lockText: string }[];
+  urgent: boolean;
+};
+
+// The "set up your pool" reminder's subject, text and HTML (see app/lib/setup-reminders.ts).
+export function setupReminderEmailContent(input: SetupReminderEmailInput) {
+  const first = input.displayName.split(' ')[0] || input.displayName;
+  const subject = input.urgent
+    ? `Finish setting up ${input.leagueName} before ${input.nextEventName}`
+    : `Get ${input.leagueName} ready for the ${input.season} season`;
+  const intro = `${input.leagueName} is active for the ${input.season} season. Before ${input.nextEventName} picks lock ${input.nextLockText}, finish setting it up in the Commissioner Hub. It takes about 3 minutes.`;
+  const joinLink = `${appBaseUrl()}/?join=${encodeURIComponent(input.joinCode)}`;
+  const others = input.memberCount - 1;
+  const inviteLead = others > 0
+    ? `${others} ${others === 1 ? 'member has' : 'members have'} joined so far. To invite more, share your join code`
+    : 'No one else has joined yet. To invite your members, share your join code';
+  const footer = `You're getting this because you're the commissioner of ${input.leagueName}. We send at most three of these a season, and they stop once setup is done.`;
+  const link = `${appBaseUrl()}/?tab=commissioner`;
+
+  const text = [
+    `Hi ${first},`,
+    intro,
+    `Still to do: ${input.summary.charAt(0).toLowerCase()}${input.summary.slice(1)}`,
+    input.checklist.map((item) => `${item.done ? '[x]' : '[ ]'} ${item.title}: ${item.detail}`).join('\n'),
+    `Open the Commissioner Hub: ${link}`,
+    `${inviteLead} ${input.joinCode} or this link: ${joinLink}`,
+    `Key dates (picks lock, Central time):\n${input.keyDates.map((d) => `${d.name}: ${d.lockText}`).join('\n')}`,
+    footer,
+  ].join('\n\n');
+
+  const check = (done: boolean) => done
+    ? '<div style="width:22px;height:22px;border-radius:11px;background:#1f7a4a;color:#ffffff;font-size:13px;font-weight:800;line-height:22px;text-align:center">&#10003;</div>'
+    : '<div style="width:18px;height:18px;border-radius:11px;border:2px solid #c9d4de;background:#ffffff"></div>';
+  const rows = input.checklist.map((item, i) => {
+    const line = i ? 'border-top:1px solid #eef2f5;' : '';
+    return `
+          <tr>
+            <td style="width:22px;padding:13px 0 13px 14px;vertical-align:top;${line}">${check(item.done)}</td>
+            <td style="padding:13px 14px 13px 12px;vertical-align:top;${line}">
+              <div style="font-size:15px;font-weight:800;line-height:1.3;color:${item.done ? '#3d4b58' : '#0f1720'}">${escapeHtml(item.title)}</div>
+              <div style="font-size:13px;line-height:1.4;color:#5b6b79;margin-top:2px">${escapeHtml(item.detail)}</div>
+            </td>
+          </tr>`;
+  }).join('');
+  const dates = input.keyDates.map((d) => `
+          <tr>
+            <td style="padding:4px 12px 4px 0;font-size:13.5px;font-weight:700;color:#0f1720;white-space:nowrap;vertical-align:top">${escapeHtml(d.name)}</td>
+            <td style="padding:4px 0;font-size:13.5px;color:#3d4b58;vertical-align:top">${escapeHtml(d.lockText)}</td>
+          </tr>`).join('');
+  const doneCount = input.checklist.filter((item) => item.done).length;
+
+  const html = `
+      <div style="font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#0f1720">
+        <div style="display:none;max-height:0;overflow:hidden">${escapeHtml(input.summary)}</div>
+        ${emailHeader()}
+        <h2 style="margin:0 0 16px">Get ready for ${input.season}</h2>
+        <p style="margin:0 0 14px;line-height:1.5">Hi ${escapeHtml(first)},</p>
+        <p style="margin:0 0 14px;line-height:1.5">${escapeHtml(intro)}</p>
+        <p style="margin:0 0 8px;font-size:13px;font-weight:700;color:#5b6b79">${doneCount} of ${input.checklist.length} done</p>
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:separate;border:1px solid #e3e9ef;border-radius:14px">${rows}
+        </table>
+        <p style="margin:24px 0">
+          <a href="${link}" style="background:#315f95;color:#fff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:12px;display:inline-block">Open the Commissioner Hub</a>
+        </p>
+        <p style="margin:0 0 14px;line-height:1.5">${escapeHtml(inviteLead)} <b>${escapeHtml(input.joinCode)}</b> or <a href="${joinLink}" style="color:#315f95;font-weight:700">your invite link</a>.</p>
+        ${input.keyDates.length ? `<p style="margin:20px 0 6px;font-size:12px;font-weight:800;letter-spacing:0.05em;text-transform:uppercase;color:#5b6b79">Key dates · picks lock (Central time)</p>
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin:0 0 18px">${dates}
+        </table>` : ''}
+        <p style="font-size:13px;color:#5b6b79">${escapeHtml(footer)}</p>
+      </div>`;
+  return { subject, text, html };
+}
+
+export async function sendSetupReminderEmail(input: SetupReminderEmailInput) {
+  await sendEmail({ to: input.to, ...setupReminderEmailContent(input) });
+}

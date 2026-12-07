@@ -166,6 +166,18 @@ looks like a real data problem, escalate.
   (Monday), a reminder the evening before lock if you haven't picked, picks lock soon, your golfer takes
   the lead, you're in / out of the money, tournament final, you've been paid, messages from your
   commissioner. Commissioners also get "[member] submitted picks" and a last-call summary.
+- **Season reminders for commissioners (push + email, mid-morning US time):**
+  - *Renew:* a league that hasn't renewed its season pass gets reminders when the season starts
+    (Sept 1), about 3 weeks before The Players, and the week of each major still to come.
+  - *Set up your pool:* a league that is active for the season (renewed, or free founder league) but
+    whose "Get ready" checklist in Admin isn't done: season-long pool yes/no for this season, entry
+    fees plus how members pay (Venmo or a payment note), and a payout plan. Sent about 4 weeks before
+    The Players, again in the last 10 days before it, and once in the week before the next major for a
+    league still not set up after The Players. At most three a season, never more than one reminder
+    a day per commissioner (renewal goes first), and they stop as soon as the checklist is done. The
+    message names exactly what's left. A league with no other members that didn't play last season
+    gets a single email a season and no push. There's no separate opt-out: finishing setup stops
+    them (push can be turned off in iPhone Settings). Escalate anyone who wants the emails stopped.
 - Crash or bug: ask for iPhone model, iOS version, what they tapped, and a screenshot. Draft a thank-you
   and investigate (see §1.5).
 

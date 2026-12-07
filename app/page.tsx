@@ -50,7 +50,7 @@ import { PickSummaryPlayerPopup } from './popups/pick-summary-player-popup';
 import { PickedByPopup } from './popups/picked-by-popup';
 import { GmpBadge } from './gmp-badge';
 import { PoweredBy } from './powered-by';
-import { primeSupportInfo, SUPPORT_EMAIL, supportMailto } from './contact-us';
+import { primeSupportInfo, reportSupportTap, SUPPORT_EMAIL, supportMailto, useSupportRef } from './contact-us';
 
 // How each event reads in "It's ___ week!".
 const WEEK_NAMES: Record<TournamentId, string> = {
@@ -274,6 +274,7 @@ export default function Page() {
   }, [isMobile, canManagePool, hubTabLabel, !!pool]);
   // Reads the iPhone app's version once, for the Contact us email.
   useEffect(() => { primeSupportInfo(); }, []);
+  const supportRef = useSupportRef(sessionUser?.id);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -587,7 +588,7 @@ export default function Page() {
                               ...(pool?.venmoEnabled !== false
                                 ? [{ key: 'venmo', Icon: Wallet, title: 'Venmo', sub: sessionUser.venmo ? formatVenmo(sessionUser.venmo) : 'Add your username', onClick: () => { setAccountMenuOpen(false); setVenmoModalOpen(true); } }]
                                 : []),
-                              { key: 'contact', Icon: Mail, title: 'Contact us', sub: SUPPORT_EMAIL, href: supportMailto({ email: sessionUser.email, name: sessionUser.displayName, leagueName: pool?.name, joinCode: pool?.joinCode, role: pool?.role, screen: mainTab === 'My Entries' ? 'My Entry' : mainTab === 'Commissioner Hub' ? 'Commish Hub' : mainTab }) },
+                              { key: 'contact', Icon: Mail, title: 'Contact us', sub: SUPPORT_EMAIL, href: supportMailto(supportRef), onClick: () => reportSupportTap(mainTab === 'My Entries' ? 'My Entry' : mainTab === 'Commissioner Hub' ? 'Commish Hub' : mainTab) },
                             ]
                           : [
                               { key: 'password', Icon: KeyRound, title: 'Change password', sub: 'Pick a new password', onClick: () => { setAccountPreferencesView('password'); setAccountMessage(''); } },
@@ -608,7 +609,7 @@ export default function Page() {
                           );
                           const rowStyle: React.CSSProperties = { width: '100%', boxSizing: 'border-box', display: 'flex', alignItems: 'center', gap: 12, padding: '11px 12px', background: '#fff', border: 'none', borderTop: i ? '1px solid #eef2f6' : 'none', cursor: 'pointer', textAlign: 'left', textDecoration: 'none', font: 'inherit' };
                           return 'href' in row && row.href
-                            ? <a key={row.key} href={row.href} style={rowStyle}>{inner}</a>
+                            ? <a key={row.key} href={row.href} onClick={'onClick' in row ? row.onClick : undefined} style={rowStyle}>{inner}</a>
                             : <button key={row.key} type="button" onClick={'onClick' in row ? row.onClick : undefined} style={rowStyle}>{inner}</button>;
                         })}
                       </div>

@@ -364,6 +364,23 @@ create table if not exists redis_backups (
   backed_up_at timestamptz not null default now()
 );
 
+-- Support reference codes: one per account ("GMP-7KQ2X9"), put at the bottom of every "Contact us"
+-- email so the support agent can look up who wrote in. Each tap on Contact us records what they were
+-- on (app version, device, screen, league) under the code; only the latest few are kept.
+create table if not exists support_refs (
+  code text primary key,
+  user_id text not null unique references users(id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+create table if not exists support_contacts (
+  id bigserial primary key,
+  code text not null references support_refs(code) on delete cascade,
+  league_id text,
+  details jsonb not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists support_contacts_code_idx on support_contacts (code, created_at desc);
+
 alter table users enable row level security;
 alter table sessions enable row level security;
 alter table leagues enable row level security;
@@ -384,4 +401,6 @@ alter table league_push_opens enable row level security;
 alter table league_texts enable row level security;
 alter table league_announcements enable row level security;
 alter table league_announcement_seen enable row level security;
+alter table support_refs enable row level security;
+alter table support_contacts enable row level security;
 `;

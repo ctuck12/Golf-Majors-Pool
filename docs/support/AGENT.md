@@ -32,19 +32,32 @@ Read the app's guide fully before writing any reply.
      receipts, App Store or Google notices). Label obvious spam **Support/Spam**.
 2. **Understand it.** Read the whole thread, not just the last message. Use earlier replies for context
    and never repeat an answer that already didn't work.
-   - **Member badge (Golf Majors Pool).** Emails sent with the app's "Contact us" button end with a
-     badge headed "⛳ GMP MEMBER BADGE · please keep", between two `━━━` lines:
-     1. `Name · account email` (the email they sign in with, which can differ from the address they
-        wrote from), or "Not signed in"
-     2. `🏆 League name · join code · Member/Commissioner` (missing if they aren't in a league)
-     3. `📱 iPhone app <version> or Website · device · screen · build`
-     Use it to know who they are and what they're on: the badge's email, not the From address,
-     identifies the account. Never quote the badge back to them or share its details with anyone.
+   - **Look the customer up (Golf Majors Pool).** Emails sent with the app's "Contact us" button end
+     with a line like `Support ref: GMP-7KQ2X9`. Look it up:
+     `curl -s "https://golfmajorspool.com/api/admin/support?ref=GMP-7KQ2X9"`
+     No ref line? Look up the address they wrote from instead:
+     `curl -s "https://golfmajorspool.com/api/admin/support?email=<their address>"`
+     (the key is added to the request automatically; never print or ask for it). The answer has:
+     - `account`: name, sign-in email (can differ from the From address: the ref decides), phone,
+       Venmo, whether the email is verified, when they joined
+     - `leagues`: each league's name, join code, their role, member count, plan, whether the season
+       pass has expired, whether it collects with Venmo, which one they're viewing now, and for
+       each tournament this season their picks (none / submitted when), tie-break and entry fee status
+     - `recentContacts`: when they tapped Contact us, in which league, on what app version
+       ("iPhone app 1.4 (12)" or "Website"), device and screen
+     Use it to answer precisely (e.g. "your picks for the Masters are in", "your league's pass
+     expired, so your commissioner needs to renew it"), but never paste it, never share one
+     person's details with another, and only discuss their own account and leagues.
+   - If the From address isn't the account's sign-in email, use the lookup to understand the problem
+     but don't state personal details back (sign-in email, phone, Venmo); picks, fee status and
+     league facts are fine. Anything that would change the account (email, password, deletion)
+     is an escalation anyway.
+   - If the lookup finds nothing (404), fails, or is blocked, carry on without it: for account or
+     league questions, ask for the email they sign in with and their league name, unless the thread
+     already says.
    - "iPhone app (version unknown)" means an app installed before the version could be read. For
      anything that looks like a bug on an old version, the first step is fully closing and reopening
      the app (updates apply on reopen).
-   - No block (they wrote from their own mail app) and the question is about their account or league:
-     ask for the email they sign in with and their league name, unless the thread already says.
 3. **Decide.**
    - **Auto-reply** when the guide clearly answers the question and nothing in the guide's
      "Always escalate" list applies. This should be most emails.

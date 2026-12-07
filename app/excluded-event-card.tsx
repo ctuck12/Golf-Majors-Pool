@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { excludedEventMessage, type SeasonEventStatus } from './lib/season-events';
-import { TOURNAMENTS, type TournamentId } from './pool-data';
+import { FOUNDER_POOL_ID, TOURNAMENT_CARD_LOGOS, TOURNAMENTS, type TournamentId } from './pool-data';
 import type { PoolPage } from './pool-page-state';
 import { TournamentWordmark } from './tournament-wordmark';
 
@@ -18,6 +18,10 @@ export function ExcludedEventCard({ p, tournamentId, season, status }: { p: Pool
   const isCommissioner = pool?.role === 'commissioner';
   const locked = eventLocked(tournamentId, season);
   const busy = seasonEventBusy === `${tournamentId}:${season}`;
+  const isFounder = pool?.id === FOUNDER_POOL_ID;
+  // Same event art as the tab's "begins on…" card (founder-only art swapped the same way).
+  const cardArt = !isFounder && tournamentId === 'masters' ? '/azalea-card.png' : !isFounder && tournamentId === 'open' ? '/open-card-plain.png' : TOURNAMENT_CARD_LOGOS[tournamentId];
+  const artH = isMobile ? 220 : 260;
   const fullName = TOURNAMENTS.find((t) => t.id === tournamentId)?.fullName ?? tournamentId;
 
   return (
@@ -42,11 +46,25 @@ export function ExcludedEventCard({ p, tournamentId, season, status }: { p: Pool
             display: 'grid',
             gridTemplateColumns: isMobile ? 'minmax(0, 1fr)' : 'minmax(240px, 320px) minmax(0, 1fr)',
             gap: isMobile ? 14 : 28,
-            alignItems: 'center',
+            alignItems: 'start',
           }}
         >
-          <div style={{ display: 'flex', justifyContent: 'center', padding: isMobile ? '10px 0 4px' : '16px 0', opacity: 0.4, filter: 'grayscale(1)' }}>
-            <TournamentWordmark id={tournamentId} width={isMobile ? 160 : 220} height={isMobile ? 48 : 64} alt="" />
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: artH }}>
+            {cardArt ? (
+              <img
+                src={cardArt}
+                alt={fullName}
+                style={{
+                  maxWidth: '100%',
+                  height: artH * (tournamentId === 'pga' ? 0.86 : tournamentId === 'us-open' ? 0.9 : 1),
+                  objectFit: 'contain',
+                  display: 'block',
+                  transform: tournamentId === 'players' ? 'translateY(10px) scale(1.12)' : tournamentId === 'open' ? 'scale(1.18)' : tournamentId === 'masters' && !isFounder ? 'scale(0.7)' : undefined,
+                }}
+              />
+            ) : (
+              <TournamentWordmark id={tournamentId} width={isMobile ? 160 : 220} height={isMobile ? 48 : 64} alt="" />
+            )}
           </div>
           <div style={{ color: '#0f1720', fontSize: isMobile ? 14 : 17, lineHeight: 1.55 }}>
             <div style={{ fontSize: isMobile ? 15 : 20, fontWeight: 700 }}>{message.title}</div>

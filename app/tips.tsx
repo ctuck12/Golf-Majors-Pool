@@ -3,7 +3,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { PlayCircle, Sparkles } from 'lucide-react';
-import { GmpBadge } from './gmp-badge';
 
 // First-time tips: a small bubble pointing at a button, one at a time, for the features the how-to
 // video shows. Rules, so it never feels like a lecture:
@@ -382,11 +381,10 @@ function WelcomeCard({ onVideo, onTips, onNoThanks }: { onVideo: () => void; onT
   return (
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(9,20,34,0.55)', backdropFilter: 'blur(5px)', WebkitBackdropFilter: 'blur(5px)', zIndex: 3002, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', padding: '16px 16px calc(16px + env(safe-area-inset-bottom))' }}>
       <div role="dialog" aria-label="Welcome" style={{ width: 'min(420px, 100%)', background: '#fff', borderRadius: 22, boxShadow: '0 24px 60px rgba(9,34,51,0.35)', overflow: 'hidden' }}>
-        <div style={{ background: 'linear-gradient(135deg, #173b63 0%, #2f5f96 100%)', color: '#fff', padding: '16px 20px 18px', display: 'grid', gap: 10 }}>
-          <GmpBadge height={40} />
-          <div>
-            <div style={{ fontSize: 19, fontWeight: 900, lineHeight: 1.2 }}>Welcome to Golf Majors Pool!</div>
-          </div>
+        <div style={{ background: 'linear-gradient(135deg, #173b63 0%, #2f5f96 100%)', color: '#fff', padding: '16px 20px', display: 'flex', alignItems: 'center', gap: 12 }}>
+          <img src="/gmp-circle.png" alt="" width={40} height={44} style={{ display: 'block', flexShrink: 0, width: 40, height: 44 }} />
+          {/* One line on every phone: the size follows the screen width, up to 20px. */}
+          <div style={{ minWidth: 0, whiteSpace: 'nowrap', fontSize: 'min(20px, calc((100vw - 124px) / 15.5))', fontWeight: 900, lineHeight: 1.2 }}>Welcome to Golf Majors Pool!</div>
         </div>
         <div style={{ padding: 16, display: 'grid', gap: 10 }}>
           <button type="button" onClick={onVideo} style={{ border: 'none', borderRadius: 14, padding: '13px 16px', background: '#173b63', color: '#fff', fontWeight: 800, fontSize: 15.5, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>

@@ -68,13 +68,12 @@ export function AddMemberModal({ p }: { p: PoolPage }) {
                 {pool?.name ?? 'Your league'}
               </div>
               <div style={{ marginTop: 2, fontSize: 20, fontWeight: 900, lineHeight: 1.15 }}>Add a member</div>
-              <div style={{ marginTop: 3, fontSize: 13, color: 'rgba(255,255,255,0.75)', lineHeight: 1.35 }}>Make their account so you can enter their picks.</div>
             </div>
             <button
               type="button"
               aria-label="Close"
               onClick={close}
-              style={{ width: 38, height: 38, flexShrink: 0, alignSelf: 'flex-start', borderRadius: '50%', border: '1px solid rgba(255,255,255,0.3)', background: 'rgba(255,255,255,0.12)', color: '#fff', display: 'grid', placeItems: 'center', cursor: 'pointer' }}
+              style={{ width: 38, height: 38, flexShrink: 0, borderRadius: '50%', border: '1px solid rgba(255,255,255,0.3)', background: 'rgba(255,255,255,0.12)', color: '#fff', display: 'grid', placeItems: 'center', cursor: 'pointer' }}
             >
               <X size={18} />
             </button>

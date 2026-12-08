@@ -77,7 +77,8 @@ Terms and Privacy Policy and confirm they're 18 or older.
 enter the 6-digit code and tap "Verify email". "Resend code" sends a new one (once a minute). The code
 is good for 30 minutes and allows 5 wrong tries. "Use a different email" signs out so they can start
 over with another address. An account a commissioner created for someone (Member Management → "Add
-Member") gets its code the first time that person signs in.
+Member") gets its code the first time that person signs in. The welcome popup and tips wait until the
+email is confirmed.
 
 **Can't sign in:**
 - Check the email address for typos. Passwords are at least 8 characters.

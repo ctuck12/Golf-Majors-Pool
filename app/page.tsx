@@ -355,7 +355,8 @@ export default function Page() {
   return (
     <FounderLeagueContext.Provider value={pool?.id === FOUNDER_POOL_ID}>
     <TipsProvider
-      userId={sessionUser?.id ?? null}
+      // No welcome or tips until the email is confirmed, so nothing covers the code screen.
+      userId={sessionUser && !needsEmailCode ? sessionUser.id : null}
       serverTips={sessionUser?.tips}
       onWatchVideo={() => {
         handleMainTabChange('Details');

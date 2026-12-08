@@ -1,5 +1,5 @@
 # Golf Majors Pool — Support Guide
-<!-- guide-synced-through: 25576ff 2026-12-08 -->
+<!-- guide-synced-through: 50af2b4 2026-12-08 -->
 
 This is the playbook the support agent reads before drafting any reply. It describes what the app
 actually does today. **When the app changes, update this file in the same change.** A nightly sync
@@ -316,6 +316,11 @@ Golf Majors Pool for every league at once, not by commissioners.
 - **No Android app yet** — Android users should use golfmajorspool.com in their browser.
 - Tabs: "Standings", "My Entry", "Details", "Reports", and for commissioners "Commish" (the
   Commissioner Hub; called "Admin" in the founder league).
+- Tournament names (the tournament tabs, Season Standings, Hall of Champions and the popups) are plain
+  text in each major's colour (MASTERS, PGA, USOPEN, THE OPEN) in every league except the founder
+  league, which shows the official lettering. Nothing is missing if a member sees text instead of logos.
+- The first time someone opens the app (after confirming their email) they see a "Welcome to GMP!" popup
+  offering the video and the tips.
 - Updates to the app arrive automatically in the background and apply the next time it's opened. If
   something looks out of date, fully close the app and reopen it.
 - **Notifications (iPhone):** turned on from the "Turn on notifications" card in the app ("Turn on").
@@ -504,7 +509,7 @@ and is made by `scripts/help-shots.mjs`.
 | Name | Shows | Use for |
 |---|---|---|
 | `make-picks` | 1 My Entry tab, 2 Make Picks / Edit Picks | "How do I make / change my picks?" |
-| `standings-tabs` | the tournament tabs on Standings | "How do I see another tournament's results?" |
+| `standings-tabs` *(out of date)* | the tournament tabs on Standings | "How do I see another tournament's results?" |
 | `reports-menu` | 1 Reports, 2 Season Standings in its menu | season standings, Hall of Champions, pick history, past results |
 | `account-button` | the person icon, top right | first step for anything in the member's menu (not for commissioners: they use the Commish tab) |
 | `account-menu` | the menu: 1 Leagues, 2 Settings | switching/joining leagues; display name, password, delete account |

@@ -405,6 +405,8 @@ export function usePoolPage() {
     displayName: '',
     email: '',
     password: '',
+    phone: '',
+    venmo: '',
   });
   const [memberEditForm, setMemberEditForm] = useState({
     displayName: '',
@@ -1209,12 +1211,16 @@ export function usePoolPage() {
       const payload = await readJson<{ member: CommissionerMember }>('/api/commissioner/members', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(memberCreateForm),
+        body: JSON.stringify({
+          ...memberCreateForm,
+          // Venmo is only asked for in leagues that use it.
+          venmo: pool?.venmoEnabled !== false ? memberCreateForm.venmo.trim() || null : null,
+        }),
       });
 
       setCommissionerMembers((current) => [...current, payload.member]);
       setPoolEntries((current) => [...current, { id: payload.member.id, name: payload.member.displayName, rosters: payload.member.rosters, tieBreaks: payload.member.tieBreaks ?? {} }]);
-      setMemberCreateForm({ displayName: '', email: '', password: '' });
+      setMemberCreateForm({ displayName: '', email: '', password: '', phone: '', venmo: '' });
       setShowAddMemberForm(false);
       setCommissionerSuccess('Member added.');
     } catch (err) {

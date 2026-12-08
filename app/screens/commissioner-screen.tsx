@@ -4,7 +4,7 @@ import { useState, type CSSProperties, type ReactNode } from 'react';
 import { VenmoMark } from '../venmo-mark';
 import { formatVenmo } from '@/app/lib/venmo';
 import { currentTournamentMeta, effectiveLockTime } from '@/app/lib/tournament-config';
-import { AlertCircle, ArrowLeft, ArrowUpDown, Award, Layers, BookOpen, ChevronDown, ChevronRight, Calendar, CircleUserRound, CheckCircle2, DollarSign, Eye, EyeOff, Lock, LogOut, Mail, Megaphone, MessageSquareText, Pencil, RefreshCw, Save, Search, Send, ShieldCheck, Trophy, Users, Flag } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ArrowUpDown, Award, Layers, BookOpen, ChevronDown, ChevronRight, Calendar, CircleUserRound, CheckCircle2, DollarSign, Lock, LogOut, Mail, Megaphone, MessageSquareText, Pencil, RefreshCw, Save, Search, Send, ShieldCheck, Trophy, Users, Flag } from 'lucide-react';
 import { SALARY_CAP, REQUIRED_GOLFERS, totalParFor, TOURNAMENTS, getFlagSrc, getCountryLabel, TOURNAMENT_TAB_LOGOS, TOURNAMENT_EVENT_LOGOS, eventLogoStyle, pgaPhoto, playerPhotoSrc, photoOnError, MOBILE_TWO_LINE_NAMES, MOBILE_CUSTOM_SPLITS, utcToCentralInput, shouldShowPreTournamentView, fieldStyle, FOUNDER_POOL_ID } from '../pool-data';
 import type { PoolPage } from '../pool-page-state';
 import { TournamentNameText, TournamentWordmark } from '../tournament-wordmark';
@@ -84,12 +84,7 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
     setPlayerStatusInput,
     playerStatusBusy,
     playerStatusMsg,
-    showMemberPassword,
-    setShowMemberPassword,
-    showAddMemberForm,
     setShowAddMemberForm,
-    memberCreateForm,
-    setMemberCreateForm,
     isMobile,
     isLandscapePhone,
     tournament,
@@ -104,7 +99,6 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
     entriesTournamentCourseName,
     entriesTournamentPar,
     handleLogout,
-    handleCreateMember,
     handleToggleLineupLock,
     handleTogglePicksOpen,
     handleClearRoundLeader,
@@ -976,7 +970,7 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
                   </div>
                 </div>
                 <button
-                  onClick={() => setShowAddMemberForm((current) => !current)}
+                  onClick={() => { setCommissionerError(''); setShowAddMemberForm(true); }}
                   style={{
                     border: 'none',
                     borderRadius: 14,
@@ -988,71 +982,9 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
                     cursor: 'pointer',
                   }}
                 >
-                  {showAddMemberForm ? 'Close Add Members' : 'Add Members'}
+                  Add Member
                 </button>
               </div>
-
-              {showAddMemberForm ? (
-                <div
-                  style={{
-                    border: '1px solid #d7e0e8',
-                    borderRadius: 20,
-                    padding: 18,
-                    background: '#f8fbfd',
-                    display: 'grid',
-                    gap: 12,
-                  }}
-                >
-                  <div style={{ fontSize: 18, fontWeight: 900, color: '#0f1720' }}>Add a new member</div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
-                    <input
-                      value={memberCreateForm.displayName}
-                      onChange={(event) => setMemberCreateForm({ ...memberCreateForm, displayName: event.target.value })}
-                      placeholder="Display name"
-                      style={fieldStyle()}
-                    />
-                    <input
-                      value={memberCreateForm.email}
-                      onChange={(event) => setMemberCreateForm({ ...memberCreateForm, email: event.target.value })}
-                      placeholder="Email"
-                      style={fieldStyle()}
-                    />
-                    <div style={{ position: 'relative' }}>
-                      <input
-                        type={showMemberPassword ? 'text' : 'password'}
-                        value={memberCreateForm.password}
-                        onChange={(event) => setMemberCreateForm({ ...memberCreateForm, password: event.target.value })}
-                        placeholder="Password"
-                        style={{ ...fieldStyle(), paddingRight: 40 }}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowMemberPassword((v) => !v)}
-                        style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', padding: 0, color: '#6b7b88', display: 'flex', alignItems: 'center' }}
-                      >
-                        {showMemberPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                      </button>
-                    </div>
-                  </div>
-                  <div>
-                    <button
-                      onClick={handleCreateMember}
-                      disabled={commissionerBusy}
-                      style={{
-                        border: 'none',
-                        borderRadius: 14,
-                        padding: '12px 16px',
-                        background: entriesTournamentSolid,
-                        color: '#fff',
-                        fontWeight: 900,
-                        cursor: commissionerBusy ? 'wait' : 'pointer',
-                      }}
-                    >
-                      Create member
-                    </button>
-                  </div>
-                </div>
-              ) : null}
 
               {commissionerError ? (
                 <div

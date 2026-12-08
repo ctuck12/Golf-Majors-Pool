@@ -35,6 +35,7 @@ import { CommissionerScreen } from './screens/commissioner-screen';
 import { StandingsScreen } from './screens/standings-screen';
 import { PlayerInfoPopup } from './popups/player-info-popup';
 import { MemberEditModal } from './popups/member-edit-modal';
+import { AddMemberModal } from './popups/add-member-modal';
 import { BonusPointsPopup } from './popups/bonus-points-popup';
 import { EntryBreakdownPopup } from './popups/entry-breakdown-popup';
 import { ScorecardPopup } from './popups/scorecard-popup';
@@ -1459,6 +1460,7 @@ export default function Page() {
         ) : null}
 
         {commissionerMemberModalOpen && selectedCommissionerMember ? <MemberEditModal p={p} /> : null}
+        <AddMemberModal p={p} />
 
         {activeStandingEntry ? <EntryBreakdownPopup p={p} /> : null}
 

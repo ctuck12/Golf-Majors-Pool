@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
-import { getSessionContext, listPoolMembers, registerUser, SESSION_COOKIE_NAME } from '../../../lib/pool-store';
+import { getSessionContext, listPoolMembers, registerUser, SESSION_COOKIE_NAME, updatePoolMember } from '../../../lib/pool-store';
+import { normalizeVenmoUsername } from '../../../lib/venmo';
 
 export async function GET() {
   const cookieStore = await cookies();
@@ -47,7 +48,11 @@ export async function POST(request: Request) {
       email?: string;
       password?: string;
       phone?: string;
+      venmo?: string | null;
     };
+
+    // Check the Venmo username before creating anyone, so a typo doesn't leave a half-made member.
+    const venmo = normalizeVenmoUsername(body.venmo ?? null);
 
     // New members join the commissioner's own league.
     const member = await registerUser({
@@ -58,6 +63,11 @@ export async function POST(request: Request) {
       phone: body.phone,
       phoneOptional: true,
     });
+
+    if (venmo) {
+      const withVenmo = await updatePoolMember(session.user.id, member.id, { venmo });
+      return NextResponse.json({ member: withVenmo });
+    }
 
     return NextResponse.json({ member });
   } catch (error) {

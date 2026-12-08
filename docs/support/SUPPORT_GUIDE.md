@@ -77,7 +77,7 @@ Terms and Privacy Policy and confirm they're 18 or older.
 enter the 6-digit code and tap "Verify email". "Resend code" sends a new one (once a minute). The code
 is good for 30 minutes and allows 5 wrong tries. "Use a different email" signs out so they can start
 over with another address. An account a commissioner created for someone (Member Management → "Add
-Members") gets its code the first time that person signs in.
+Member") gets its code the first time that person signs in.
 
 **Can't sign in:**
 - Check the email address for typos. Passwords are at least 8 characters.
@@ -351,6 +351,12 @@ Point commissioners to the "Commissioner Guide" tile at the top of the Commish t
   Membership, "Make commissioner" and "Delete member" (removes them from the league; an account in no
   other league is deleted). Make commissioner, Delete member and Clear picks each ask "Are you sure?"
   in a popup first.
+- "Add Member" (top right of Member Management) — opens an "Add a member" popup to make an account for
+  someone who won't sign up themselves, so the commissioner can enter their picks. Name, email and
+  password (8+ characters) are required; the commissioner shares the email and password with them.
+  Mobile and Venmo are optional (Venmo only shows in leagues with Venmo on). Errors appear in red in
+  the popup; on success it closes and shows "Member added." A person added without a mobile number is
+  asked for one the first time they open the app.
 - "Invite & Leagues" — the league code, "Copy invite link", "Copy code", and "Make a new code".
 - "Message Your Pool" — the tournament-week text ("Picks are open" / "Last call ⏰"), as a group text,
   one by one, or an app notification; shows who opened the app.

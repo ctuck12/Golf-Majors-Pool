@@ -168,7 +168,7 @@ const MEMBER_SHOTS = {
     await tap(btn, 900);
     const leagues = p.getByText('Leagues', { exact: true }).first();
     const settings = p.getByText('Settings', { exact: true }).first();
-    await shot(p, 'account-menu', [{ el: leagues.locator('xpath=ancestor::*[self::button or self::a][1]'), label: 'Leagues: switch, join or invite' }, { el: settings.locator('xpath=ancestor::*[self::button or self::a][1]'), label: 'Settings: display name and password' }]);
+    await shot(p, 'account-menu', [{ el: leagues.locator('xpath=ancestor::*[self::button or self::a][1]'), label: 'Leagues: switch, join or invite' }, { el: settings.locator('xpath=ancestor::*[self::button or self::a][1]'), label: 'Settings: name, password, delete account' }]);
   },
   // Account menu → Leagues → Join a league.
   'join-league': async (p) => {

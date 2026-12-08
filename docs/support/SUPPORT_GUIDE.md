@@ -121,7 +121,7 @@ the account's own address (§16).
 **Delete account:** account menu → "Settings" → "Delete account" → type DELETE → "Delete forever".
 This removes the account and its picks in every league. If they're the only commissioner of a league
 that has other members, they must first make someone else commissioner (Member Management → the member
-→ "Make Commissioner (hand over the role)"); otherwise they see "You're the commissioner of <league>.
+→ "Make commissioner" → confirm); otherwise they see "You're the commissioner of <league>.
 Make another member commissioner first." A league where they're the only member is deleted with the
 account. If they ask us to do it instead and write from the address they sign in with, the agent sends
 a confirmation link (`request-account-deletion`, §16): they open it and tap "Delete my account" within
@@ -178,7 +178,7 @@ The agent can also send a new code to the account's own address (§16).
   tournament begins.").
 - **Missed the deadline:** the app can't accept picks after the lock ("Picks are locked for this
   tournament."), but the commissioner can enter them for you (Member Management → the member →
-  "Manage or Submit Picks", works after the lock too). Point them to their commissioner. The agent
+  "Manage or submit picks", works after the lock too). Point them to their commissioner. The agent
   never enters or changes picks.
 - **Which tournaments a league plays:** every league plays all five unless:
   - **Started mid-season:** a league created after a tournament's picks locked doesn't play that
@@ -346,9 +346,11 @@ Golf Majors Pool for every league at once, not by commissioners.
 ## 12. Commissioners
 
 Point commissioners to the "Commissioner Guide" tile at the top of the Commish tab. The tiles:
-- "Member Management" — everyone in the league. Tap a member: "Edit Display Name", Venmo, "Make
-  Commissioner (hand over the role)", "Manage or Submit Picks" (works after the lock), "Clear Picks",
-  "Delete Member" (removes them from the league; an account in no other league is deleted).
+- "Member Management" — everyone in the league. Tap a member's pencil: under Profile, "Display name"
+  and Venmo; under Picks, "Manage or submit picks" (works after the lock) and "Clear picks"; under
+  Membership, "Make commissioner" and "Delete member" (removes them from the league; an account in no
+  other league is deleted). Make commissioner, Delete member and Clear picks each ask "Are you sure?"
+  in a popup first.
 - "Invite & Leagues" — the league code, "Copy invite link", "Copy code", and "Make a new code".
 - "Message Your Pool" — the tournament-week text ("Picks are open" / "Last call ⏰"), as a group text,
   one by one, or an app notification; shows who opened the app.
@@ -380,8 +382,8 @@ Key points:
   lock. See §7 "Which tournaments a league plays".
 - New join code: "Make a new code" in Invite & Leagues — old codes and links stop working, current
   members are unaffected.
-- Step down: Member Management → the member → "Make Commissioner (hand over the role)" (tap twice to
-  confirm). "Every league has one commissioner. Hand the role to another member instead." means they
+- Step down: Member Management → the member → "Make commissioner" → "Make commissioner" in the
+  confirmation popup. "Every league has one commissioner. Hand the role to another member instead." means they
   tried to remove the role without handing it over. If the commissioner asks us to do it (from the
   address they sign in with), the agent sends them a confirmation link (`request-commissioner-handover`,
   §16); they open it and tap "Make <name> commissioner". The new commissioner must already be in the

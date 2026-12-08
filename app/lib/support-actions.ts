@@ -251,7 +251,7 @@ async function requestAccountDeletion(user: UserLookupRow, ctx: Context): Promis
   if (check.blockingLeague) {
     return refuse(
       'must_hand_over',
-      `They're the commissioner of ${check.blockingLeague}, which has other members, so the account can't be deleted yet. They first make another member commissioner (Member Management → the member → "Make Commissioner (hand over the role)"), or ask us to (request-commissioner-handover). No link was sent.`,
+      `They're the commissioner of ${check.blockingLeague}, which has other members, so the account can't be deleted yet. They first make another member commissioner (Member Management → the member → "Make commissioner"), or ask us to (request-commissioner-handover). No link was sent.`,
       { league: check.blockingLeague },
     );
   }

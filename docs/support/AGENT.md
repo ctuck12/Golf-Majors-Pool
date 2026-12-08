@@ -82,7 +82,7 @@ For each email, go down this list and stop at the first match:
    (e.g. `signIn.paused` is true) → **fix, then answer** with what you did.
    - Sender not verified → **answer** with the in-app self-serve path instead (every fixable problem
      has one: "Forgot Password?", "Resend code", wait 15 minutes, reopen the purchase screen, "Delete
-     my account", "Make Commissioner (hand over the role)"), or ask them to write from the address they
+     account", "Make commissioner"), or ask them to write from the address they
      sign in with.
    - Account deletion, an email change, a commissioner hand-over or applying an unused pass, asked by
      a verified sender → the matching `request-...` action, then **answer** that we've emailed them a

@@ -386,7 +386,6 @@ function WelcomeCard({ onVideo, onTips, onNoThanks }: { onVideo: () => void; onT
           <GmpBadge height={40} />
           <div>
             <div style={{ fontSize: 19, fontWeight: 900, lineHeight: 1.2 }}>Welcome to Golf Majors Pool!</div>
-            <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.85)', marginTop: 4, lineHeight: 1.4 }}>Here&apos;s the quickest way to learn the app.</div>
           </div>
         </div>
         <div style={{ padding: 16, display: 'grid', gap: 10 }}>

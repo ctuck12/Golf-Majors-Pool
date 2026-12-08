@@ -3,7 +3,7 @@
 // Inside the iPhone app, sends this page's /api calls to the live site (no-op on the web).
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { settleViewAfterKeyboard } from './native-bridge';
-import { LeagueGate, LeagueModal } from './league-panel';
+import { DeleteAccountForm, LeagueGate, LeagueModal } from './league-panel';
 import { PaywallModal } from './paywall';
 import { formatPhoneInput } from './lib/phone';
 import { PhoneStep, VenmoSetupStep, VerifyEmailGate } from './onboarding';
@@ -22,7 +22,7 @@ import { SeasonSettingsModal } from './season-settings';
 import { currentTournamentMeta, effectiveLockTime } from '@/app/lib/tournament-config';
 import { EntryFeesModal, PayWinnersModal, VenmoFallbackNotice, VenmoModal, VenmoPrompt } from './venmo-ui';
 import { formatVenmo } from '@/app/lib/venmo';
-import { AlertCircle, CircleUserRound, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Eye, EyeOff, KeyRound, Layers, LogIn, LogOut, Mail, Settings, UserPlus, UserRound, Wallet } from 'lucide-react';
+import { AlertCircle, CircleUserRound, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Eye, EyeOff, KeyRound, Layers, LogIn, LogOut, Mail, Settings, Trash2, UserPlus, UserRound, Wallet } from 'lucide-react';
 import { FounderLeagueContext, TournamentTabName } from './tournament-wordmark';
 import { FOUNDER_POOL_ID, REGISTRATION_OPEN, SALARY_CAP, REQUIRED_GOLFERS, TOURNAMENTS, TOURNAMENT_TAB_LOGOS, TOURNAMENT_TAB_WORDMARKS, KNOCKOUT_TAB_LOGOS, TOURNAMENT_TAB_LOGO_HEIGHTS, TOURNAMENT_CARD_WIDTH, TOURNAMENT_CARD_HEIGHT, MAIN_TABS, REPORT_OPTIONS, REPORT_TOURNAMENT_SOLID, NO_SESSION_FLAGS, clearStoredMainTab, clearStoredSession, fieldStyle, type TournamentId, type ReportType, type PoolInfo, type SessionPayload } from './pool-data';
 import { usePoolPage } from './pool-page-state';
@@ -586,7 +586,7 @@ export default function Page() {
                         {(accountPreferencesView === 'root'
                           ? [
                               { key: 'leagues', Icon: Layers, title: 'Leagues', sub: pool ? `Current: ${pool.name}` : 'Switch, join or invite', onClick: () => { setAccountMenuOpen(false); setLeagueModalOpen(true); } },
-                              { key: 'settings', Icon: Settings, title: 'Settings', sub: 'Display name and password', onClick: () => { setAccountPreferencesView('preferences'); setAccountMessage(''); } },
+                              { key: 'settings', Icon: Settings, title: 'Settings', sub: 'Name, password, delete account', onClick: () => { setAccountPreferencesView('preferences'); setAccountMessage(''); } },
                               ...(pool?.venmoEnabled !== false
                                 ? [{ key: 'venmo', Icon: Wallet, title: 'Venmo', sub: sessionUser.venmo ? formatVenmo(sessionUser.venmo) : 'Add your username', onClick: () => { setAccountMenuOpen(false); setVenmoModalOpen(true); } }]
                                 : []),
@@ -595,15 +595,16 @@ export default function Page() {
                           : [
                               { key: 'password', Icon: KeyRound, title: 'Change password', sub: 'Pick a new password', onClick: () => { setAccountPreferencesView('password'); setAccountMessage(''); } },
                               { key: 'name', Icon: UserRound, title: 'Display name', sub: sessionUser.displayName, onClick: () => { setAccountPreferencesView('displayName'); setAccountMessage(''); } },
+                              { key: 'delete', Icon: Trash2, title: 'Delete account', sub: 'Remove your account and picks for good', onClick: () => { setAccountPreferencesView('delete'); setAccountMessage(''); } },
                             ]
                         ).map((row, i) => {
                           const inner = (
                             <>
-                              <span style={{ width: 34, height: 34, borderRadius: 10, flexShrink: 0, display: 'grid', placeItems: 'center', background: row.key === 'venmo' ? '#e6f3ff' : '#edf3fa', color: row.key === 'venmo' ? '#008CFF' : '#173b63' }}>
+                              <span style={{ width: 34, height: 34, borderRadius: 10, flexShrink: 0, display: 'grid', placeItems: 'center', background: row.key === 'venmo' ? '#e6f3ff' : row.key === 'delete' ? '#fef3f2' : '#edf3fa', color: row.key === 'venmo' ? '#008CFF' : row.key === 'delete' ? '#b42318' : '#173b63' }}>
                                 <row.Icon size={17} />
                               </span>
                               <span style={{ flex: 1, minWidth: 0 }}>
-                                <span style={{ display: 'block', fontSize: 14.5, fontWeight: 800, color: '#0f1720' }}>{row.title}</span>
+                                <span style={{ display: 'block', fontSize: 14.5, fontWeight: 800, color: row.key === 'delete' ? '#b42318' : '#0f1720' }}>{row.title}</span>
                                 <span style={{ display: 'block', marginTop: 1, fontSize: 12, color: '#6b7b88', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{row.sub}</span>
                               </span>
                               <ChevronRight size={16} style={{ flexShrink: 0, color: '#a3b1bf' }} />
@@ -637,6 +638,23 @@ export default function Page() {
                           </button>
                         </div>
                       </>
+                    ) : null}
+
+                    {accountPreferencesView === 'delete' ? (
+                      <DeleteAccountForm
+                        onCancel={() => setAccountPreferencesView('preferences')}
+                        onDeleted={() => {
+                          setAccountMenuOpen(false);
+                          setAccountPreferencesView('root');
+                          setSessionUser(null);
+                          setPool(null);
+                          setPoolEntries([]);
+                          setSessionFlags(NO_SESSION_FLAGS);
+                          clearStoredSession();
+                          clearStoredMainTab();
+                          setMainTab('Standings');
+                        }}
+                      />
                     ) : null}
 
                     {accountPreferencesView === 'displayName' ? (
@@ -688,6 +706,13 @@ export default function Page() {
                         <LogOut size={16} />
                         Sign out
                       </button>
+                    ) : null}
+
+                    {accountPreferencesView === 'root' ? (
+                      <div style={{ marginTop: 10, display: 'flex', justifyContent: 'center', gap: 16, fontSize: 12.5 }}>
+                        <a href="https://golfmajorspool.com/privacy.html" target="_blank" rel="noreferrer" style={{ color: '#5a6876' }}>Privacy Policy</a>
+                        <a href="https://golfmajorspool.com/terms.html" target="_blank" rel="noreferrer" style={{ color: '#5a6876' }}>Terms of Use</a>
+                      </div>
                     ) : null}
                   </div>
                 </div>
@@ -1278,15 +1303,6 @@ export default function Page() {
           } : null}
           onOpenPaywall={setPaywallMode}
           phone={sessionUser?.phone ?? null}
-          onAccountDeleted={() => {
-            setSessionUser(null);
-            setPool(null);
-            setPoolEntries([]);
-            setSessionFlags(NO_SESSION_FLAGS);
-            clearStoredSession();
-            clearStoredMainTab();
-            setMainTab('Standings');
-          }}
         />
 
         {sessionUser && pool && !needsEmailCode && !needsPhone && !needsVenmo && !showVenmoSetup ? (

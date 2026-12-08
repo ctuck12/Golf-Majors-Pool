@@ -440,7 +440,6 @@ export function LeagueModal<T extends SessionLike>({
   canCreateLeague,
   initialJoinCode,
   onSession,
-  onAccountDeleted,
   activePlan,
   onOpenPaywall,
   phone = null,
@@ -454,7 +453,6 @@ export function LeagueModal<T extends SessionLike>({
   canCreateLeague: boolean;
   initialJoinCode?: string;
   onSession: (payload: T) => void;
-  onAccountDeleted: () => void;
   // The league being viewed: its plan, for the commissioner's upgrade / renew options.
   activePlan: {
     id: string;
@@ -471,10 +469,6 @@ export function LeagueModal<T extends SessionLike>({
 }) {
   const [switching, setSwitching] = useState<string | null>(null);
   const [error, setError] = useState('');
-  const [deleteOpen, setDeleteOpen] = useState(false);
-  const [deleteText, setDeleteText] = useState('');
-  const [deleteBusy, setDeleteBusy] = useState(false);
-  const [deleteError, setDeleteError] = useState('');
   const [leaveConfirm, setLeaveConfirm] = useState(false);
   const [leaveBusy, setLeaveBusy] = useState(false);
   const [leaveError, setLeaveError] = useState('');
@@ -612,10 +606,10 @@ export function LeagueModal<T extends SessionLike>({
             </ActionRow>
           </div>
 
+          {/* Members can leave the league they're viewing; the commissioner hands the role over first. */}
+          {activeLeague && !isCommissioner ? (
           <div style={{ borderTop: '1px solid #e2e8ef', paddingTop: 16 }}>
-            {/* Members can leave the league they're viewing; the commissioner hands the role over first. */}
-            {activeLeague && !isCommissioner && !deleteOpen ? (
-              <div style={{ display: 'grid', gap: 8, marginBottom: 10 }}>
+              <div style={{ display: 'grid', gap: 8 }}>
                 <button
                   type="button"
                   disabled={leaveBusy}
@@ -644,56 +638,50 @@ export function LeagueModal<T extends SessionLike>({
                 ) : null}
                 {leaveError ? <div style={{ fontSize: 13, color: '#a61b1b' }}>{leaveError}</div> : null}
               </div>
-            ) : null}
-            {!deleteOpen ? null : (
-              <div style={{ display: 'grid', gap: 10 }}>
-                <div style={{ fontSize: 14, color: '#0f1720', lineHeight: 1.5 }}>
-                  This permanently deletes your account and your picks in every league. Type <b>DELETE</b> to confirm.
-                </div>
-                <input value={deleteText} onChange={(event) => setDeleteText(event.target.value)} placeholder="DELETE" style={inputStyle} />
-                {deleteError ? <div style={{ fontSize: 13, color: '#a61b1b' }}>{deleteError}</div> : null}
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <button type="button" onClick={() => { setDeleteOpen(false); setDeleteText(''); setDeleteError(''); }} style={{ ...secondaryButton, flex: 1 }}>
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    disabled={deleteText !== 'DELETE' || deleteBusy}
-                    onClick={async () => {
-                      setDeleteBusy(true);
-                      setDeleteError('');
-                      try {
-                        await postJson<SessionLike>('/api/account', { confirm: 'DELETE' }, 'DELETE');
-                        onClose();
-                        onAccountDeleted();
-                      } catch (err) {
-                        setDeleteError(err instanceof Error ? err.message : 'Unable to delete your account.');
-                      } finally {
-                        setDeleteBusy(false);
-                      }
-                    }}
-                    style={{ ...primaryButton(deleteBusy), flex: 1, background: '#b42318', opacity: deleteText === 'DELETE' ? 1 : 0.5 }}
-                  >
-                    {deleteBusy ? 'Deleting…' : 'Delete forever'}
-                  </button>
-                </div>
-              </div>
-            )}
-            <div style={{ marginTop: deleteOpen ? 14 : 0, display: 'flex', justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', gap: 16, fontSize: 13 }}>
-              {!deleteOpen ? (
-                <button type="button" onClick={() => setDeleteOpen(true)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontSize: 13, color: '#a61b1b', textDecoration: 'underline' }}>
-                  Delete my account
-                </button>
-              ) : null}
-              <a href="https://golfmajorspool.com/privacy.html" target="_blank" rel="noreferrer" style={{ color: '#5a6876' }}>
-                Privacy Policy
-              </a>
-              <a href="https://golfmajorspool.com/terms.html" target="_blank" rel="noreferrer" style={{ color: '#5a6876' }}>
-                Terms of Use
-              </a>
-            </div>
           </div>
+          ) : null}
         </div>
+      </div>
+    </div>
+  );
+}
+
+// Permanently deletes the signed-in account (from the account menu's Settings). Asks for DELETE first.
+export function DeleteAccountForm({ onCancel, onDeleted }: { onCancel: () => void; onDeleted: () => void }) {
+  const [deleteText, setDeleteText] = useState('');
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+  return (
+    <div style={{ display: 'grid', gap: 10 }}>
+      <div style={{ fontSize: 15, fontWeight: 900, color: '#0f1720' }}>Delete account</div>
+      <div style={{ fontSize: 14, color: '#0f1720', lineHeight: 1.5 }}>
+        This permanently deletes your account and your picks in every league. Type <b>DELETE</b> to confirm.
+      </div>
+      <input value={deleteText} onChange={(event) => setDeleteText(event.target.value)} placeholder="DELETE" style={inputStyle} />
+      {deleteError ? <div style={{ fontSize: 13, color: '#a61b1b' }}>{deleteError}</div> : null}
+      <div style={{ display: 'flex', gap: 8 }}>
+        <button type="button" onClick={onCancel} style={{ ...secondaryButton, flex: 1 }}>
+          Cancel
+        </button>
+        <button
+          type="button"
+          disabled={deleteText !== 'DELETE' || deleteBusy}
+          onClick={async () => {
+            setDeleteBusy(true);
+            setDeleteError('');
+            try {
+              await postJson<SessionLike>('/api/account', { confirm: 'DELETE' }, 'DELETE');
+              onDeleted();
+            } catch (err) {
+              setDeleteError(err instanceof Error ? err.message : 'Unable to delete your account.');
+            } finally {
+              setDeleteBusy(false);
+            }
+          }}
+          style={{ ...primaryButton(deleteBusy), flex: 1, background: '#b42318', opacity: deleteText === 'DELETE' ? 1 : 0.5 }}
+        >
+          {deleteBusy ? 'Deleting…' : 'Delete forever'}
+        </button>
       </div>
     </div>
   );

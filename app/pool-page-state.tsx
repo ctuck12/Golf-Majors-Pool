@@ -386,7 +386,7 @@ export function usePoolPage() {
   const [playerStatusMsg, setPlayerStatusMsg] = useState<string | null>(null);
   const [selectedCommissionerMemberId, setSelectedCommissionerMemberId] = useState<string | null>(null);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
-  const [accountPreferencesView, setAccountPreferencesView] = useState<'root' | 'preferences' | 'password' | 'displayName'>('root');
+  const [accountPreferencesView, setAccountPreferencesView] = useState<'root' | 'preferences' | 'password' | 'displayName' | 'delete'>('root');
   const [accountPassword, setAccountPassword] = useState('');
   const [showAccountPassword, setShowAccountPassword] = useState(false);
   const [showAuthPassword, setShowAuthPassword] = useState(false);

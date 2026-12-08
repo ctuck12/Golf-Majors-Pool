@@ -99,11 +99,12 @@ have signed up with a different email ("try another address"). The agent can sen
 the account's own address (§16).
 
 **Changing details (signed in):** tap the person icon in the header to open the account menu.
-- "Settings" → "Change password" (new password, 8+ characters, "Save password") or "Display name"
-  ("Save name", 2+ characters).
+- "Settings" → "Change password" (new password, 8+ characters, "Save password"), "Display name"
+  ("Save name", 2+ characters) or "Delete account".
 - "Venmo" → their Venmo username (only shown when their league uses Venmo).
-- "Leagues" → switch, join, invite, leave, delete account.
+- "Leagues" → switch, join, invite, leave.
 - "Contact us" → opens an email to support with their support reference.
+- "Privacy Policy" and "Terms of Use" links sit under "Sign out".
 - Mobile number: optional. Entered at sign-up, or later in Leagues → Your account → "Mobile number"
   (add, change or "Remove"). Accounts a commissioner added without one see the "Add your mobile number"
   screen once ("Skip for now" stops it). Only commissioners of their leagues see it.
@@ -117,7 +118,7 @@ the account's own address (§16).
   account, it can't be moved onto this one (they may have signed up twice). **Can't get into the old
   inbox any more** → escalate (Clayton checks who they are first).
 
-**Delete account:** account menu → "Leagues" → "Delete my account" → type DELETE → "Delete forever".
+**Delete account:** account menu → "Settings" → "Delete account" → type DELETE → "Delete forever".
 This removes the account and its picks in every league. If they're the only commissioner of a league
 that has other members, they must first make someone else commissioner (Member Management → the member
 → "Make Commissioner (hand over the role)"); otherwise they see "You're the commissioner of <league>.
@@ -497,7 +498,7 @@ and is made by `scripts/help-shots.mjs`.
 | `standings-tabs` | the tournament tabs on Standings | "How do I see another tournament's results?" |
 | `reports-menu` | 1 Reports, 2 Season Standings in its menu | season standings, Hall of Champions, pick history, past results |
 | `account-button` | the person icon, top right | first step for anything in the member's menu (not for commissioners: they use the Commish tab) |
-| `account-menu` | the menu: 1 Leagues, 2 Settings | switching/joining leagues; display name and password |
+| `account-menu` | the menu: 1 Leagues, 2 Settings | switching/joining leagues; display name, password, delete account |
 | `member-venmo` | Venmo in that menu | "How do I add/change my Venmo?" (only in leagues that use Venmo) |
 | `switch-league` | Leagues panel, "Your leagues" list | "How do I switch to my other league?" |
 | `join-league` | Leagues panel, "Join a league" | "Where do I enter the code?" |

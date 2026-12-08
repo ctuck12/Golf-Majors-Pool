@@ -23,7 +23,7 @@ import { currentTournamentMeta, effectiveLockTime } from '@/app/lib/tournament-c
 import { EntryFeesModal, PayWinnersModal, VenmoFallbackNotice, VenmoModal, VenmoPrompt } from './venmo-ui';
 import { formatVenmo } from '@/app/lib/venmo';
 import { AlertCircle, CircleUserRound, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Eye, EyeOff, KeyRound, Layers, LogIn, LogOut, Mail, Settings, UserPlus, UserRound, Wallet } from 'lucide-react';
-import { TournamentTabName } from './tournament-wordmark';
+import { FounderLeagueContext, TournamentTabName } from './tournament-wordmark';
 import { FOUNDER_POOL_ID, REGISTRATION_OPEN, SALARY_CAP, REQUIRED_GOLFERS, TOURNAMENTS, TOURNAMENT_TAB_LOGOS, TOURNAMENT_TAB_WORDMARKS, KNOCKOUT_TAB_LOGOS, TOURNAMENT_TAB_LOGO_HEIGHTS, TOURNAMENT_CARD_WIDTH, TOURNAMENT_CARD_HEIGHT, MAIN_TABS, REPORT_OPTIONS, REPORT_TOURNAMENT_SOLID, NO_SESSION_FLAGS, clearStoredMainTab, clearStoredSession, fieldStyle, type TournamentId, type ReportType, type PoolInfo, type SessionPayload } from './pool-data';
 import { usePoolPage } from './pool-page-state';
 import { usePopupScrollLock } from './popup-scroll-lock';
@@ -352,6 +352,7 @@ export default function Page() {
   }
 
   return (
+    <FounderLeagueContext.Provider value={pool?.id === FOUNDER_POOL_ID}>
     <TipsProvider
       userId={sessionUser?.id ?? null}
       serverTips={sessionUser?.tips}
@@ -1631,5 +1632,6 @@ export default function Page() {
       </div>
     </div>
     </TipsProvider>
+    </FounderLeagueContext.Provider>
   );
 }

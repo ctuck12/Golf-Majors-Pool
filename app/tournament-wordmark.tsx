@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { createContext, useContext, type CSSProperties } from 'react';
 
 // Each major's name-only lettering (the official wordmark with the golfer, map, seal, trophy and
 // jug taken out), as on the tournament tabs. `white` is the all-white copy for colored headers.
@@ -39,8 +39,10 @@ export function TournamentWordmark({ id, white = false, width, height, scale = 1
   alt?: string;
   style?: CSSProperties;
 }) {
+  const founder = useContext(FounderLeagueContext);
   const src = wordmarkSrc(id, white);
   if (!src) return null;
+  if (!founder) return <TournamentNameFit id={id} width={width} height={height} scale={scale} label={alt} style={{ ...(white ? { filter: 'brightness(0) invert(1)' } : {}), ...style }} />;
   const size = wordmarkSize(id, width, height, scale, white);
   // The Masters script carries its weight low (tall swash M over small letters), so centered it
   // reads low next to text and buttons; nudge it up a touch.
@@ -83,34 +85,62 @@ export function TournamentNameInline({ id, fallback }: { id: string; fallback: s
   );
 }
 
-// The tournament tab strip's names for leagues other than the founder league (which keeps the
-// official lettering): drawn as text, in each major's color, sized to sit in the tab.
-// The Open stacks THE over OPEN, like its tab always has; the US Open reads USOPEN in red and navy.
+// Leagues other than the founder league show each major's name as text instead of the official
+// lettering. The page sets this from the league being viewed; anything outside it gets the text.
+export const FounderLeagueContext = createContext(false);
+
+// The text names: drawn at font size f, in each major's color. The Open stacks THE over OPEN, like
+// its tab always has; the US Open reads USOPEN in red and navy.
 const SERIF = "Georgia, 'Times New Roman', serif";
-export function TournamentTabName({ id, isMobile, style }: { id: string; isMobile: boolean; style?: CSSProperties }) {
+// Width of each name per unit of font size, and the height its capitals take, to fit a box.
+const NAME_EM_WIDTH: Record<string, number> = { players: 8.3, masters: 5.7, pga: 2.4, 'us-open': 3.8, open: 2.65 };
+const NAME_EM_HEIGHT: Record<string, number> = { players: 0.75, masters: 0.75, pga: 0.75, 'us-open': 0.78, open: 1.25 };
+// Evens out their weight: PGA's three letters fill a box far more than THE PLAYERS does.
+const NAME_SCALE: Record<string, number> = { players: 1, masters: 0.95, pga: 0.68, 'us-open': 0.9, open: 0.9 };
+
+function NameText({ id, f, style }: { id: string; f: number; style?: CSSProperties }) {
   const base: CSSProperties = { display: 'block', lineHeight: 1, whiteSpace: 'nowrap', margin: '0 auto', ...style };
-  const m = isMobile;
+  const sp = f < 11 ? '0.06em' : '0.12em';
   switch (id) {
     case 'players':
-      return <span style={{ ...base, fontFamily: SERIF, fontWeight: 600, fontSize: m ? 8.5 : 12.5, letterSpacing: m ? '0.06em' : '0.12em', color: '#1f3a68' }}>THE PLAYERS</span>;
+      return <span style={{ ...base, fontFamily: SERIF, fontWeight: 600, fontSize: f, letterSpacing: sp, color: '#1f3a68' }}>THE PLAYERS</span>;
     case 'masters':
-      return <span style={{ ...base, fontFamily: SERIF, fontWeight: 600, fontSize: m ? 12 : 17, letterSpacing: m ? '0.06em' : '0.12em', color: '#006747' }}>MASTERS</span>;
+      return <span style={{ ...base, fontFamily: SERIF, fontWeight: 600, fontSize: f, letterSpacing: sp, color: '#006747' }}>MASTERS</span>;
     case 'pga':
-      return <span style={{ ...base, fontFamily: SERIF, fontWeight: 700, fontSize: m ? 16 : 23, letterSpacing: '0.08em', color: '#b09858' }}>PGA</span>;
+      return <span style={{ ...base, fontFamily: SERIF, fontWeight: 700, fontSize: f, letterSpacing: '0.08em', color: '#b09858' }}>PGA</span>;
     case 'us-open':
       return (
-        <span style={{ ...base, fontWeight: 900, fontSize: m ? 14 : 20, letterSpacing: '-0.06em' }}>
+        <span style={{ ...base, fontWeight: 900, fontSize: f, letterSpacing: '-0.06em' }}>
           <span style={{ color: '#d01828' }}>US</span><span style={{ color: '#083a5f' }}>OPEN</span>
         </span>
       );
     case 'open':
       return (
         <span style={{ ...base, fontFamily: SERIF, fontWeight: 400, color: '#181839', textAlign: 'center' }}>
-          <span style={{ display: 'block', fontSize: m ? 9 : 13, lineHeight: 0.95 }}>THE</span>
-          <span style={{ display: 'block', fontSize: m ? 18 : 26, lineHeight: 0.9 }}>OPEN</span>
+          <span style={{ display: 'block', fontSize: f / 2, lineHeight: 0.95 }}>THE</span>
+          <span style={{ display: 'block', fontSize: f, lineHeight: 0.9 }}>OPEN</span>
         </span>
       );
     default:
       return null;
   }
+}
+
+// The name fitted inside a width × height box, centered.
+export function TournamentNameFit({ id, width, height, scale = 1, label, style }: { id: string; width: number; height: number; scale?: number; label?: string; style?: CSSProperties }) {
+  if (!NAME_EM_WIDTH[id]) return null;
+  const f = Math.max(6, Math.min(width / NAME_EM_WIDTH[id], height / NAME_EM_HEIGHT[id]) * scale * (NAME_SCALE[id] ?? 1));
+  return (
+    <span role={label ? 'img' : undefined} aria-label={label || undefined} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', maxWidth: width, height, flexShrink: 0, ...style }}>
+      <NameText id={id} f={Math.round(f * 10) / 10} />
+    </span>
+  );
+}
+
+// The tournament tab strip's names (fixed sizes tuned for the tabs).
+const TAB_SIZE: Record<string, [number, number]> = { players: [8.5, 12.5], masters: [12, 17], pga: [16, 23], 'us-open': [14, 20], open: [18, 26] };
+export function TournamentTabName({ id, isMobile, style }: { id: string; isMobile: boolean; style?: CSSProperties }) {
+  const size = TAB_SIZE[id];
+  if (!size) return null;
+  return <NameText id={id} f={size[isMobile ? 0 : 1]} style={style} />;
 }

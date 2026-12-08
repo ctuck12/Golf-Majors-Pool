@@ -82,3 +82,35 @@ export function TournamentNameInline({ id, fallback }: { id: string; fallback: s
     </strong>
   );
 }
+
+// The tournament tab strip's names for leagues other than the founder league (which keeps the
+// official lettering): drawn as text, in each major's color, sized to sit in the tab.
+// The Open stacks THE over OPEN, like its tab always has; the US Open reads USOPEN in red and navy.
+const SERIF = "Georgia, 'Times New Roman', serif";
+export function TournamentTabName({ id, isMobile, style }: { id: string; isMobile: boolean; style?: CSSProperties }) {
+  const base: CSSProperties = { display: 'block', lineHeight: 1, whiteSpace: 'nowrap', margin: '0 auto', ...style };
+  const m = isMobile;
+  switch (id) {
+    case 'players':
+      return <span style={{ ...base, fontFamily: SERIF, fontWeight: 600, fontSize: m ? 8.5 : 12.5, letterSpacing: m ? '0.06em' : '0.12em', color: '#1f3a68' }}>THE PLAYERS</span>;
+    case 'masters':
+      return <span style={{ ...base, fontFamily: SERIF, fontWeight: 600, fontSize: m ? 12 : 17, letterSpacing: m ? '0.06em' : '0.12em', color: '#006747' }}>MASTERS</span>;
+    case 'pga':
+      return <span style={{ ...base, fontFamily: SERIF, fontWeight: 700, fontSize: m ? 16 : 23, letterSpacing: '0.08em', color: '#b09858' }}>PGA</span>;
+    case 'us-open':
+      return (
+        <span style={{ ...base, fontWeight: 900, fontSize: m ? 14 : 20, letterSpacing: '-0.06em' }}>
+          <span style={{ color: '#d01828' }}>US</span><span style={{ color: '#083a5f' }}>OPEN</span>
+        </span>
+      );
+    case 'open':
+      return (
+        <span style={{ ...base, fontFamily: SERIF, fontWeight: 400, color: '#181839', textAlign: 'center' }}>
+          <span style={{ display: 'block', fontSize: m ? 9 : 13, lineHeight: 0.95 }}>THE</span>
+          <span style={{ display: 'block', fontSize: m ? 18 : 26, lineHeight: 0.9 }}>OPEN</span>
+        </span>
+      );
+    default:
+      return null;
+  }
+}

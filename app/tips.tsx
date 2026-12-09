@@ -10,8 +10,9 @@ import { PlayCircle, Sparkles } from 'lucide-react';
 //    cut-line tip during round 2), so they spread out over a member's first tournament or two.
 //  - One tip at a time, and after "Got it" the next one waits until something new comes on screen
 //    (another tab, a pop-up), so it's never several in a row.
-//  - Each tip shows once. Seen tips are saved to the account (and this device), and "Turn off tips"
-//    stops them; "Show tips again" (Details tab) starts over.
+//  - Each tip shows once, and tapping the thing it points at counts as "Got it". Seen tips are
+//    saved to the account (and this device), and "Turn off tips" stops them; "Show tips again"
+//    (Details tab) starts over.
 // Screens attach a tip with `ref={useTip('tip-id', whenItApplies)}` on the element it points at.
 
 export type TipId =
@@ -300,6 +301,22 @@ export function TipsProvider({
     if (isCommish(id)) update({ ...state, seen: [...new Set([...state.seen, COMMISH_OFF])] }, { seen: [COMMISH_OFF] });
     else update({ ...state, off: true }, { off: true });
   };
+
+  // Tapping the thing a member tip points at counts as "Got it": they've just done what it says.
+  const dismissRef = useRef(dismiss);
+  useEffect(() => {
+    dismissRef.current = dismiss;
+  });
+  const activeEl = active ? (active as { el: HTMLElement }).el : null;
+  const memberTip = activeId && !isCommish(activeId) ? activeId : null;
+  useEffect(() => {
+    if (!memberTip || !activeEl) return;
+    const onTap = (e: Event) => {
+      if (e.target instanceof Node && activeEl.contains(e.target)) dismissRef.current(memberTip);
+    };
+    document.addEventListener('click', onTap, true);
+    return () => document.removeEventListener('click', onTap, true);
+  }, [memberTip, activeEl]);
 
   const ctx: Ctx = {
     register,

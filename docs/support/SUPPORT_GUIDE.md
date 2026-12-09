@@ -322,7 +322,8 @@ Golf Majors Pool for every league at once, not by commissioners.
 - The first time someone opens the app (after confirming their email) they see a "Welcome to GMP!" popup
   offering the video and the tips.
 - **Tips** are small pop-ups pointing at a feature the first time it's on screen, one at a time ("Got
-  it" or "Turn off tips"). A tip steps out of the way while the screen is scrolling and comes back once
+  it" or "Turn off tips"; tapping the button the tip points at also counts as "Got it", so it won't
+  come back). A tip steps out of the way while the screen is scrolling and comes back once
   it stops. On the Details tab, "Turn off app tips" / "Show app tips again" (shown once tips are off)
   switches them; "Show app tips again" starts every tip over.
 - **Commissioner tour:** the first time a commissioner opens the Commish tab, a short guided tour (6

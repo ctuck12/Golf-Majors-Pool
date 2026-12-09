@@ -137,6 +137,24 @@ await check('Message Your Pool: app notification, who opened it, and texts', asy
   await call('bob', '/api/push/register', 'DELETE', { token: 'ab'.repeat(32) });
 });
 
+await check('a commissioner adds a member without a phone; they are asked for it at first sign-in', async () => {
+  const body = { displayName: 'Added Member', email: email('added'), password: 'password123' };
+  assert.equal((await call('bob', '/api/commissioner/members', 'POST', body)).status, 403, 'members cannot add members');
+  let r = await call('admin', '/api/commissioner/members', 'POST', body);
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  assert.equal(r.json.member.phone, null);
+  r = await call('added', '/api/auth/login', 'POST', { email: body.email, password: body.password });
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  assert.equal(r.json.pool.id, jar.leagueId);
+  assert.equal(r.json.user.phone, null, 'the app shows "Add your mobile number"');
+  r = await call('added', '/api/account/phone', 'PATCH', { phone: '5550000003' });
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  assert.equal(r.json.user.phone, '+15550000003');
+  // A wrong number typed by the commissioner is still refused rather than dropped.
+  r = await call('admin', '/api/commissioner/members', 'POST', { ...body, email: email('added2'), phone: '123' });
+  assert.equal(r.status, 400);
+});
+
 await check('members are kept out of commissioner and admin tools', async () => {
   assert.equal((await call('bob', '/api/commissioner/entry-fees', 'PATCH', { fees: { masters: 5 } })).status, 403);
   assert.equal((await call('bob', '/api/admin/leagues')).status, 401);

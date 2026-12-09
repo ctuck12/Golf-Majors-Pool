@@ -716,6 +716,11 @@ export default function Page() {
                         <a href="https://golfmajorspool.com/terms.html" target="_blank" rel="noreferrer" style={{ color: '#5a6876' }}>Terms of Use</a>
                       </div>
                     ) : null}
+                    {accountPreferencesView === 'root' ? (
+                      <div style={{ marginTop: 8, textAlign: 'center', fontSize: 11, lineHeight: 1.4, color: '#8794a1' }}>
+                        Golf Majors Pool is not affiliated with or endorsed by the PGA TOUR, the Masters, the PGA of America, the USGA or The R&amp;A.
+                      </div>
+                    ) : null}
                   </div>
                 </div>
               ) : null}

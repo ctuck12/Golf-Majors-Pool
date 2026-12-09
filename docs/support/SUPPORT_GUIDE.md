@@ -105,7 +105,7 @@ the account's own address (§16).
 - "Venmo" → their Venmo username (only shown when their league uses Venmo).
 - "Leagues" → switch, join, invite, leave.
 - "Contact us" → opens an email to support with their support reference.
-- "Privacy Policy" and "Terms of Use" links sit under "Sign out".
+- "Privacy Policy" and "Terms of Use" links sit under "Sign out", with a small line below them saying the app is not affiliated with or endorsed by the PGA TOUR, the Masters, the PGA of America, the USGA or The R&A (the Terms of Use say the same under "Scores and data"). If someone asks whether we're official or connected to a tour or tournament: no, it's an independent app.
 - Mobile number: optional. Entered at sign-up, or later in Leagues → Your account → "Mobile number"
   (add, change or "Remove"). Accounts a commissioner added without one see the "Add your mobile number"
   screen once ("Skip for now" stops it). Only commissioners of their leagues see it.
@@ -512,7 +512,7 @@ and is made by `scripts/help-shots.mjs`.
 | `standings-tabs` *(out of date)* | the tournament tabs on Standings | "How do I see another tournament's results?" |
 | `reports-menu` | 1 Reports, 2 Season Standings in its menu | season standings, Hall of Champions, pick history, past results |
 | `account-button` | the person icon, top right | first step for anything in the member's menu (not for commissioners: they use the Commish tab) |
-| `account-menu` | the menu: 1 Leagues, 2 Settings | switching/joining leagues; display name, password, delete account |
+| `account-menu` *(out of date: no not-affiliated line under the links)* | the menu: 1 Leagues, 2 Settings | switching/joining leagues; display name, password, delete account |
 | `member-venmo` | Venmo in that menu | "How do I add/change my Venmo?" (only in leagues that use Venmo) |
 | `switch-league` | Leagues panel, "Your leagues" list | "How do I switch to my other league?" |
 | `join-league` | Leagues panel, "Join a league" | "Where do I enter the code?" |

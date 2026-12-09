@@ -321,6 +321,15 @@ Golf Majors Pool for every league at once, not by commissioners.
   league, which shows the official lettering. Nothing is missing if a member sees text instead of logos.
 - The first time someone opens the app (after confirming their email) they see a "Welcome to GMP!" popup
   offering the video and the tips.
+- **Tips** are small pop-ups pointing at a feature the first time it's on screen, one at a time ("Got
+  it" or "Turn off tips"). A tip steps out of the way while the screen is scrolling and comes back once
+  it stops. On the Details tab, "Turn off app tips" / "Show app tips again" (shown once tips are off)
+  switches them; "Show app tips again" starts every tip over.
+- **Commissioner tour:** the first time a commissioner opens the Commish tab, a short guided tour (6
+  steps: Message Your Pool, Invite & Leagues, Entry Fees, Entry Fee Tracker, Payouts, Commissioner Guide)
+  scrolls to each tool and dims the rest of the screen. The screen can't be scrolled or tapped until they
+  tap "Next" / "Done" or "Skip tour". It runs even if member tips were turned off; "Show app tips
+  again" brings it back.
 - Updates to the app arrive automatically in the background and apply the next time it's opened. If
   something looks out of date, fully close the app and reopen it.
 - **Notifications (iPhone):** turned on from the "Turn on notifications" card in the app ("Turn on").

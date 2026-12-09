@@ -68,9 +68,9 @@ const TIPS: { id: TipId; text: ReactNode }[] = [
   { id: 'commish-payouts', text: <>Choose how the pot is split. Members see the <b>payouts</b> live on the leaderboard.</> },
   { id: 'commish-guide', text: <>New to running a pool? The <b>Commissioner Guide</b> walks through a season, start to finish.</> },
 ];
-// Commissioner tips are a short tour: each one follows the last right away (not waiting for
-// something new on screen), and they show even if member tips were turned off. Their own
-// "Turn off tips" stops just these.
+// Commissioner tips are a short guided tour: once one is on screen the rest follow, one after
+// another, each scrolled into view with the rest of the screen dimmed and locked until "Next" or
+// "Skip tour". They show even if member tips were turned off, and "Skip tour" stops just these.
 const isCommish = (id: string) => id.startsWith('commish-');
 const COMMISH_OFF = 'commish-off';
 const ORDER = new Map(TIPS.map((t, i) => [t.id, i]));
@@ -130,6 +130,9 @@ export function TipsProvider({
   const [shownId, setShownId] = useState<TipId | null>(null);
   const [settled, setSettled] = useState(true);
   const settleTimer = useRef<number | undefined>(undefined);
+  // The commissioner tour, once started, keeps going (scrolling to each step) until it runs out.
+  const [tourRunning, setTourRunning] = useState(false);
+  const tourRunningRef = useRef(false);
 
   // The account's copy, merged with this device's (whichever has seen more).
   const loadedFor = useRef<string | null>(null);
@@ -190,7 +193,7 @@ export function TipsProvider({
     const onScroll = () => {
       setSettled(false);
       window.clearTimeout(settleTimer.current);
-      settleTimer.current = window.setTimeout(() => setSettled(true), 800);
+      settleTimer.current = window.setTimeout(() => setSettled(true), tourRunningRef.current ? 300 : 800);
       bump();
     };
     const timer = window.setInterval(bump, 700);
@@ -205,40 +208,87 @@ export function TipsProvider({
   }, [enabled, commishEnabled, anchors.size]);
 
   let active: { id: TipId; el: HTMLElement; rect: DOMRect } | null = null;
+  // The tour step that's off screen and needs scrolling to.
+  let scrollTo: TipId | null = null;
+  // Whether the commissioner tour has steps left right now (keeps the screen dimmed between steps).
+  let tourOn = false;
   if ((enabled || commishEnabled) && !welcomeOpen && typeof window !== 'undefined') {
     const candidates = [...anchors.entries()]
       .filter(([id]) => !seen.has(id) && !quiet.has(id) && (isCommish(id) ? commishEnabled : enabled))
-      .sort((a, b) => (ORDER.get(a[0]) ?? 99) - (ORDER.get(b[0]) ?? 99));
-    // What's at a point, skipping the tip's own bubble and ring: under a pop-up, it isn't on screen.
+      .sort((a, b) => (ORDER.get(a[0]) ?? 99) - (ORDER.get(b[0]) ?? 99))
+      .filter(([, el]) => el.isConnected);
+    // What's at a point, skipping the tip's own bubble, ring and backdrop: under a pop-up, it isn't on screen.
     const uncovered = (el: HTMLElement, rect: DOMRect) => {
       const x = Math.min(Math.max(rect.left + Math.min(rect.width / 2, 20), 1), window.innerWidth - 1);
       const y = Math.min(Math.max(rect.top + Math.min(rect.height / 2, 14), 1), window.innerHeight - 1);
       const hit = document.elementsFromPoint(x, y).find((node) => !(node as HTMLElement).closest?.('[data-gmp-tip]'));
       return !!hit && (el === hit || el.contains(hit) || hit.contains(el));
     };
-    // Keep the tip already showing while any of its spot is still on screen and not covered.
-    const current = shownId ? candidates.find(([id]) => id === shownId) : undefined;
-    if (current && current[1].isConnected) {
-      const rect = current[1].getBoundingClientRect();
-      const onScreen = rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < window.innerHeight;
-      if (onScreen && uncovered(current[1], rect)) active = { id: current[0], el: current[1], rect };
-    }
-    // Otherwise a new one, fully in view, once scrolling has settled.
-    if (!active && settled) {
-      for (const [id, el] of candidates) {
-        if (!el.isConnected) continue;
-        const rect = el.getBoundingClientRect();
-        const visible = rect.width > 0 && rect.height > 0 && rect.top >= 8 && rect.top < window.innerHeight - 60 && rect.left < window.innerWidth && rect.right > 0;
-        if (visible && uncovered(el, rect)) {
-          active = { id, el, rect };
-          break;
-        }
+    const inView = (el: HTMLElement) => {
+      const rect = el.getBoundingClientRect();
+      const ok = rect.width > 0 && rect.height > 0 && rect.top >= 8 && rect.top < window.innerHeight - 60 && rect.left < window.innerWidth && rect.right > 0;
+      return ok && uncovered(el, rect) ? rect : null;
+    };
+
+    // The commissioner tour: starts once one of its spots is on screen, then goes in order.
+    const tour = candidates.filter(([id]) => isCommish(id));
+    if (tour.length > 0 && (tourRunning || tour.some(([, el]) => inView(el)))) {
+      tourOn = true;
+      const [id, el] = tour[0];
+      const rect = settled ? inView(el) : null;
+      if (rect) active = { id, el, rect };
+      else if (settled) scrollTo = id;
+    } else {
+      // Member tips. While the screen is scrolling the tip steps aside (rather than sliding along
+      // with it), and comes back once scrolling stops: the same one if its spot is still in view.
+      const members = candidates.filter(([id]) => !isCommish(id));
+      if (settled) {
+        const current = shownId ? members.find(([id]) => id === shownId) : undefined;
+        const pick = current && inView(current[1]) ? current : members.find(([, el]) => inView(el));
+        if (pick) active = { id: pick[0], el: pick[1], rect: pick[1].getBoundingClientRect() };
       }
     }
   }
   // Remember which tip is up (adjusting state while rendering, as React allows, without a loop).
+  // While scrolling nothing shows, but the tip that was up is kept so it can come back.
   const activeId: TipId | null = active ? (active as { id: TipId }).id : null;
-  if (activeId !== shownId) setShownId(activeId);
+  if (settled && activeId !== shownId) setShownId(activeId);
+  const tourStep = activeId && isCommish(activeId) ? activeId : null;
+  if (tourOn !== tourRunning) setTourRunning(tourOn);
+
+  useEffect(() => {
+    tourRunningRef.current = tourOn;
+  }, [tourOn]);
+
+  // Bring the next tour step into view.
+  useEffect(() => {
+    if (!scrollTo) return;
+    anchors.get(scrollTo)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }, [scrollTo, anchors]);
+
+  // While the tour is up, the screen behind it doesn't scroll.
+  useEffect(() => {
+    if (!tourOn) return;
+    const block = (e: Event) => {
+      if (e.cancelable) e.preventDefault();
+    };
+    const keys = (e: KeyboardEvent) => {
+      if ([' ', 'PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'ArrowDown'].includes(e.key) && !(e.target as HTMLElement)?.closest?.('button')) e.preventDefault();
+    };
+    window.addEventListener('wheel', block, { passive: false });
+    window.addEventListener('touchmove', block, { passive: false });
+    window.addEventListener('keydown', keys);
+    return () => {
+      window.removeEventListener('wheel', block);
+      window.removeEventListener('touchmove', block);
+      window.removeEventListener('keydown', keys);
+    };
+  }, [tourOn]);
+
+  // "2 of 6": the tour's spots on this screen, counting the ones already seen.
+  const tourIds = TIPS.map((t) => t.id).filter((id) => isCommish(id) && anchors.has(id));
+  const tourCount = tourIds.length;
+  const tourIndex = tourStep ? tourIds.filter((id) => seen.has(id)).length + 1 : 0;
 
   const dismiss = (id: TipId) => {
     if (!state) return;
@@ -265,12 +315,25 @@ export function TipsProvider({
   return (
     <TipsContext.Provider value={ctx}>
       {children}
+      {tourOn && typeof document !== 'undefined'
+        ? createPortal(
+            // Blocks taps on the screen behind the tour; dims it between steps (the spotlight
+            // ring does the dimming while a step is up, leaving its spot lit).
+            <div
+              aria-hidden="true"
+              data-gmp-tip=""
+              style={{ position: 'fixed', inset: 0, zIndex: 2999, background: tourStep ? 'transparent' : 'rgba(9,20,34,0.6)', touchAction: 'none' }}
+            />,
+            document.body,
+          )
+        : null}
       {active && typeof document !== 'undefined'
         ? createPortal(
             <TipBubble
               key={active.id}
               rect={active.rect}
               text={TIPS[ORDER.get(active.id)!].text}
+              tour={tourStep ? { step: Math.min(tourIndex, tourCount), count: tourCount } : null}
               onGotIt={() => dismiss(active!.id)}
               onTurnOff={() => turnOff(active!.id)}
             />,
@@ -321,7 +384,20 @@ export function useTipsSettings() {
 
 const BUBBLE_W = 290;
 
-function TipBubble({ rect, text, onGotIt, onTurnOff }: { rect: DOMRect; text: ReactNode; onGotIt: () => void; onTurnOff: () => void }) {
+function TipBubble({
+  rect,
+  text,
+  tour,
+  onGotIt,
+  onTurnOff,
+}: {
+  rect: DOMRect;
+  text: ReactNode;
+  // A commissioner tour step: spotlight (the rest of the screen dimmed), step count, Next / Skip tour.
+  tour: { step: number; count: number } | null;
+  onGotIt: () => void;
+  onTurnOff: () => void;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState(110);
   useEffect(() => {
@@ -336,16 +412,29 @@ function TipBubble({ rect, text, onGotIt, onTurnOff }: { rect: DOMRect; text: Re
   const anchorBottom = Math.min(rect.bottom, vh - 20);
   const top = below ? anchorBottom + 12 : rect.top - 12 - height;
   const arrowLeft = Math.min(Math.max(anchorX - left - 8, 14), width - 30);
-  const ring = 4;
+  const ring = tour ? 6 : 4;
+  const last = !!tour && tour.step >= tour.count;
 
   return (
     <>
-      {/* A soft ring around what the tip is about. */}
+      {/* A soft ring around what the tip is about. On a tour step its shadow also dims everything
+          else, leaving the spot lit. */}
       <div
         aria-hidden="true"
-        className="gmp-tip-ring"
+        className={tour ? undefined : 'gmp-tip-ring'}
         data-gmp-tip=""
-        style={{ position: 'fixed', left: rect.left - ring, top: rect.top - ring, width: rect.width + ring * 2, height: Math.min(rect.height, vh - rect.top) + ring * 2, borderRadius: 12, border: '2.5px solid #4cb4f5', boxShadow: '0 0 0 4px rgba(76,180,245,0.25)', pointerEvents: 'none', zIndex: 3000 }}
+        style={{
+          position: 'fixed',
+          left: rect.left - ring,
+          top: rect.top - ring,
+          width: rect.width + ring * 2,
+          height: Math.min(rect.height, vh - rect.top) + ring * 2,
+          borderRadius: tour ? 16 : 12,
+          border: '2.5px solid #4cb4f5',
+          boxShadow: tour ? '0 0 0 4px rgba(76,180,245,0.3), 0 0 0 200vmax rgba(9,20,34,0.6)' : '0 0 0 4px rgba(76,180,245,0.25)',
+          pointerEvents: 'none',
+          zIndex: 3000,
+        }}
       />
       <div
         ref={ref}
@@ -364,12 +453,23 @@ function TipBubble({ rect, text, onGotIt, onTurnOff }: { rect: DOMRect; text: Re
           <div style={{ fontSize: 14, lineHeight: 1.4 }}>{text}</div>
         </div>
         <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 10 }}>
-          <button type="button" onClick={onTurnOff} style={{ background: 'none', border: 'none', padding: 0, color: 'rgba(255,255,255,0.62)', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>
-            Turn off tips
-          </button>
-          <button type="button" onClick={onGotIt} style={{ border: 'none', borderRadius: 999, background: '#4cb4f5', color: '#fff', fontWeight: 800, fontSize: 13.5, padding: '6px 16px', cursor: 'pointer' }}>
-            Got it
-          </button>
+          {last ? (
+            <span />
+          ) : (
+            <button type="button" onClick={onTurnOff} style={{ background: 'none', border: 'none', padding: 0, color: 'rgba(255,255,255,0.62)', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>
+              {tour ? 'Skip tour' : 'Turn off tips'}
+            </button>
+          )}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            {tour ? (
+              <span style={{ fontSize: 12, fontWeight: 700, color: 'rgba(255,255,255,0.62)' }}>
+                {tour.step} of {tour.count}
+              </span>
+            ) : null}
+            <button type="button" onClick={onGotIt} style={{ border: 'none', borderRadius: 999, background: '#4cb4f5', color: '#fff', fontWeight: 800, fontSize: 13.5, padding: '6px 16px', cursor: 'pointer' }}>
+              {tour ? (last ? 'Done' : 'Next') : 'Got it'}
+            </button>
+          </div>
         </div>
       </div>
       <style>{'@keyframes gmpTipIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}.gmp-tip-bubble{animation:gmpTipIn .25s ease-out}.gmp-tip-ring{animation:gmpTipIn .25s ease-out}'}</style>

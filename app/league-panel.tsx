@@ -326,8 +326,9 @@ function InviteBox<T extends SessionLike>({ joinCode, leagueName, onSession }: {
   );
 }
 
-// "New code": a random one (Shuffle for another) or one the commissioner types. The server checks
-// that no other league has it.
+// "New code": a random one or one the commissioner types. Nothing changes until "Save code": the
+// Random tab starts on the current code, and only "Shuffle" puts a new one up. The old code keeps
+// working until it's saved. The server checks that no other league has it.
 function NewCodeCard<T extends SessionLike>({ currentCode, onSession, onCancel, onSaved }: {
   currentCode: string;
   onSession: (payload: T) => void;
@@ -335,7 +336,9 @@ function NewCodeCard<T extends SessionLike>({ currentCode, onSession, onCancel, 
   onSaved: () => void;
 }) {
   const [mode, setMode] = useState<'random' | 'custom'>('random');
-  const [random, setRandom] = useState(randomCode);
+  const [random, setRandom] = useState(currentCode);
+  // "Save code" on the code they already have: nothing to change, so say how.
+  const [sameOpen, setSameOpen] = useState(false);
   const [custom, setCustom] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -344,6 +347,10 @@ function NewCodeCard<T extends SessionLike>({ currentCode, onSession, onCancel, 
   const canSave = !busy && (mode === 'random' || customOk);
 
   const save = async () => {
+    if (code === currentCode.toUpperCase()) {
+      setSameOpen(true);
+      return;
+    }
     setBusy(true);
     setError('');
     try {
@@ -436,10 +443,26 @@ function NewCodeCard<T extends SessionLike>({ currentCode, onSession, onCancel, 
 
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 12, color: '#8a5300', background: '#fff6e8', borderRadius: 10, padding: '8px 10px', lineHeight: 1.4 }}>
         <AlertTriangle size={14} style={{ flexShrink: 0, marginTop: 1 }} />
-        <span><b>{currentCode}</b> and invites already sent stop working. Current members aren&apos;t affected.</span>
+        <span>Once you save, <b>{currentCode}</b> and invites already sent stop working. Current members aren&apos;t affected.</span>
       </div>
 
       {error ? <div style={{ fontSize: 13, color: '#a61b1b', lineHeight: 1.4 }}>{error}</div> : null}
+
+      {sameOpen ? (
+        <ConfirmPopup
+          title="That's your current code"
+          icon={<KeyRound size={18} />}
+          message={
+            mode === 'random'
+              ? <><b>{currentCode}</b> is already your league code, so there&apos;s nothing to save. To change it, tap <b>Shuffle</b> for a new code, then <b>Save code</b>.</>
+              : <><b>{currentCode}</b> is already your league code, so there&apos;s nothing to save. Type a different code, or tap <b>Random</b> and then <b>Shuffle</b>.</>
+          }
+          confirmLabel="OK"
+          hideCancel
+          onCancel={() => setSameOpen(false)}
+          onConfirm={() => setSameOpen(false)}
+        />
+      ) : null}
 
       <div style={{ display: 'flex', gap: 8 }}>
         <button type="button" onClick={onCancel} style={{ ...secondaryButton, flex: 1, padding: '10px 12px' }}>

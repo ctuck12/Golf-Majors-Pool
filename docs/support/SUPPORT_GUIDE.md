@@ -449,10 +449,12 @@ Key points:
   season standings in Reports → "Season Standings"; winners in Reports → "Hall of Champions".
 - Not playing a tournament (e.g. The Open)? Admin → "Tournaments This Season" → Skipped, before its picks
   lock. See §7 "Which tournaments a league plays".
-- New join code: Leagues → "New code" opens a "Change league code" card with two tabs. "Random" shows
-  a new 6-character code ("Shuffle" for another); "Custom" lets them type their own (4–12 letters and
-  numbers, shown in capitals, with a count like "7/12"). Then "Save code". The card warns "<old code> and invites already
-  sent stop working. Current members aren't affected." No two leagues can have the same code: a custom code in use
+- New join code: Leagues → "New code" opens a "Change league code" card with two tabs. "Random" starts on
+  the current code and "Shuffle" puts up a new 6-character one (tap again for another); "Custom" lets them type their own (4–12 letters and
+  numbers, shown in capitals, with a count like "7/12"). Then "Save code". Nothing changes, and the old code keeps working,
+  until "Save code". Saving the code they already have shows "That's your current code" (tap Shuffle,
+  or type a different one). The card warns "Once you save, <old code> and invites already sent stop
+  working. Current members aren't affected." No two leagues can have the same code: a custom code in use
   gets "That code is taken by another league. Try a different one." (a random one that's taken is
   swapped for another automatically). A green "New code is live. Old link no longer works." shows for 5 seconds.
 - Step down: Member Management → the member → "Make commissioner" → "Make commissioner" in the

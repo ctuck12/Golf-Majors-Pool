@@ -101,12 +101,12 @@ the account's own address (§16).
 
 **Changing details (signed in):** tap the person icon in the header to open the account menu.
 - "Settings" → "Change password" (new password, 8+ characters, "Save password"), "Display name"
-  ("Save name", 2+ characters) or "Delete account".
+  ("Save name", 2+ characters), "Mobile number" or "Delete account".
 - "Venmo" → their Venmo username (only shown when their league uses Venmo).
-- "Leagues" → switch, join, invite, leave.
+- "Leagues" → switch, join, invite, leave (or, for commissioners, "Delete League").
 - "Contact us" → opens an email to support with their support reference.
 - "Privacy Policy" and "Terms of Use" links sit under "Sign out", with a small line below them saying the app is not affiliated with or endorsed by the PGA TOUR, the Masters, the PGA of America, the USGA or The R&A (the Terms of Use say the same under "Scores and data"). If someone asks whether we're official or connected to a tour or tournament: no, it's an independent app.
-- Mobile number: optional. Entered at sign-up, or later in Leagues → the "Mobile number" tile
+- Mobile number: optional. Entered at sign-up, or later in account menu → "Settings" → "Mobile number"
   (add, change or "Remove"). Accounts a commissioner added without one see the "Add your mobile number"
   screen once ("Skip for now" stops it). Only commissioners of their leagues see it.
 - **Email can't be changed in the app.** If they write from the address they sign in with, the agent
@@ -147,7 +147,7 @@ The agent can also send a new code to the account's own address (§16).
 ## 6. Joining a league
 
 - Join by entering the code under account menu → "Leagues" → "Join a league" (a tile under "More
-  leagues & your account", "Have a code?") → "Join League", or by opening the invite link the commissioner sent
+  leagues", "Have a code?") → "Join League", or by opening the invite link the commissioner sent
   (`golfmajorspool.com/?join=CODE`). New users can enter the code while creating their account.
 - **"That pool join code was not recognized."** — the code is wrong or the commissioner made a new
   one (old codes stop working). Ask the commissioner for the current code or link.

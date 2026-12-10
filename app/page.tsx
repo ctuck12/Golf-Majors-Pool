@@ -3,9 +3,9 @@
 // Inside the iPhone app, sends this page's /api calls to the live site (no-op on the web).
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { settleViewAfterKeyboard } from './native-bridge';
-import { DeleteAccountForm, LeagueGate, LeagueModal } from './league-panel';
+import { DeleteAccountForm, LeagueGate, LeagueModal, PhoneForm } from './league-panel';
 import { PaywallModal } from './paywall';
-import { formatPhoneInput } from './lib/phone';
+import { formatPhone, formatPhoneInput } from './lib/phone';
 import { PhoneStep, VenmoSetupStep, VerifyEmailGate } from './onboarding';
 import { AdminLeaguesModal } from './admin-leagues';
 import { VenmoMark } from './venmo-mark';
@@ -22,7 +22,7 @@ import { SeasonSettingsModal } from './season-settings';
 import { currentTournamentMeta, effectiveLockTime } from '@/app/lib/tournament-config';
 import { EntryFeesModal, PayWinnersModal, VenmoFallbackNotice, VenmoModal, VenmoPrompt } from './venmo-ui';
 import { formatVenmo } from '@/app/lib/venmo';
-import { AlertCircle, CircleUserRound, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Eye, EyeOff, KeyRound, Layers, LogIn, LogOut, Mail, Settings, Trash2, UserPlus, UserRound, Wallet } from 'lucide-react';
+import { AlertCircle, CircleUserRound, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Eye, EyeOff, KeyRound, Layers, LogIn, LogOut, Mail, Settings, Smartphone, Trash2, UserPlus, UserRound, Wallet } from 'lucide-react';
 import { FounderLeagueContext, TournamentTabName } from './tournament-wordmark';
 import { FOUNDER_POOL_ID, REGISTRATION_OPEN, SALARY_CAP, REQUIRED_GOLFERS, TOURNAMENTS, TOURNAMENT_TAB_LOGOS, TOURNAMENT_TAB_WORDMARKS, KNOCKOUT_TAB_LOGOS, TOURNAMENT_TAB_LOGO_HEIGHTS, TOURNAMENT_CARD_WIDTH, TOURNAMENT_CARD_HEIGHT, MAIN_TABS, REPORT_OPTIONS, REPORT_TOURNAMENT_SOLID, NO_SESSION_FLAGS, clearStoredMainTab, clearStoredSession, fieldStyle, type TournamentId, type ReportType, type PoolInfo, type SessionPayload } from './pool-data';
 import { usePoolPage } from './pool-page-state';
@@ -592,7 +592,7 @@ export default function Page() {
                         {(accountPreferencesView === 'root'
                           ? [
                               { key: 'leagues', Icon: Layers, title: 'Leagues', sub: pool ? `Current: ${pool.name}` : 'Switch, join or invite', onClick: () => { setAccountMenuOpen(false); setLeagueModalOpen(true); } },
-                              { key: 'settings', Icon: Settings, title: 'Settings', sub: 'Name, password, delete account', onClick: () => { setAccountPreferencesView('preferences'); setAccountMessage(''); } },
+                              { key: 'settings', Icon: Settings, title: 'Settings', sub: 'Name, password, mobile, delete account', onClick: () => { setAccountPreferencesView('preferences'); setAccountMessage(''); } },
                               ...(pool?.venmoEnabled !== false
                                 ? [{ key: 'venmo', Icon: Wallet, title: 'Venmo', sub: sessionUser.venmo ? formatVenmo(sessionUser.venmo) : 'Add your username', onClick: () => { setAccountMenuOpen(false); setVenmoModalOpen(true); } }]
                                 : []),
@@ -601,6 +601,7 @@ export default function Page() {
                           : [
                               { key: 'password', Icon: KeyRound, title: 'Change password', sub: 'Pick a new password', onClick: () => { setAccountPreferencesView('password'); setAccountMessage(''); } },
                               { key: 'name', Icon: UserRound, title: 'Display name', sub: sessionUser.displayName, onClick: () => { setAccountPreferencesView('displayName'); setAccountMessage(''); } },
+                              { key: 'phone', Icon: Smartphone, title: 'Mobile number', sub: sessionUser.phone ? formatPhone(sessionUser.phone) : 'Not added (optional)', onClick: () => { setAccountPreferencesView('phone'); setAccountMessage(''); } },
                               { key: 'delete', Icon: Trash2, title: 'Delete account', sub: 'Remove your account and picks for good', onClick: () => { setAccountPreferencesView('delete'); setAccountMessage(''); } },
                             ]
                         ).map((row, i) => {
@@ -662,6 +663,13 @@ export default function Page() {
                           setAuthMode('login');
                         }}
                       />
+                    ) : null}
+
+                    {accountPreferencesView === 'phone' ? (
+                      <>
+                        <div style={{ fontSize: 15, fontWeight: 900, color: '#0f1720', marginBottom: 10 }}>Mobile number</div>
+                        <PhoneForm onSession={applySession} phone={sessionUser.phone ?? null} />
+                      </>
                     ) : null}
 
                     {accountPreferencesView === 'displayName' ? (
@@ -1312,7 +1320,6 @@ export default function Page() {
             seasonExpired: pool.seasonExpired ?? false,
           } : null}
           onOpenPaywall={setPaywallMode}
-          phone={sessionUser?.phone ?? null}
         />
 
         {sessionUser && pool && !needsEmailCode && !needsPhone && !needsVenmo && !showVenmoSetup ? (
@@ -1661,6 +1668,7 @@ export default function Page() {
     {signOutConfirmOpen ? (
       <ConfirmPopup
         title="Sign out?"
+        icon={<LogOut size={18} />}
         message="You can sign back in any time with your email and password."
         confirmLabel="Sign out"
         onCancel={() => setSignOutConfirmOpen(false)}

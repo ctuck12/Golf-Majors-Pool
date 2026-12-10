@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { Check, ChevronDown, ChevronRight, Copy, KeyRound, Layers, LogOut, Plus, RefreshCw, Smartphone, Trash2, Trophy, Users, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Copy, KeyRound, Layers, LogOut, Plus, RefreshCw, Trash2, Trophy, Users, X } from 'lucide-react';
 import { formatPhone, formatPhoneInput, normalizePhone } from './lib/phone';
 import { PUBLIC_SITE } from './lib/pool-message';
 import { tierForLimit, type LeagueTier } from './lib/league-passes';
@@ -113,7 +113,8 @@ export function inviteLinkFor(joinCode: string) {
 }
 
 // The account's own mobile number (optional): add, change or remove it.
-function PhoneForm<T extends SessionLike>({ phone, onSession }: { phone: string | null; onSession: (payload: T) => void }) {
+// The account's mobile number: add, change or remove (account menu → Settings → Mobile number).
+export function PhoneForm<T extends SessionLike>({ phone, onSession }: { phone: string | null; onSession: (payload: T) => void }) {
   const [value, setValue] = useState(phone ? formatPhone(phone) : '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -455,7 +456,6 @@ export function LeagueModal<T extends SessionLike>({
   onSession,
   activePlan,
   onOpenPaywall,
-  phone = null,
 }: {
   open: boolean;
   onClose: () => void;
@@ -477,8 +477,6 @@ export function LeagueModal<T extends SessionLike>({
     seasonExpired: boolean;
   } | null;
   onOpenPaywall: (mode: PaywallMode) => void;
-  // The signed-in account's mobile number (null = none), for the "Mobile number" row.
-  phone?: string | null;
 }) {
   const [switching, setSwitching] = useState<string | null>(null);
   const [error, setError] = useState('');
@@ -490,7 +488,7 @@ export function LeagueModal<T extends SessionLike>({
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState('');
   // Join / Create open only when tapped (an invite link opens Join).
-  const [openRow, setOpenRow] = useState<'join' | 'create' | 'phone' | null>(initialJoinCode ? 'join' : null);
+  const [openRow, setOpenRow] = useState<'join' | 'create' | null>(initialJoinCode ? 'join' : null);
 
   // With nothing opened, the whole panel fits on one screen: it's laid out compactly, and on a
   // short screen it's shrunk to fit (down to FIT_MIN; below that it scrolls). An opened form
@@ -644,12 +642,11 @@ export function LeagueModal<T extends SessionLike>({
 
           {/* Join, Create and Mobile number sit side by side; the one tapped opens its form below. */}
           <div>
-            <div style={sectionLabel}>More leagues &amp; your account</div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
+            <div style={sectionLabel}>More leagues</div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
               {([
                 { key: 'join', icon: <KeyRound size={17} />, title: 'Join a league', sub: 'Have a code?' },
                 { key: 'create', icon: <Plus size={17} />, title: 'Create a league', sub: 'Start your own' },
-                { key: 'phone', icon: <Smartphone size={17} />, title: 'Mobile number', sub: phone ? formatPhone(phone) : 'Optional' },
               ] as const).map((tile) => {
                 const on = openRow === tile.key;
                 return (
@@ -674,7 +671,6 @@ export function LeagueModal<T extends SessionLike>({
               <div style={{ marginTop: 8, border: `1.5px solid ${navy}`, borderRadius: 14, padding: 14, background: '#fff' }}>
                 {openRow === 'join' ? <JoinForm<T> initialCode={initialJoinCode} onSession={handleSession} /> : null}
                 {openRow === 'create' ? <CreateForm<T> onSession={handleSession} /> : null}
-                {openRow === 'phone' ? <PhoneForm<T> phone={phone} onSession={handleSession} /> : null}
               </div>
             ) : null}
           </div>
@@ -703,8 +699,9 @@ export function LeagueModal<T extends SessionLike>({
       {leaveOpen && activeLeague ? (
         <ConfirmPopup
           title={`Leave ${activeLeague.name}?`}
+          icon={<LogOut size={18} />}
           message="Your picks in this league are removed. You can rejoin later with its code."
-          confirmLabel="Leave league"
+          confirmLabel="Leave League"
           busyLabel="Leaving…"
           busy={leaveBusy}
           danger
@@ -729,16 +726,32 @@ export function LeagueModal<T extends SessionLike>({
       {deleteOpen && activeLeague && activePlan ? (
         <ConfirmPopup
           title="Delete this league?"
+          icon={<Trash2 size={18} />}
           message={
-            <>
-              You&apos;re viewing <b style={{ color: '#0f1720' }}>{activeLeague.name}</b>. Are you sure you want to delete it?{' '}
-              {activePlan.memberCount > 1
-                ? <>It&apos;s deleted for all <b>{activePlan.memberCount} members</b>: every pick, standing, payout and message in it. Members keep their accounts.</>
-                : <>Every pick, standing and payout in it is deleted.</>}
-              {activePlan.paidSeason ? ' The season pass is not refunded.' : ''}{' '}This can&apos;t be undone.
-            </>
+            <div style={{ display: 'grid', gap: 12 }}>
+              {/* The league you're viewing: the one that will be deleted. */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, border: '1px solid #e4ebf2', borderRadius: 14, background: '#f7f9fc', padding: '10px 12px' }}>
+                <span style={{ width: 34, height: 34, borderRadius: 10, flexShrink: 0, display: 'grid', placeItems: 'center', background: navy, color: '#fff' }}>
+                  <Trophy size={17} />
+                </span>
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ display: 'block', fontSize: 11, fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: '#7a8a99' }}>You&apos;re viewing</span>
+                  <span style={{ display: 'block', fontSize: 15, fontWeight: 900, color: '#0f1720', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{activeLeague.name}</span>
+                </span>
+                <span style={{ fontSize: 12, fontWeight: 700, color: '#5b6b79', flexShrink: 0 }}>
+                  {activePlan.memberCount} member{activePlan.memberCount === 1 ? '' : 's'}
+                </span>
+              </div>
+              <div>
+                Are you sure you want to delete this league?{' '}
+                {activePlan.memberCount > 1
+                  ? <>It&apos;s deleted for all {activePlan.memberCount} members, with every pick, standing, payout and message in it. Members keep their accounts.</>
+                  : <>Every pick, standing and payout in it is deleted.</>}
+                {activePlan.paidSeason ? ' The season pass is not refunded.' : ''} <b style={{ color: '#0f1720' }}>This can&apos;t be undone.</b>
+              </div>
+            </div>
           }
-          confirmLabel={`Delete ${activeLeague.name}`}
+          confirmLabel="Delete League"
           busyLabel="Deleting…"
           busy={deleteBusy}
           danger
@@ -838,6 +851,7 @@ export function DeleteAccountForm({ onCancel, onDeleted }: { onCancel: () => voi
       {confirmOpen ? (
         <ConfirmPopup
           title="Delete your account?"
+          icon={<Trash2 size={18} />}
           message={
             <>
               Your account and your picks in every league are deleted

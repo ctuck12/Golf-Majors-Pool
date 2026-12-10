@@ -449,8 +449,8 @@ Key points:
   lock. See §7 "Which tournaments a league plays".
 - New join code: Leagues → "New code" opens a "Change league code" card with two tabs. "Random" shows
   a new 6-character code ("Shuffle" for another); "Custom" lets them type their own (4–12 letters and
-  numbers, shown in capitals, with a count like "7/12"). Then "Save code". Old codes and invites stop
-  working; current members are unaffected. No two leagues can have the same code: a custom code in use
+  numbers, shown in capitals, with a count like "7/12"). Then "Save code". The card warns "<old code> and invites already
+  sent stop working. Current members aren't affected." No two leagues can have the same code: a custom code in use
   gets "That code is taken by another league. Try a different one." (a random one that's taken is
   swapped for another automatically). A green "New code is live. Old link no longer works." shows for 5 seconds.
 - Step down: Member Management → the member → "Make commissioner" → "Make commissioner" in the

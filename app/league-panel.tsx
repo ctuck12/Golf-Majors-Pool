@@ -387,7 +387,7 @@ function NewCodeCard<T extends SessionLike>({ currentCode, onSession, onCancel, 
         </span>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 14.5, fontWeight: 900, color: '#0f1720' }}>Change league code</div>
-          <div style={{ fontSize: 11.5, color: '#7a8a99', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Members stay in the league</div>
+          <div style={{ fontSize: 11.5, color: '#7a8a99', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Random, or pick your own</div>
         </div>
         <button type="button" aria-label="Close" onClick={onCancel} style={{ width: 28, height: 28, flexShrink: 0, borderRadius: '50%', border: '1px solid #e4ebf2', background: '#f7f9fc', color: '#5b6b79', display: 'grid', placeItems: 'center', cursor: 'pointer' }}>
           <X size={14} />
@@ -436,7 +436,7 @@ function NewCodeCard<T extends SessionLike>({ currentCode, onSession, onCancel, 
 
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 12, color: '#8a5300', background: '#fff6e8', borderRadius: 10, padding: '8px 10px', lineHeight: 1.4 }}>
         <AlertTriangle size={14} style={{ flexShrink: 0, marginTop: 1 }} />
-        <span><b>{currentCode}</b> and invites already sent stop working.</span>
+        <span><b>{currentCode}</b> and invites already sent stop working. Current members aren&apos;t affected.</span>
       </div>
 
       {error ? <div style={{ fontSize: 13, color: '#a61b1b', lineHeight: 1.4 }}>{error}</div> : null}

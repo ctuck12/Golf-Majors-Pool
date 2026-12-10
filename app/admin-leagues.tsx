@@ -4,8 +4,7 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import { ChevronDown, ExternalLink, Search, Trash2, X } from 'lucide-react';
 import { ConfirmPopup } from './confirm-popup';
 import { VenmoMark } from './venmo-mark';
-import { FounderPopupLogo } from './founder-popup-logo';
-import type { TournamentId } from './pool-data';
+import { GmpBadge } from './gmp-badge';
 import { FitTitle } from './fit-title';
 
 // App admin only: every league in the app, its plan and commissioner, with the fixes only the
@@ -56,7 +55,7 @@ function planLabel(league: League, season: number) {
   return `${size} · ${league.paidSeason} season`;
 }
 
-export function AdminLeaguesModal({ open, onClose, tournamentId, isMobile, onOpenLeague }: { open: boolean; onClose: () => void; tournamentId: TournamentId; isMobile: boolean; onOpenLeague: (leagueId: string) => Promise<void> }) {
+export function AdminLeaguesModal({ open, onClose, onOpenLeague }: { open: boolean; onClose: () => void; onOpenLeague: (leagueId: string) => Promise<void> }) {
   const [leagues, setLeagues] = useState<League[] | null>(null);
   const [season, setSeason] = useState<number>(new Date().getFullYear());
   const [error, setError] = useState('');
@@ -181,7 +180,7 @@ export function AdminLeaguesModal({ open, onClose, tournamentId, isMobile, onOpe
         <div style={{ background: navy, padding: '16px 20px', display: 'flex', alignItems: 'center', gap: 10, position: 'sticky', top: 0, zIndex: 1 }}>
           <FitTitle>All Leagues{leagues ? ` (${leagues.length})` : ''}</FitTitle>
           <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center' }}>
-            <FounderPopupLogo id={tournamentId} isMobile={isMobile} />
+            <GmpBadge height={40} style={{ margin: '-5px 0' }} />
           </div>
           <button type="button" onClick={onClose} aria-label="Close" style={{ background: 'rgba(255,255,255,0.2)', border: 'none', color: '#fff', borderRadius: 8, width: 30, height: 30, cursor: 'pointer', display: 'grid', placeItems: 'center' }}>
             <X size={16} />

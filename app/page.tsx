@@ -1277,8 +1277,6 @@ export default function Page() {
           <AdminLeaguesModal
             open={adminLeaguesOpen}
             onClose={() => setAdminLeaguesOpen(false)}
-            tournamentId={entriesTournamentId}
-            isMobile={isMobile}
             onOpenLeague={async (leagueId) => {
               // The app admin opens any league with commissioner tools, without joining it.
               const res = await fetch('/api/leagues/switch', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ leagueId }) });

@@ -2,8 +2,9 @@ import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { getSessionContext, regenerateJoinCode, SESSION_COOKIE_NAME } from '../../../lib/pool-store';
 
-// POST → replaces the current league's join code. Old codes and invite links stop working.
-export async function POST() {
+// POST { code? } → replaces the current league's join code with `code` (the commissioner's own,
+// 4–12 letters and numbers, unique) or a random one. Old codes and invite links stop working.
+export async function POST(request: Request) {
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   const session = await getSessionContext(token);
@@ -18,7 +19,9 @@ export async function POST() {
   }
 
   try {
-    await regenerateJoinCode(session.user.id);
+    const body = (await request.json().catch(() => ({}))) as { code?: unknown };
+    const code = typeof body.code === 'string' && body.code.trim() ? body.code : undefined;
+    await regenerateJoinCode(session.user.id, code);
     return NextResponse.json(await getSessionContext(token));
   } catch (error) {
     return NextResponse.json(

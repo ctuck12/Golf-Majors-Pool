@@ -1370,7 +1370,7 @@ async function createLeagueTx(
 
     let joinCode = randomJoinCode();
     for (let attempt = 0; attempt < 5; attempt++) {
-      const [taken] = await sql`select 1 from leagues where join_code = ${joinCode}`;
+      const [taken] = await sql`select 1 from leagues where upper(join_code) = ${joinCode}`;
       if (!taken) break;
       joinCode = randomJoinCode();
     }
@@ -1638,14 +1638,35 @@ export async function clearLeagueDeletedNotice(userId: string) {
   await db()`update users set league_deleted_notice = null where id = ${userId}`;
 }
 
-// Gives the requester's active league a fresh join code. The old code and any invite links built
-// from it stop working; people already in the league are unaffected.
-export async function regenerateJoinCode(requestingUserId: string) {
+// Gives the requester's active league a fresh join code: one they typed (`customCode`, 4–12 letters
+// and numbers) or a random one. No two leagues ever share a code (also enforced by the database).
+// The old code and any invite links built from it stop working; people already in the league are unaffected.
+export async function regenerateJoinCode(requestingUserId: string, customCode?: string) {
   return db().begin(async (sql) => {
     const league = await requireActiveLeague(sql, requestingUserId);
+    if (customCode !== undefined) {
+      const joinCode = normalizeJoinCode(customCode);
+      if (!/^[A-Z0-9]{4,12}$/.test(joinCode)) {
+        throw new Error('Use 4 to 12 letters and numbers, with no spaces.');
+      }
+      if (joinCode === normalizeJoinCode(league.join_code)) {
+        throw new Error("That's already your league's code.");
+      }
+      const [taken] = await sql`select 1 from leagues where upper(join_code) = ${joinCode} and id <> ${league.id}`;
+      if (taken) throw new Error('That code is taken by another league. Try a different one.');
+      try {
+        await sql`update leagues set join_code = ${joinCode} where id = ${league.id}`;
+      } catch (error) {
+        if ((error as { code?: string }).code === PG_UNIQUE_VIOLATION) {
+          throw new Error('That code is taken by another league. Try a different one.');
+        }
+        throw error;
+      }
+      return joinCode;
+    }
     for (let attempt = 0; attempt < 5; attempt++) {
       const joinCode = randomJoinCode();
-      const [taken] = await sql`select 1 from leagues where join_code = ${joinCode}`;
+      const [taken] = await sql`select 1 from leagues where upper(join_code) = ${joinCode}`;
       if (taken) continue;
       await sql`update leagues set join_code = ${joinCode} where id = ${league.id}`;
       return joinCode;

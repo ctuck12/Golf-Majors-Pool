@@ -164,7 +164,7 @@ The agent can also send a new code to the account's own address (§16).
   "Leave league". Their picks in
   that league are removed; they can rejoin with the code. A commissioner must hand off the role
   first ("You're the commissioner of <league>. Make another member commissioner before leaving.").
-- **Deleting a league (commissioners):** account menu → "Leagues" (or Commish → "Invite & Leagues")
+- **Deleting a league (commissioners):** account menu → "Leagues" (or the "Leagues" button on the Commish tab's "Viewing league" card)
   → "Delete League", the red button at the bottom of the panel → a "Delete this league?" pop-up that
   names the league being viewed → "Delete League". The pop-up has a checkbox, "Also delete my account"
   (not shown in the app admin's view of someone else's league): ticked, their account is deleted in the
@@ -365,7 +365,7 @@ Golf Majors Pool for every league at once, not by commissioners.
   it stops. On the Details tab, "Turn off app tips" / "Show app tips again" (shown once tips are off)
   switches them; "Show app tips again" starts every tip over.
 - **Commissioner tour:** the first time a commissioner opens the Commish tab, a short guided tour (6
-  steps: Message Your Pool, Invite & Leagues, Entry Fees, Entry Fee Tracker, Payouts, Commissioner Guide)
+  steps: Message Your Pool, the Leagues button, Entry Fees, Entry Fee Tracker, Payouts, Commissioner Guide)
   scrolls to each tool and dims the rest of the screen. The screen can't be scrolled or tapped until they
   tap "Next" / "Done" or "Skip tour". It runs even if member tips were turned off; "Show app tips
   again" brings it back.
@@ -411,7 +411,11 @@ Point commissioners to the "Commissioner Guide" tile at the top of the Commish t
   Mobile and Venmo are optional (Venmo only shows in leagues with Venmo on). Errors appear in red in
   the popup; on success it closes and shows "Member added." A person added without a mobile number is
   asked for one the first time they open the app.
-- "Invite & Leagues" — the league code, "Copy invite link", "Copy code", and "New code".
+- The "Leagues" button on the "Viewing league" card at the top (there's no separate Invite & Leagues
+  tool any more) opens the Leagues panel: switch leagues, the league code with "Copy invite link" and
+  "New code" side by side, join or create a league, and "Delete League". "Copy invite link" copies four
+  lines: "Golf Majors Pool", the download link (golfmajorspool.com/download), "League Code: <code>" and
+  "League Name: <league>".
 - "Message Your Pool" — the tournament-week text ("Picks are open" / "Last call ⏰"), as a group text,
   one by one, or an app notification; shows who opened the app. Both messages start "⛳ Golf Majors
   Pool" and end with "New? Create an account & join league", then "League Code: <code>" and "League
@@ -443,8 +447,10 @@ Key points:
   season standings in Reports → "Season Standings"; winners in Reports → "Hall of Champions".
 - Not playing a tournament (e.g. The Open)? Admin → "Tournaments This Season" → Skipped, before its picks
   lock. See §7 "Which tournaments a league plays".
-- New join code: "New code" in Invite & Leagues — old codes and links stop working, current
-  members are unaffected. A green "New code is live. Old link no longer works." shows for 5 seconds.
+- New join code: Leagues → "New code" → type their own code (4–12 letters and numbers; shown in
+  capitals) and "Use this code", or leave it blank and "Make one for me" for a random one. Old codes and
+  links stop working; current members are unaffected. No two leagues can have the same code: a code
+  that's in use gets "That code is taken by another league. Try a different one." A green "New code is live. Old link no longer works." shows for 5 seconds.
 - Step down: Member Management → the member → "Make commissioner" → "Make commissioner" in the
   confirmation popup. "Every league has one commissioner. Hand the role to another member instead." means they
   tried to remove the role without handing it over. If the commissioner asks us to do it (from the
@@ -577,7 +583,7 @@ for a member who can't find the menu.
 | Name | Shows | Use for |
 |---|---|---|
 | `commish-tab` | the Commish tab | "Where are the commissioner tools?" |
-| `commish-invite` | Invite & Leagues | league code and invite link, switching leagues |
+| `commish-invite` | Invite & Leagues *(out of date)* | league code and invite link, switching leagues |
 | `commish-entry-fees` | Entry Fees & Venmo | setting fees, turning Venmo on/off, changing who gets paid |
 | `commish-fee-tracker` | Entry Fee Tracker | marking who has paid |
 | `commish-payouts` | Payouts | how the pot is split (and the season pass payback) |

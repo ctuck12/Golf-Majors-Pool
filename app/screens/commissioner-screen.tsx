@@ -233,10 +233,13 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
                     <div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#7a8a99' }}>Viewing league</div>
                     <div style={{ marginTop: 1, fontSize: isMobile ? 16 : 17, fontWeight: 900, color: '#173b63', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{pool.name}</div>
                   </div>
-                  <button type="button" onClick={() => setLeagueModalOpen(true)} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0, background: '#173b63', color: '#fff', border: 'none', borderRadius: 999, padding: isMobile ? '8px 13px' : '9px 15px', fontWeight: 800, fontSize: isMobile ? 13 : 14, cursor: 'pointer', boxShadow: '0 4px 10px rgba(23,59,99,0.22)' }}>
-                    <Layers size={15} />
-                    Switch
-                  </button>
+                  {/* Leagues: switch, invite (code and link), join, create, and Delete League. */}
+                  <TipSpot id="commish-invite" when={isCommissioner && !isAppAdmin} style={{ flexShrink: 0 }}>
+                    <button type="button" onClick={() => setLeagueModalOpen(true)} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0, background: '#173b63', color: '#fff', border: 'none', borderRadius: 999, padding: isMobile ? '8px 13px' : '9px 15px', fontWeight: 800, fontSize: isMobile ? 13 : 14, cursor: 'pointer', boxShadow: '0 4px 10px rgba(23,59,99,0.22)' }}>
+                      <Layers size={15} />
+                      Leagues
+                    </button>
+                  </TipSpot>
                 </div>
               ) : null}
               {pool?.role === 'commissioner' && !isAppAdmin ? (
@@ -354,7 +357,6 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
               <>
                 {toolGroup('Members', [
                   { key: 'members', title: 'Member Management', sub: 'Everyone in the league, their picks and payments', Icon: Users, open: openMembers },
-                  { key: 'invite', title: 'Invite & Leagues', sub: 'Your league code and link, or switch leagues', Icon: Layers, open: () => setLeagueModalOpen(true), tip: 'commish-invite' },
                   { key: 'message', title: 'Message Your Pool', sub: nextSkipped ?? `Tournament-week text for ${entriesTournament.name}`, Icon: MessageSquareText, open: () => (nextSkipped ? setSeasonEventsOpen(true) : setPoolMessageOpen(true)), tip: 'commish-message' },
                   { key: 'announce', title: 'Pool Announcement', sub: 'Send everyone a quick update, any time', Icon: Megaphone, open: () => setAnnouncementOpen(true) },
                 ])}
@@ -375,7 +377,8 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
                   { key: 'payWinners', title: 'Pay Winners', sub: pool?.venmoEnabled === false ? 'Mark winners paid once final' : <>Send winnings on <VenmoMark tone="blue" /> once final</>, Icon: Send, open: () => setPayWinnersOpen(true) },
                 ])}
               </>
-            ) : (
+            ) : pool ? null : (
+              // (With a league, the "Leagues" button on the Viewing league card opens this.)
               toolGroup('Leagues', [
                 { key: 'invite', title: 'Leagues', sub: 'Switch, join, create or invite', Icon: Layers, open: () => setLeagueModalOpen(true) },
               ])

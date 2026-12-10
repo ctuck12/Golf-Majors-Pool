@@ -176,8 +176,8 @@ export const listUnusedPasses = async (userId: string) =>
   (await postgresOnly()).listUnusedPasses(userId);
 export const redeemPass = async (userId: string, productId: string, action: PassAction) =>
   (await postgresOnly()).redeemPass(userId, productId, action);
-export const regenerateJoinCode = async (requestingUserId: string) =>
-  (await postgresOnly()).regenerateJoinCode(requestingUserId);
+export const regenerateJoinCode = async (requestingUserId: string, customCode?: string) =>
+  (await postgresOnly()).regenerateJoinCode(requestingUserId, customCode);
 export const getAnnouncementStatus = async (userId: string) => (await postgresOnly()).getAnnouncementStatus(userId);
 export const sendAnnouncement = async (userId: string, input: { title: string; body: string }) => (await postgresOnly()).sendAnnouncement(userId, input);
 export const markAnnouncementSeen = async (userId: string, id: string) => (await postgresOnly()).markAnnouncementSeen(userId, id);

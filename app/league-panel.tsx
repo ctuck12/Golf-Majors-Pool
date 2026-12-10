@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Check, ChevronDown, ChevronRight, Copy, KeyRound, Layers, LogOut, Plus, RefreshCw, Trash2, Trophy, Users, X } from 'lucide-react';
 import { formatPhone, formatPhoneInput, normalizePhone } from './lib/phone';
-import { PUBLIC_SITE } from './lib/pool-message';
+import { DOWNLOAD_LINK } from './lib/pool-message';
 import { tierForLimit, type LeagueTier } from './lib/league-passes';
 import type { PaywallMode } from './paywall';
 import { VenmoMark } from './venmo-mark';
@@ -103,13 +103,6 @@ async function postJson<T extends SessionLike>(url: string, body: unknown, metho
     throw new Error(payload.error ?? 'Something went wrong. Please try again.');
   }
   return payload;
-}
-
-export function inviteLinkFor(joinCode: string) {
-  if (typeof window === 'undefined') return '';
-  // Inside the iPhone app the page's own address isn't a web link; share the public site's.
-  const origin = /^https?:$/.test(window.location.protocol) ? window.location.origin : PUBLIC_SITE;
-  return `${origin}/?join=${encodeURIComponent(joinCode)}`;
 }
 
 // The account's own mobile number (optional): add, change or remove it.
@@ -266,9 +259,16 @@ function CreateForm<T extends SessionLike>({ onSession }: { onSession: (payload:
   );
 }
 
-function InviteBox<T extends SessionLike>({ joinCode, onSession }: { joinCode: string; onSession: (payload: T) => void }) {
-  const [copied, setCopied] = useState<'code' | 'link' | null>(null);
-  const [confirmNew, setConfirmNew] = useState(false);
+// The text "Copy invite link" copies: everything a friend needs, one item per line.
+export function inviteTextFor(joinCode: string, leagueName: string) {
+  return ['Golf Majors Pool', DOWNLOAD_LINK, `League Code: ${joinCode}`, `League Name: ${leagueName}`].join('\n');
+}
+
+function InviteBox<T extends SessionLike>({ joinCode, leagueName, onSession }: { joinCode: string; leagueName: string; onSession: (payload: T) => void }) {
+  const [copied, setCopied] = useState(false);
+  // "New code": type your own, or leave it blank for a random one.
+  const [newOpen, setNewOpen] = useState(false);
+  const [customCode, setCustomCode] = useState('');
   const [newBusy, setNewBusy] = useState(false);
   const [newError, setNewError] = useState('');
   const [newDone, setNewDone] = useState(false);
@@ -278,15 +278,17 @@ function InviteBox<T extends SessionLike>({ joinCode, onSession }: { joinCode: s
     const timer = window.setTimeout(() => setNewDone(false), 5000);
     return () => window.clearTimeout(timer);
   }, [newDone]);
-  const copy = async (what: 'code' | 'link') => {
+  const copy = async () => {
     try {
-      await navigator.clipboard.writeText(what === 'code' ? joinCode : inviteLinkFor(joinCode));
-      setCopied(what);
-      setTimeout(() => setCopied(null), 1500);
+      await navigator.clipboard.writeText(inviteTextFor(joinCode, leagueName));
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
     } catch {
       // Clipboard can be blocked; the code stays visible to copy by hand.
     }
   };
+  const typed = customCode.trim();
+  const typedOk = /^[A-Za-z0-9]{4,12}$/.test(typed);
 
   return (
     <div style={{ border: '1px solid #e4ebf2', borderRadius: 16, padding: 12, background: '#f7f9fc', display: 'grid', gap: 9 }}>
@@ -295,48 +297,50 @@ function InviteBox<T extends SessionLike>({ joinCode, onSession }: { joinCode: s
         <div style={{ fontSize: 18, fontWeight: 900, letterSpacing: '0.14em', color: '#0f1720' }}>{joinCode}</div>
       </div>
       <div style={{ display: 'flex', gap: 8 }}>
-        <button type="button" onClick={() => void copy('link')} style={{ ...primaryButton(false), flex: 1.4, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, padding: '9px 12px' }}>
-          {copied === 'link' ? <Check size={16} /> : <Copy size={16} />}
-          {copied === 'link' ? 'Link copied' : 'Copy invite link'}
+        <button type="button" onClick={() => void copy()} style={{ ...primaryButton(false), flex: 1.4, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, padding: '9px 12px', whiteSpace: 'nowrap' }}>
+          {copied ? <Check size={16} /> : <Copy size={16} />}
+          {copied ? 'Invite copied' : 'Copy invite link'}
         </button>
-        <button type="button" onClick={() => void copy('code')} style={{ ...secondaryButton, flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, padding: '9px 12px' }}>
-          {copied === 'code' ? <Check size={16} /> : <Copy size={16} />}
-          {copied === 'code' ? 'Copied' : 'Copy code'}
+        <button
+          type="button"
+          onClick={() => { setNewOpen((v) => !v); setNewError(''); setNewDone(false); setCustomCode(''); }}
+          style={{ ...secondaryButton, flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, padding: '9px 12px', whiteSpace: 'nowrap' }}
+        >
+          <RefreshCw size={15} /> New code
         </button>
       </div>
       {newDone ? (
         <div style={{ fontSize: 12, fontWeight: 700, color: '#1f8d4e', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>New code is live. Old link no longer works.</div>
       ) : null}
-      {!confirmNew ? (
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-          <div style={{ fontSize: 12, color: '#5b6b79', lineHeight: 1.4 }}>Friends open the link, or enter the code.</div>
-          <button
-            type="button"
-            onClick={() => { setConfirmNew(true); setNewError(''); setNewDone(false); }}
-            style={{ flexShrink: 0, background: 'none', border: 'none', padding: 0, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12.5, fontWeight: 700, color: '#4b5d70' }}
-          >
-            <RefreshCw size={13} /> New code
-          </button>
-        </div>
-      ) : (
+      {newOpen ? (
         <div style={{ display: 'grid', gap: 8, border: '1px solid #fcd9a0', background: '#fff8ee', borderRadius: 12, padding: 12 }}>
           <div style={{ fontSize: 13, color: '#0f1720', lineHeight: 1.5 }}>
-            Make a new code? <b>{joinCode}</b> and every invite link already sent will stop working. Current members stay in the league.
+            Make a new code? <b>{joinCode}</b> and every invite already sent will stop working. Current members stay in the league.
           </div>
+          <input
+            value={customCode}
+            onChange={(event) => { setCustomCode(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12)); setNewError(''); }}
+            placeholder="Your own code (optional)"
+            autoCapitalize="characters"
+            autoCorrect="off"
+            spellCheck={false}
+            style={{ ...inputStyle, letterSpacing: typed ? '0.12em' : undefined, fontWeight: typed ? 800 : 500 }}
+          />
+          <div style={{ fontSize: 12, color: '#5b6b79', lineHeight: 1.4 }}>4 to 12 letters and numbers. Leave it blank and we&apos;ll make one. Every code is used by one league only.</div>
           {newError ? <div style={{ fontSize: 13, color: '#a61b1b' }}>{newError}</div> : null}
           <div style={{ display: 'flex', gap: 8 }}>
-            <button type="button" onClick={() => setConfirmNew(false)} style={{ ...secondaryButton, flex: 1 }}>
+            <button type="button" onClick={() => setNewOpen(false)} style={{ ...secondaryButton, flex: 1 }}>
               Cancel
             </button>
             <button
               type="button"
-              disabled={newBusy}
+              disabled={newBusy || (typed !== '' && !typedOk)}
               onClick={async () => {
                 setNewBusy(true);
                 setNewError('');
                 try {
-                  onSession(await postJson<T>('/api/commissioner/join-code', {}));
-                  setConfirmNew(false);
+                  onSession(await postJson<T>('/api/commissioner/join-code', typed ? { code: typed } : {}));
+                  setNewOpen(false);
                   setNewDone(true);
                 } catch (err) {
                   setNewError(err instanceof Error ? err.message : 'Unable to change the code.');
@@ -344,13 +348,13 @@ function InviteBox<T extends SessionLike>({ joinCode, onSession }: { joinCode: s
                   setNewBusy(false);
                 }
               }}
-              style={{ ...primaryButton(newBusy), flex: 1 }}
+              style={{ ...primaryButton(newBusy, typed !== '' && !typedOk), flex: 1 }}
             >
-              {newBusy ? 'Changing…' : 'Make new code'}
+              {newBusy ? 'Changing…' : typed ? 'Use this code' : 'Make one for me'}
             </button>
           </div>
         </div>
-      )}
+      ) : null}
     </div>
   );
 }
@@ -647,7 +651,7 @@ export function LeagueModal<T extends SessionLike>({
           {isCommissioner && activeJoinCode ? (
             <div>
               <div style={sectionLabel}>Invite people to this league</div>
-              <InviteBox<T> joinCode={activeJoinCode} onSession={onSession} />
+              <InviteBox<T> joinCode={activeJoinCode} leagueName={activePlan?.name ?? activeLeague?.name ?? ''} onSession={onSession} />
             </div>
           ) : null}
 

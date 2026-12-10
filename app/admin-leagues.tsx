@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState, type CSSProperties } from 'react';
-import { ChevronDown, ExternalLink, X } from 'lucide-react';
+import { ChevronDown, ExternalLink, Search, Trash2, X } from 'lucide-react';
+import { ConfirmPopup } from './confirm-popup';
 import { VenmoMark } from './venmo-mark';
 import { FounderPopupLogo } from './founder-popup-logo';
 import type { TournamentId } from './pool-data';
@@ -27,8 +28,16 @@ type League = {
 };
 
 type Member = { id: string; name: string; email: string; role: 'member' | 'commissioner' };
+type FoundAccount = { id: string; name: string; email: string; leagues: { id: string; name: string; role: 'member' | 'commissioner'; members: number }[] };
+// What the "Are you sure?" pop-up is about to delete.
+type PendingDelete =
+  | { kind: 'league'; id: string; name: string; members: number }
+  | { kind: 'account'; id: string; name: string; email: string };
+// The original Golf Majors Pool league can't be deleted.
+const ORIGINAL_LEAGUE_ID = 'golf-majors-pool';
 
 const small: CSSProperties = { fontSize: 12.5, color: '#5b6b79', lineHeight: 1.45 };
+const dangerButton: CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0, border: '1px solid #f1b9b3', borderRadius: 10, padding: '8px 12px', background: '#fef3f2', color: '#b42318', fontSize: 13.5, fontWeight: 800, cursor: 'pointer' };
 const button = (primary = false): CSSProperties => ({
   border: primary ? 'none' : '1px solid #d7e0e8',
   borderRadius: 10,
@@ -57,6 +66,12 @@ export function AdminLeaguesModal({ open, onClose, tournamentId, isMobile, onOpe
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
   const [search, setSearch] = useState('');
+  // Delete an account: find it by email, then delete (after the pop-up).
+  const [accountEmail, setAccountEmail] = useState('');
+  const [found, setFound] = useState<FoundAccount | null | 'none'>(null);
+  const [pending, setPending] = useState<PendingDelete | null>(null);
+  const [pendingBusy, setPendingBusy] = useState(false);
+  const [pendingError, setPendingError] = useState('');
 
   const load = () =>
     fetch('/api/admin/leagues', { cache: 'no-store' })
@@ -110,6 +125,50 @@ export function AdminLeaguesModal({ open, onClose, tournamentId, isMobile, onOpe
     }
   };
 
+  const findAccount = async () => {
+    setError('');
+    setNote('');
+    setFound(null);
+    try {
+      const res = await fetch(`/api/admin/accounts?email=${encodeURIComponent(accountEmail.trim())}`, { cache: 'no-store' });
+      const data = (await res.json()) as { account?: FoundAccount | null; error?: string };
+      if (!res.ok) throw new Error(data.error ?? 'Something went wrong.');
+      setFound(data.account ?? 'none');
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  };
+
+  const confirmDelete = async () => {
+    if (!pending) return;
+    setPendingBusy(true);
+    setPendingError('');
+    try {
+      const res = pending.kind === 'league'
+        ? await fetch(`/api/admin/leagues/${encodeURIComponent(pending.id)}`, { method: 'DELETE' })
+        : await fetch('/api/admin/accounts', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userId: pending.id }) });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) throw new Error(data.error ?? 'Something went wrong.');
+      if (pending.kind === 'league') {
+        setOpenId(null);
+        setNote(`${pending.name} was deleted.`);
+      } else {
+        setNote(`${pending.email}'s account was deleted.`);
+        if (found && found !== 'none' && found.id === pending.id) setFound(null);
+        if (openId) {
+          const fresh = (await fetch(`/api/admin/leagues/${encodeURIComponent(openId)}`, { cache: 'no-store' }).then((r) => r.json())) as { members?: Member[] };
+          setMembers(fresh.members ?? []);
+        }
+      }
+      setPending(null);
+      await load();
+    } catch (err) {
+      setPendingError((err as Error).message);
+    } finally {
+      setPendingBusy(false);
+    }
+  };
+
   const shown = (leagues ?? []).filter((league) => {
     const q = search.trim().toLowerCase();
     if (!q) return true;
@@ -132,6 +191,39 @@ export function AdminLeaguesModal({ open, onClose, tournamentId, isMobile, onOpe
           <div style={{ background: '#f4f7fa', borderRadius: 12, padding: '10px 12px', ...small }}>
             <b style={{ color: '#0f1720' }}>Promo codes:</b> to give someone a free or discounted pass, create an <b>Offer Code</b>{" "}for that pass in App Store Connect (In-App Purchases, then the pass, then Offer Codes). They enter it under &ldquo;Have a promo code?&rdquo; on the pay screen. Only you can create them.
           </div>
+          <div style={{ border: '1px solid #dce5ee', borderRadius: 14, padding: 12, display: 'grid', gap: 8 }}>
+            <div style={{ fontSize: 14, fontWeight: 900, color: '#0f1720' }}>Delete an account</div>
+            <form onSubmit={(e) => { e.preventDefault(); void findAccount(); }} style={{ display: 'flex', gap: 8 }}>
+              <input
+                value={accountEmail}
+                onChange={(e) => { setAccountEmail(e.target.value); setFound(null); }}
+                placeholder="Their email"
+                type="email"
+                autoCapitalize="none"
+                aria-label="Account email"
+                style={{ flex: 1, minWidth: 0, boxSizing: 'border-box', borderRadius: 10, border: '1px solid #d7e0e8', padding: '8px 10px', fontSize: 15 }}
+              />
+              <button type="submit" disabled={!accountEmail.trim()} style={{ ...button(true), display: 'inline-flex', alignItems: 'center', gap: 6, opacity: accountEmail.trim() ? 1 : 0.5 }}>
+                <Search size={14} /> Find
+              </button>
+            </form>
+            {found === 'none' ? <div style={small}>No account uses that email.</div> : null}
+            {found && found !== 'none' ? (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: '#f4f8fc', borderRadius: 10, padding: '8px 10px' }}>
+                <div style={{ flex: 1, minWidth: 0, ...small }}>
+                  <b style={{ color: '#0f1720' }}>{found.name}</b> · {found.email}
+                  <div>
+                    {found.leagues.length
+                      ? found.leagues.map((l) => `${l.name}${l.role === 'commissioner' ? ' (commissioner)' : ''}`).join(', ')
+                      : 'In no league'}
+                  </div>
+                </div>
+                <button type="button" onClick={() => { setPendingError(''); setPending({ kind: 'account', id: found.id, name: found.name, email: found.email }); }} style={dangerButton}>
+                  <Trash2 size={14} /> Delete account
+                </button>
+              </div>
+            ) : null}
+          </div>
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -140,6 +232,7 @@ export function AdminLeaguesModal({ open, onClose, tournamentId, isMobile, onOpe
             style={{ width: '100%', boxSizing: 'border-box', borderRadius: 12, border: '1px solid #d7e0e8', padding: '10px 12px', fontSize: 15 }}
           />
           {error ? <div style={{ fontSize: 13, color: '#a61b1b' }}>{error}</div> : null}
+          {note && !openId ? <div style={{ fontSize: 13, color: '#1f7a4a' }}>{note}</div> : null}
           {!leagues ? <div style={small}>Loading…</div> : null}
           {shown.map((league) => {
             const expanded = openId === league.id;
@@ -194,7 +287,18 @@ export function AdminLeaguesModal({ open, onClose, tournamentId, isMobile, onOpe
                       <div style={{ ...small, display: 'grid', gap: 2 }}>
                         <b style={{ color: '#0f1720' }}>Members ({members.length})</b>
                         {members.map((m) => (
-                          <div key={m.id}>{m.name}{m.role === 'commissioner' ? ' (commissioner)' : ''} · {m.email}</div>
+                          <div key={m.id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                            <span style={{ flex: 1, minWidth: 0 }}>{m.name}{m.role === 'commissioner' ? ' (commissioner)' : ''} · {m.email}</span>
+                            <button
+                              type="button"
+                              aria-label={`Delete ${m.name}'s account`}
+                              title="Delete account"
+                              onClick={() => { setPendingError(''); setPending({ kind: 'account', id: m.id, name: m.name, email: m.email }); }}
+                              style={{ background: 'none', border: 'none', padding: 4, cursor: 'pointer', color: '#b42318', display: 'grid', placeItems: 'center', flexShrink: 0 }}
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          </div>
                         ))}
                       </div>
                     ) : null}
@@ -244,6 +348,18 @@ export function AdminLeaguesModal({ open, onClose, tournamentId, isMobile, onOpe
                         </div>
                       </div>
                     ) : null}
+                    {league.id !== ORIGINAL_LEAGUE_ID ? (
+                      <div style={{ borderTop: '1px solid #e4ebf2', paddingTop: 10 }}>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => { setPendingError(''); setPending({ kind: 'league', id: league.id, name: league.name, members: league.memberCount }); }}
+                          style={dangerButton}
+                        >
+                          <Trash2 size={14} /> Delete {league.name}
+                        </button>
+                      </div>
+                    ) : null}
                     {note ? <div style={{ fontSize: 13, color: '#1f7a4a' }}>{note}</div> : null}
                   </div>
                 ) : null}
@@ -252,6 +368,23 @@ export function AdminLeaguesModal({ open, onClose, tournamentId, isMobile, onOpe
           })}
         </div>
       </div>
+      {pending ? (
+        <ConfirmPopup
+          title={pending.kind === 'league' ? `Delete ${pending.name}?` : `Delete ${pending.name}'s account?`}
+          message={
+            pending.kind === 'league'
+              ? `This deletes the league for all ${pending.members} member${pending.members === 1 ? '' : 's'}: every pick, standing, payout and message in it. Members keep their accounts. This can't be undone.`
+              : `This deletes ${pending.email} and their picks in every league. A league only they are in is deleted too. This can't be undone.`
+          }
+          confirmLabel={pending.kind === 'league' ? 'Delete league' : 'Delete account'}
+          busyLabel="Deleting…"
+          busy={pendingBusy}
+          danger
+          error={pendingError}
+          onCancel={() => setPending(null)}
+          onConfirm={() => void confirmDelete()}
+        />
+      ) : null}
     </div>
   );
 }

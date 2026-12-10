@@ -9,6 +9,9 @@ import type { PaywallMode } from './paywall';
 import { VenmoMark } from './venmo-mark';
 import { ConfirmPopup } from './confirm-popup';
 
+// The original Golf Majors Pool league can't be deleted.
+const ORIGINAL_LEAGUE_ID = 'golf-majors-pool';
+
 // League screens: the gate shown to a signed-in user who isn't in a league yet, and the
 // "Leagues" panel (switch, join, create, invite, delete account). Both talk to the API and hand
 // the refreshed session back through onSession.
@@ -646,8 +649,9 @@ export function LeagueModal<T extends SessionLike>({
           </div>
           ) : null}
 
-          {/* The commissioner can delete the league they're viewing, for everyone (not the founder league). */}
-          {activeLeague && isCommissioner && !activeLeague.adminView && activePlan?.id === activeLeague.id && activePlan.plan !== 'founder' ? (
+          {/* The commissioner (or the app admin) can delete the league they're viewing, for everyone.
+              Never the original Golf Majors Pool league. */}
+          {activeLeague && isCommissioner && activePlan?.id === activeLeague.id && activeLeague.id !== ORIGINAL_LEAGUE_ID ? (
             <div style={{ borderTop: '1px solid #e2e8ef', paddingTop: 16 }}>
               <button
                 type="button"

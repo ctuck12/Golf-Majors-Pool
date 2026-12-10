@@ -2,7 +2,7 @@ import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { deleteLeague, getSessionContext, SESSION_COOKIE_NAME } from '../../../lib/pool-store';
 
-// POST { leagueId, confirm: 'DELETE' } → the commissioner deletes that league for everyone.
+// POST { leagueId, confirm: 'DELETE' } → the commissioner (or the app admin) deletes that league for everyone.
 // Returns the refreshed session.
 export async function POST(request: Request) {
   const cookieStore = await cookies();
@@ -18,7 +18,8 @@ export async function POST(request: Request) {
     if (body.confirm !== 'DELETE') {
       return NextResponse.json({ error: 'Type DELETE to confirm.' }, { status: 400 });
     }
-    await deleteLeague(session.user.id, body.leagueId ?? '');
+    // The app admin can delete any league (e.g. one they've opened from All Leagues).
+    await deleteLeague(session.user.id, body.leagueId ?? '', { asAdmin: session.isAppAdmin });
     return NextResponse.json(await getSessionContext(token));
   } catch (error) {
     return NextResponse.json(

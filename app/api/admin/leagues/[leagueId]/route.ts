@@ -1,5 +1,6 @@
 import { requireAdminRequest } from '../../../../lib/admin-auth';
-import { adminGrantFreeSeason, adminListLeagueMembers, adminSetCommissioner } from '../../../../lib/pool-store';
+import { cookies } from 'next/headers';
+import { adminGrantFreeSeason, adminListLeagueMembers, adminSetCommissioner, deleteLeague, getSessionContext, SESSION_COOKIE_NAME } from '../../../../lib/pool-store';
 import { clearDemoLeague, fillDemoLeague } from '../../../../lib/demo-league';
 
 // App admin only. GET: the league's members. PATCH { commissionerId } makes that member the
@@ -35,5 +36,19 @@ export async function PATCH(request: Request, context: { params: Promise<{ leagu
     return Response.json({ ok: true, members: await adminListLeagueMembers(leagueId) });
   } catch (error) {
     return Response.json({ error: error instanceof Error ? error.message : 'Unable to update the league.' }, { status: 400 });
+  }
+}
+
+// DELETE → deletes the league for everyone (app admin, signed in; All Leagues → Delete league).
+export async function DELETE(request: Request, context: { params: Promise<{ leagueId: string }> }) {
+  const denied = await requireAdminRequest(request);
+  if (denied) return denied;
+  const { leagueId } = await context.params;
+  try {
+    const session = await getSessionContext((await cookies()).get(SESSION_COOKIE_NAME)?.value);
+    await deleteLeague(session.user?.id ?? '', leagueId, { asAdmin: true });
+    return Response.json({ ok: true });
+  } catch (error) {
+    return Response.json({ error: error instanceof Error ? error.message : 'Unable to delete the league.' }, { status: 400 });
   }
 }

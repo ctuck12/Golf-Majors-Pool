@@ -272,6 +272,12 @@ function InviteBox<T extends SessionLike>({ joinCode, onSession }: { joinCode: s
   const [newBusy, setNewBusy] = useState(false);
   const [newError, setNewError] = useState('');
   const [newDone, setNewDone] = useState(false);
+  // The "New code is live" note goes away after 5 seconds.
+  useEffect(() => {
+    if (!newDone) return;
+    const timer = window.setTimeout(() => setNewDone(false), 5000);
+    return () => window.clearTimeout(timer);
+  }, [newDone]);
   const copy = async (what: 'code' | 'link') => {
     try {
       await navigator.clipboard.writeText(what === 'code' ? joinCode : inviteLinkFor(joinCode));
@@ -299,7 +305,7 @@ function InviteBox<T extends SessionLike>({ joinCode, onSession }: { joinCode: s
         </button>
       </div>
       {newDone ? (
-        <div style={{ fontSize: 12, fontWeight: 700, color: '#1f8d4e' }}>New code is live. Share the new link; the old one no longer works.</div>
+        <div style={{ fontSize: 12, fontWeight: 700, color: '#1f8d4e', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>New code is live. Old link no longer works.</div>
       ) : null}
       {!confirmNew ? (
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>

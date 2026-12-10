@@ -444,7 +444,7 @@ Key points:
 - Not playing a tournament (e.g. The Open)? Admin → "Tournaments This Season" → Skipped, before its picks
   lock. See §7 "Which tournaments a league plays".
 - New join code: "New code" in Invite & Leagues — old codes and links stop working, current
-  members are unaffected.
+  members are unaffected. A green "New code is live. Old link no longer works." shows for 5 seconds.
 - Step down: Member Management → the member → "Make commissioner" → "Make commissioner" in the
   confirmation popup. "Every league has one commissioner. Hand the role to another member instead." means they
   tried to remove the role without handing it over. If the commissioner asks us to do it (from the

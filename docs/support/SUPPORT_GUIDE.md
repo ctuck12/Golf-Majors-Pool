@@ -207,7 +207,8 @@ The agent can also send a new code to the account's own address (§16).
   never enters or changes picks.
 - **Which tournaments a league plays:** every league plays all five unless:
   - **Started mid-season:** a league created after a tournament's picks locked doesn't play that
-    tournament that season (or anything in an earlier season). Its tab shows "Not part of <League>'s
+    tournament that season (or anything in an earlier season). Its tab keeps its normal colors (only
+    skipped tournaments are dimmed); tapped, it shows "Not part of <League>'s
     <year> season — your league started with <first event>", and those events show "—" in Season
     Standings. This is fixed; it can't be added back by the commissioner.
   - **Skipped:** every tournament is "Playing" by default. The commissioner can switch one to

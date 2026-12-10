@@ -1379,9 +1379,10 @@ export default function Page() {
             >
               {TOURNAMENTS.map((item, idx) => {
                 const active = item.id === selectedTournament;
-                // Not played by this league this season: same size, just faded, still in its place so the
-                // season reads in order (tapping it shows why).
-                const exclusion = p.tabExclusion(item.id);
+                // A tournament the commissioner chose to skip this season: same size, just faded, still in
+                // its place so the season reads in order (tapping it shows why). One played before the
+                // league started isn't faded: for a new league that would grey out most of the tabs.
+                const exclusion = p.tabExclusion(item.id) === 'skipped';
                 return (
                   <button
                     key={item.id}

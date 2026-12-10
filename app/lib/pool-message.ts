@@ -122,3 +122,15 @@ export function buildLastCallMessage(input: Pick<PoolMessageInput, 'tournamentNa
   }
   return lines.join('\n');
 }
+
+// A text to one member: their username (the email they sign in with) on its own line, with a blank
+// line above and below, between the download link and "New? Create an account…".
+export function withUserLine(message: string, username: string | null | undefined) {
+  if (!username) return message;
+  const lines = message.split('\n');
+  const at = lines.findIndex((line) => line.startsWith('📲 '));
+  if (at === -1) return message;
+  const after = lines.slice(at + 1);
+  if (after[0] === '') after.shift();
+  return [...lines.slice(0, at + 1), '', `User: ${username}`, '', ...after].join('\n');
+}

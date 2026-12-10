@@ -413,7 +413,8 @@ Point commissioners to the "Commissioner Guide" tile at the top of the Commish t
 - "Message Your Pool" — the tournament-week text ("Picks are open" / "Last call ⏰"), as a group text,
   one by one, or an app notification; shows who opened the app. Both messages start "⛳ Golf Majors
   Pool" and end with "New? Create an account & join league", then "League Code: <code>" and "League
-  Name: <league>" on their own lines.
+  Name: <league>" on their own lines. A one-by-one text also has "User: <their sign-in email>" on its
+  own line (blank lines above and below) between the download link and "New?…"; the group text doesn't.
 - "Pool Announcement" — a quick update to everyone (app notification + pop-up). Up to 3 per league per
   7 days ("You can send 3 announcements a week. Try again in a few days."). "No one else is in your
   league yet." → invite people first.

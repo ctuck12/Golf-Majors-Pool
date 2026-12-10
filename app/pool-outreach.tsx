@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } 
 import { BookUser, Check, CheckCircle2, ChevronDown, Circle, MessageCircle } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import { formatPhoneInput, normalizePhone } from './lib/phone';
+import { withUserLine } from './lib/pool-message';
 import { primaryButton, secondaryButton } from './venmo-ui';
 
 // Message Your Pool, the sending part, by text. (Members already get an automatic app notification
@@ -17,7 +18,7 @@ import { primaryButton, secondaryButton } from './venmo-ui';
 // text opened from here (the group text too) marks those members as texted, so the commissioner
 // can see who's left.
 
-export type OutreachMember = { id: string; name: string; phone: string | null; canPush: boolean; picked: boolean; textedAt: string | null; openedAt: string | null };
+export type OutreachMember = { id: string; name: string; email?: string; phone: string | null; canPush: boolean; picked: boolean; textedAt: string | null; openedAt: string | null };
 // Which text: 'open' (picks are open) or 'last-call' (picks lock soon). Each is tracked on its own.
 export type OutreachKind = 'open' | 'last-call';
 export type OutreachStatus = {
@@ -236,7 +237,7 @@ function TextedMark({ member, onUndo }: { member: OutreachMember; onUndo: (ids: 
 function TextLink({ member, message, onText, filled = false, label = 'Text' }: { member: OutreachMember; message: string; onText: (ids: string[]) => void; filled?: boolean; label?: string }) {
   if (!member.phone) return null;
   return (
-    <a href={smsLink([member.phone], message)} onClick={() => onText([member.id])} style={smallButton(filled)}>
+    <a href={smsLink([member.phone], withUserLine(message, member.email))} onClick={() => onText([member.id])} style={smallButton(filled)}>
       {label}
     </a>
   );
@@ -537,7 +538,7 @@ export function OneByOneView<S>({ outreach, message, onSession }: { outreach: Ou
       {next ? (
         <>
           <a
-            href={smsLink([next.phone!], message)}
+            href={smsLink([next.phone!], withUserLine(message, next.email))}
             onClick={() => outreach.logText([next.id])}
             style={{ textDecoration: 'none', background: navy, color: '#fff', borderRadius: 14, padding: '13px 16px', display: 'flex', alignItems: 'center', gap: 10 }}
           >

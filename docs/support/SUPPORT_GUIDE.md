@@ -161,8 +161,9 @@ The agent can also send a new code to the account's own address (§16).
 - Leaving: account menu → "Leagues" → "Leave <league>" → "Tap again to leave <league>". Their picks in
   that league are removed; they can rejoin with the code. A commissioner must hand off the role
   first ("You're the commissioner of <league>. Make another member commissioner before leaving.").
-- **Deleting a league (commissioners):** account menu → "Leagues" (or Commish → "Invite & Leagues")
-  → "Delete <league>" at the bottom → a "Delete <league>?" pop-up → "Delete league". It deletes the
+- **Deleting a league (commissioners):** Commish tab → scroll to the bottom → "Delete league" section →
+  "Delete <league>" → a "Delete <league>?" pop-up → "Delete league". (The same button is also at the
+  bottom of account menu → "Leagues".) It deletes the
   league for everyone: every pick, standing, payout and message in it. Members keep their accounts and
   move to another league they're in (or see the join/create screen if they have none). A paid season
   pass is not refunded. The original Golf Majors Pool league can't be deleted, and the App Review demo

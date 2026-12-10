@@ -1,10 +1,11 @@
 'use client';
 
 import { useState, type CSSProperties, type ReactNode } from 'react';
+import { ConfirmPopup } from '../confirm-popup';
 import { VenmoMark } from '../venmo-mark';
 import { formatVenmo } from '@/app/lib/venmo';
 import { currentTournamentMeta, effectiveLockTime } from '@/app/lib/tournament-config';
-import { AlertCircle, ArrowLeft, ArrowUpDown, Award, Layers, BookOpen, ChevronDown, ChevronRight, Calendar, CircleUserRound, CheckCircle2, DollarSign, Lock, LogOut, Mail, Megaphone, MessageSquareText, Pencil, RefreshCw, Save, Search, Send, ShieldCheck, Trophy, Users, Flag } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ArrowUpDown, Award, Layers, BookOpen, ChevronDown, ChevronRight, Calendar, CircleUserRound, CheckCircle2, DollarSign, Lock, LogOut, Mail, Megaphone, MessageSquareText, Pencil, RefreshCw, Save, Search, Send, ShieldCheck, Trophy, Users, Flag, Trash2 } from 'lucide-react';
 import { SALARY_CAP, REQUIRED_GOLFERS, totalParFor, TOURNAMENTS, getFlagSrc, getCountryLabel, TOURNAMENT_TAB_LOGOS, TOURNAMENT_EVENT_LOGOS, eventLogoStyle, pgaPhoto, playerPhotoSrc, photoOnError, MOBILE_TWO_LINE_NAMES, MOBILE_CUSTOM_SPLITS, utcToCentralInput, shouldShowPreTournamentView, fieldStyle, FOUNDER_POOL_ID } from '../pool-data';
 import type { PoolPage } from '../pool-page-state';
 import { TournamentNameText, TournamentWordmark } from '../tournament-wordmark';
@@ -19,7 +20,13 @@ import { eventName, playedTournaments } from '@/app/lib/season-events';
 
 // Moved out of app/page.tsx unchanged. `p` is the page's state (usePoolPage()).
 export function CommissionerScreen({ p }: { p: PoolPage }) {
+  // "Delete league" at the bottom of the hub (asks in a pop-up first).
+  const [deleteLeagueOpen, setDeleteLeagueOpen] = useState(false);
+  const [deleteLeagueBusy, setDeleteLeagueBusy] = useState(false);
+  const [deleteLeagueError, setDeleteLeagueError] = useState('');
   const {
+    applySession,
+    setMainTab,
     selectedTournament,
     nowTick,
     lockTimeOverrides,
@@ -374,6 +381,61 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
                   { key: 'season', title: 'Season Pool', sub: seasonPoolNow === undefined ? `Running one in ${seasonNow ?? ''}? Not set yet` : seasonPoolNow.enabled && pool?.seasonFee ? `${seasonNow} buy-in ${'$'}${pool.seasonFee}` : `No season pool in ${seasonNow ?? ''}`, Icon: Award, open: () => setSeasonSettingsOpen(true) },
                   { key: 'payWinners', title: 'Pay Winners', sub: pool?.venmoEnabled === false ? 'Mark winners paid once final' : <>Send winnings on <VenmoMark tone="blue" /> once final</>, Icon: Send, open: () => setPayWinnersOpen(true) },
                 ])}
+                {/* Delete the league, for everyone (never the original Golf Majors Pool league). */}
+                {pool && pool.id !== FOUNDER_POOL_ID ? (
+                  <section style={{ background: '#fff', borderRadius: 20, padding: isMobile ? '12px 14px' : 20, boxShadow: '0 18px 40px rgba(9, 34, 51, 0.08)' }}>
+                    <div style={sectionHeading}>Delete league</div>
+                    <button
+                      type="button"
+                      onClick={() => { setDeleteLeagueError(''); setDeleteLeagueOpen(true); }}
+                      style={{ marginTop: isMobile ? 8 : 12, width: '100%', textAlign: 'left', border: '1px solid #f1b9b3', borderRadius: 14, padding: isMobile ? '10px 12px' : '14px 16px', background: '#fef3f2', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 12 }}
+                    >
+                      <div style={{ width: isMobile ? 32 : 40, height: isMobile ? 32 : 40, borderRadius: isMobile ? 9 : 10, background: '#b42318', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                        <Trash2 size={isMobile ? 17 : 20} />
+                      </div>
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{ fontSize: isMobile ? 14 : 15, fontWeight: 800, color: '#b42318' }}>Delete {pool.name}</div>
+                        <div style={{ marginTop: 1, fontSize: isMobile ? 11.5 : 12, color: '#5b6b79' }}>Removes the league and everything in it, for everyone</div>
+                      </div>
+                      <ChevronRight size={17} color="#d58b84" style={{ flexShrink: 0 }} />
+                    </button>
+                  </section>
+                ) : null}
+                {deleteLeagueOpen && pool ? (
+                  <ConfirmPopup
+                    title={`Delete ${pool.name}?`}
+                    message={
+                      <>
+                        {(pool.memberCount ?? 0) > 1
+                          ? <>This deletes the league for all <b>{pool.memberCount} members</b>: every pick, standing, payout and message in it. Members keep their accounts.</>
+                          : <>This deletes the league and every pick, standing and payout in it.</>}
+                        {pool.paidSeason ? ' The season pass is not refunded.' : ''}{' '}This can&apos;t be undone.
+                      </>
+                    }
+                    confirmLabel="Delete league"
+                    busyLabel="Deleting…"
+                    busy={deleteLeagueBusy}
+                    danger
+                    error={deleteLeagueError}
+                    onCancel={() => setDeleteLeagueOpen(false)}
+                    onConfirm={async () => {
+                      setDeleteLeagueBusy(true);
+                      setDeleteLeagueError('');
+                      try {
+                        const res = await fetch('/api/leagues/delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ leagueId: pool.id, confirm: 'DELETE' }) });
+                        const data = await res.json().catch(() => ({}));
+                        if (!res.ok) throw new Error((data as { error?: string }).error ?? 'Unable to delete the league.');
+                        setDeleteLeagueOpen(false);
+                        applySession(data);
+                        setMainTab('Standings');
+                      } catch (err) {
+                        setDeleteLeagueError(err instanceof Error ? err.message : 'Unable to delete the league.');
+                      } finally {
+                        setDeleteLeagueBusy(false);
+                      }
+                    }}
+                  />
+                ) : null}
               </>
             ) : (
               toolGroup('Leagues', [

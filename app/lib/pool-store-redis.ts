@@ -583,7 +583,12 @@ export async function updatePoolMember(requestingUserId: string, memberId: strin
   return toPublicUser(member);
 }
 
-export async function deletePoolMember(requestingUserId: string, memberId: string) {
+// (Leagues exist only in Postgres, so the options don't apply here.)
+export async function deletePoolMember(
+  requestingUserId: string,
+  memberId: string,
+  _options?: { deleteLeague?: boolean; asAdmin?: boolean },
+): Promise<{ deletedEmail: string | null } | void> {
   const database = await readDatabase();
   const requestingUser = database.users.find((item) => item.id === requestingUserId);
 

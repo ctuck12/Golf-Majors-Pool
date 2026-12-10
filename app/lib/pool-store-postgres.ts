@@ -56,6 +56,7 @@ type UserRow = {
   phone?: string | null;
   phone_declined?: boolean;
   tips?: { off?: boolean; seen?: string[] } | null;
+  league_deleted_notice?: string | null;
 };
 
 type LeagueRow = {
@@ -119,6 +120,7 @@ function toPublicUser(user: UserRow, poolIds: string[], data: RosterData): Publi
     ...(user.phone !== undefined ? { phone: user.phone } : {}),
     ...(user.phone_declined ? { phoneDeclined: true } : {}),
     ...(user.tips !== undefined ? { tips: tipsFor(user) } : {}),
+    ...(user.league_deleted_notice ? { leagueDeletedNotice: user.league_deleted_notice } : {}),
     // Rows read without the column (e.g. right after sign-up) count as unconfirmed only when null.
     emailVerified: user.email_verified_at !== null,
     poolIds,
@@ -655,7 +657,7 @@ export async function getSessionContext(token: string | undefined): Promise<Sess
 
   const sql = db();
   const [user] = await sql<UserRow[]>`
-    select u.id, u.email, u.display_name, u.password_hash, u.password_salt, u.created_at, u.venmo, u.email_verified_at, u.venmo_declined, u.phone, u.phone_declined, u.tips
+    select u.id, u.email, u.display_name, u.password_hash, u.password_salt, u.created_at, u.venmo, u.email_verified_at, u.venmo_declined, u.phone, u.phone_declined, u.tips, u.league_deleted_notice
     from sessions s
     join users u on u.id = s.user_id
     where s.token_hash = ${hashSessionToken(token)} and s.expires_at > now()
@@ -1047,8 +1049,17 @@ export async function updatePoolMember(requestingUserId: string, memberId: strin
 
 // Removes the member from the requester's league (and their picks in it). An account left in no
 // league at all is deleted, which matches the old single-pool behavior.
-export async function deletePoolMember(requestingUserId: string, memberId: string) {
-  await db().begin(async (sql) => {
+// Removing the league's only commissioner (yourself, or anyone when the app admin does it) asks
+// first whether to delete the league too: `deleteLeague` deletes it for everyone (the other members
+// are signed out and told the next time they sign in); otherwise the longest-standing other member
+// becomes commissioner (a league with no one else in it is left empty).
+// Returns the email of an account that was deleted, if one was.
+export async function deletePoolMember(
+  requestingUserId: string,
+  memberId: string,
+  options: { deleteLeague?: boolean; asAdmin?: boolean } = {},
+) {
+  return db().begin(async (sql) => {
     const [requester] = await sql`select id from users where id = ${requestingUserId}`;
     if (!requester) {
       throw new Error('User account was not found.');
@@ -1067,19 +1078,34 @@ export async function deletePoolMember(requestingUserId: string, memberId: strin
         (select count(*)::int from league_members where league_id = ${league.id} and role = 'commissioner') as commissioners,
         exists (select 1 from league_members where league_id = ${league.id} and user_id = ${memberId} and role = 'commissioner') as "memberIsCommissioner"
     `;
-    if (memberIsCommissioner && commissioners <= 1) {
-      throw new Error(
-        memberId === requestingUserId
-          ? `That's you, the commissioner. To delete this league, go to Commish → Invite & Leagues → Delete ${league.name}. To delete your account too, open the account menu → Settings → Delete account.`
-          : "That's the league's commissioner. Make another member commissioner before removing them.",
-      );
+    const soleCommissioner = memberIsCommissioner && commissioners <= 1;
+
+    if (soleCommissioner && options.deleteLeague) {
+      if (league.id === ORIGINAL_LEAGUE_ID || (!options.asAdmin && league.is_demo)) {
+        throw new Error(`${league.name} can't be deleted. Make another member commissioner first.`);
+      }
+      await removeLeague(sql, league.id, requestingUserId);
+    } else {
+      if (soleCommissioner) {
+        const [next] = await sql<{ user_id: string }[]>`
+          select user_id from league_members
+          where league_id = ${league.id} and user_id <> ${memberId}
+          order by joined_at asc, user_id asc
+          limit 1
+        `;
+        if (next) {
+          await sql`update league_members set role = 'commissioner' where league_id = ${league.id} and user_id = ${next.user_id}`;
+        }
+      }
+      await sql`delete from league_members where league_id = ${league.id} and user_id = ${memberId}`;
     }
 
-    await sql`delete from league_members where league_id = ${league.id} and user_id = ${memberId}`;
-    await sql`
+    const [deleted] = await sql<{ email: string }[]>`
       delete from users where id = ${memberId}
         and not exists (select 1 from league_members where user_id = ${memberId})
+      returning email
     `;
+    return { deletedEmail: deleted?.email ?? null };
   });
 }
 
@@ -1466,29 +1492,33 @@ export async function changeSignInEmail(userId: string, newEmailInput: string) {
   });
 }
 
-// Deletes the user's account (Apple requires this in-app). A league they solely run is deleted
-// with them when they're its only member; otherwise they must hand the commissioner role to another member first.
-// Deletes the account. A league the user runs alone (only member) goes with it. A league they run
-// that has other members blocks it, unless `deleteLeagues` is set: then those leagues are deleted
-// for everyone too (never the original Golf Majors Pool league or the App Review demo league).
+// Deletes the user's account (Apple requires this in-app). A league they run alone (only member)
+// goes with it. A league they run that has other members blocks it, unless `deleteLeagues` is set:
+// then those leagues are deleted for everyone too (never the original Golf Majors Pool league or the
+// App Review demo league). The email is free for a new account straight away. Returns the email.
+async function deleteAccountTx(sql: AnySql, userId: string, options: { deleteLeagues?: boolean } = {}) {
+  const [user] = await sql<{ email: string }[]>`select email from users where id = ${userId} for update`;
+  if (!user) throw new Error('User account was not found.');
+  const soleLeagues = await soleCommissionerLeagues(sql, userId);
+
+  const blocking = soleLeagues.find((league) => league.members > 1 && (!options.deleteLeagues || league.protected));
+  if (blocking) {
+    throw new Error(
+      blocking.protected
+        ? `You're the commissioner of ${blocking.name}, which can't be deleted. Make another member commissioner first.`
+        : `You're the commissioner of ${blocking.name}. Delete the league too, or make another member commissioner first.`,
+    );
+  }
+
+  for (const league of soleLeagues) {
+    await removeLeague(sql, league.id, userId);
+  }
+  await sql`delete from users where id = ${userId}`;
+  return user.email;
+}
+
 export async function deleteOwnAccount(userId: string, options: { deleteLeagues?: boolean } = {}) {
-  await db().begin(async (sql) => {
-    const soleLeagues = await soleCommissionerLeagues(sql, userId);
-
-    const blocking = soleLeagues.find((league) => league.members > 1 && (!options.deleteLeagues || league.protected));
-    if (blocking) {
-      throw new Error(
-        blocking.protected
-          ? `You're the commissioner of ${blocking.name}, which can't be deleted. Make another member commissioner first.`
-          : `You're the commissioner of ${blocking.name}. Delete the league too, or make another member commissioner first.`,
-      );
-    }
-
-    for (const league of soleLeagues) {
-      await removeLeague(sql, league.id);
-    }
-    await sql`delete from users where id = ${userId}`;
-  });
+  return db().begin((sql) => deleteAccountTx(sql, userId, options));
 }
 
 // What the Delete account screen needs to say: leagues the user runs alone (deleted with the
@@ -1505,9 +1535,17 @@ export async function ownAccountDeletionPreview(userId: string) {
 
 // Deletes a league and everything in it (picks, standings, payouts, messages: all cascade).
 // Members keep their accounts; anyone who was viewing it moves to another league they're in.
-async function removeLeague(sql: AnySql, leagueId: string) {
+// Everyone in it except the person deleting it is signed out, and told the next time they sign in
+// that the league was deleted (and to join another one if it was their only league).
+async function removeLeague(sql: AnySql, leagueId: string, deletedByUserId: string) {
+  const [league] = await sql<{ name: string }[]>`select name from leagues where id = ${leagueId}`;
   const members = await sql<{ user_id: string }[]>`select user_id from league_members where league_id = ${leagueId}`;
   await sql`delete from leagues where id = ${leagueId}`;
+  const others = members.map((m) => m.user_id).filter((id) => id !== deletedByUserId);
+  if (league && others.length > 0) {
+    await sql`update users set league_deleted_notice = ${league.name} where id = any(${others})`;
+    await sql`delete from sessions where user_id = any(${others})`;
+  }
   const ids = members.map((m) => m.user_id);
   if (ids.length > 0) {
     await sql`
@@ -1519,11 +1557,12 @@ async function removeLeague(sql: AnySql, leagueId: string) {
   }
 }
 
-// The commissioner deletes their league for everyone (Leagues panel → Delete league). The app
+// The commissioner deletes their league for everyone (Leagues panel → Delete League). The app
 // admin can delete any league (`asAdmin`), the demo league included. The original Golf Majors
-// Pool league is never deleted.
-export async function deleteLeague(userId: string, leagueId: string, options: { asAdmin?: boolean } = {}) {
-  await db().begin(async (sql) => {
+// Pool league is never deleted. With `deleteAccount`, a member deleting it also deletes their own
+// account in the same step (same rules as Delete account). Returns that account's email, if deleted.
+export async function deleteLeague(userId: string, leagueId: string, options: { asAdmin?: boolean; deleteAccount?: boolean } = {}) {
+  return db().begin(async (sql) => {
     const [league] = await sql<{ name: string; is_demo: boolean | null; role: LeagueRole | null }[]>`
       select l.name, l.is_demo,
         (select m.role from league_members m where m.league_id = l.id and m.user_id = ${userId}) as role
@@ -1540,7 +1579,12 @@ export async function deleteLeague(userId: string, leagueId: string, options: { 
     if (leagueId === ORIGINAL_LEAGUE_ID || (!options.asAdmin && league.is_demo)) {
       throw new Error(`${league.name} can't be deleted.`);
     }
-    await removeLeague(sql, leagueId);
+    await removeLeague(sql, leagueId, userId);
+    if (options.deleteAccount) {
+      if (!league.role) throw new Error("You're not in that league, so there's no account of yours to delete with it.");
+      return { deletedEmail: await deleteAccountTx(sql, userId) };
+    }
+    return { deletedEmail: null as string | null };
   });
 }
 
@@ -1568,7 +1612,7 @@ export async function adminDeleteAccount(adminUserId: string, targetUserId: stri
   if (adminUserId === targetUserId) {
     throw new Error('To delete your own account, use Settings → Delete account.');
   }
-  await db().begin(async (sql) => {
+  return db().begin(async (sql) => {
     const [user] = await sql<{ email: string }[]>`select email from users where id = ${targetUserId} for update`;
     if (!user) throw new Error('That account was not found.');
     const soleLeagues = await soleCommissionerLeagues(sql, targetUserId);
@@ -1578,10 +1622,16 @@ export async function adminDeleteAccount(adminUserId: string, targetUserId: stri
     }
     for (const league of soleLeagues) {
       if (league.protected) throw new Error(`${user.email} runs ${league.name}, which can't be deleted.`);
-      await removeLeague(sql, league.id);
+      await removeLeague(sql, league.id, targetUserId);
     }
     await sql`delete from users where id = ${targetUserId}`;
+    return user.email;
   });
+}
+
+// The "<league> was deleted" notice has been shown: clear it.
+export async function clearLeagueDeletedNotice(userId: string) {
+  await db()`update users set league_deleted_notice = null where id = ${userId}`;
 }
 
 // Gives the requester's active league a fresh join code. The old code and any invite links built

@@ -29,16 +29,38 @@ export function MemberEditModal({ p }: { p: PoolPage }) {
     commissionerMemberModalOpen,
     commissionerError,
     commissionerSuccess,
+    sessionUser,
+    commissionerMembers,
   } = p;
   const venmoOn = pool?.venmoEnabled !== false;
   // Which confirmation popup is up (hand over the role, delete the member, clear their picks).
   const [confirm, setConfirm] = useState<null | 'handover' | 'delete' | 'clear'>(null);
+  // Deleting the league's only commissioner (or its only member) asks whether the league goes too.
+  const [deleteLeagueToo, setDeleteLeagueToo] = useState(false);
   // Shown only when this is true (checked in app/page.tsx too).
   if (!(commissionerMemberModalOpen && selectedCommissionerMember)) return null;
   const m = selectedCommissionerMember;
   const initials = (m.displayName || m.email || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('');
   const memberIsCommissioner = (pool?.commissioners ?? []).some((c) => c.id === m.id);
   const canHandOver = !memberIsCommissioner && pool?.role === 'commissioner';
+  const leagueName = pool?.name ?? 'this league';
+  const memberCount = pool?.memberCount ?? commissionerMembers.length;
+  const isSelf = m.id === sessionUser?.id;
+  const soleCommissioner = memberIsCommissioner && (pool?.commissioners ?? []).length <= 1;
+  const othersCount = Math.max(0, memberCount - 1);
+  const deleteMessage = !soleCommissioner
+    ? `${isSelf ? 'You are' : `${m.displayName} is`} removed from this league along with ${isSelf ? 'your' : 'their'} picks. This can't be undone.`
+    : `${isSelf ? "You're" : `${m.displayName} is`} the only commissioner${othersCount === 0 ? ' and the only member' : ''} of ${leagueName}. ` +
+      (deleteLeagueToo
+        ? othersCount > 0
+          ? `${leagueName} is deleted for all ${memberCount} members, with every pick, standing and payout in it. The others keep their accounts; they're signed out and told it was deleted the next time they sign in.`
+          : `${leagueName} is deleted too, with every pick, standing and payout in it.`
+        : othersCount > 0
+          ? `${leagueName} stays, and the member who's been in it longest becomes commissioner.`
+          : `${leagueName} stays, with no members in it.`) +
+      " This can't be undone.";
+  // Removing yourself from your only league deletes your account too (and signs you out).
+  const deleteMessageFull = isSelf ? `${deleteMessage} If this is your only league, your account is deleted too and you're signed out.` : deleteMessage;
   const subTitle: Record<string, string> = { displayName: 'Display name', venmo: 'Venmo', email: 'Email' };
   return (
     <div
@@ -133,7 +155,7 @@ export function MemberEditModal({ p }: { p: PoolPage }) {
                 {canHandOver ? (
                   <Row icon={<Crown size={17} />} title="Make commissioner" sub="Hand over the commissioner role" disabled={commissionerBusy} onClick={() => setConfirm('handover')} />
                 ) : null}
-                <Row icon={<Trash2 size={17} />} tone="red" title="Delete member" sub="Remove them from this league" disabled={commissionerBusy} onClick={() => setConfirm('delete')} />
+                <Row icon={<Trash2 size={17} />} tone="red" title="Delete member" sub="Remove them from this league" disabled={commissionerBusy} onClick={() => { setDeleteLeagueToo(soleCommissioner && othersCount === 0); setConfirm('delete'); }} />
               </Group>
             </>
               ) : commissionerMemberModalView === 'displayName' ? (
@@ -265,22 +287,28 @@ export function MemberEditModal({ p }: { p: PoolPage }) {
         <ConfirmDialog
           tone={confirm === 'clear' ? 'amber' : confirm === 'delete' ? 'red' : 'navy'}
           icon={confirm === 'handover' ? <Crown size={22} /> : confirm === 'delete' ? <Trash2 size={22} /> : <Eraser size={22} />}
-          title={confirm === 'handover' ? `Make ${m.displayName} commissioner?` : confirm === 'delete' ? `Delete ${m.displayName}?` : `Clear ${m.displayName}'s picks?`}
+          title={confirm === 'handover' ? `Make ${m.displayName} commissioner?` : confirm === 'delete' ? (isSelf ? `Remove yourself from ${leagueName}?` : `Delete ${m.displayName}?`) : `Clear ${m.displayName}'s picks?`}
           message={
             confirm === 'handover'
               ? `${m.displayName} takes over the league's commissioner tools. You become a regular member and can't undo this yourself.`
               : confirm === 'delete'
-                ? `${m.displayName} is removed from this league along with their picks. This can't be undone.`
+                ? deleteMessageFull
                 : `Their submitted roster for ${entriesTournamentDisplayName.replace(/ Championship$/, '')} is removed. They can make new picks until lock.`
           }
-          confirmLabel={confirm === 'handover' ? 'Make commissioner' : confirm === 'delete' ? 'Delete member' : 'Clear picks'}
+          confirmLabel={confirm === 'handover' ? 'Make commissioner' : confirm === 'delete' ? (deleteLeagueToo ? 'Delete League' : 'Delete member') : 'Clear picks'}
+          extra={confirm === 'delete' && soleCommissioner ? (
+            <label style={{ marginTop: 14, display: 'flex', alignItems: 'flex-start', gap: 8, textAlign: 'left', fontSize: 13.5, fontWeight: 700, color: '#b42318', cursor: 'pointer', lineHeight: 1.4, border: '1px solid #f4d4d0', background: '#fef6f5', borderRadius: 12, padding: '10px 12px' }}>
+              <input type="checkbox" checked={deleteLeagueToo} disabled={commissionerBusy} onChange={(event) => setDeleteLeagueToo(event.target.checked)} style={{ marginTop: 2, width: 16, height: 16, flexShrink: 0 }} />
+              <span>Also delete {leagueName}{othersCount > 0 ? ` for all ${memberCount} members` : ''}</span>
+            </label>
+          ) : null}
           busy={commissionerBusy}
           onCancel={() => setConfirm(null)}
           onConfirm={async () => {
             const which = confirm;
             setConfirm(null);
             if (which === 'handover') await handleHandOverCommissioner(m.id, m.displayName);
-            else if (which === 'delete') await handleDeleteCommissionerMember();
+            else if (which === 'delete') await handleDeleteCommissionerMember({ deleteLeague: soleCommissioner && deleteLeagueToo });
             else await handleClearCommissionerMemberPicks();
           }}
         />
@@ -290,11 +318,12 @@ export function MemberEditModal({ p }: { p: PoolPage }) {
 }
 
 // A small "are you sure?" popup on top of the member options.
-function ConfirmDialog({ tone, icon, title, message, confirmLabel, busy, onCancel, onConfirm }: {
+function ConfirmDialog({ tone, icon, title, message, extra, confirmLabel, busy, onCancel, onConfirm }: {
   tone: Tone;
   icon: React.ReactNode;
   title: string;
   message: string;
+  extra?: React.ReactNode;
   confirmLabel: string;
   busy: boolean;
   onCancel: () => void;
@@ -316,6 +345,7 @@ function ConfirmDialog({ tone, icon, title, message, confirmLabel, busy, onCance
         <div style={{ width: 52, height: 52, margin: '0 auto', borderRadius: '50%', display: 'grid', placeItems: 'center', background: t.bg, color: t.fg }}>{icon}</div>
         <div style={{ marginTop: 12, fontSize: 18, fontWeight: 900, color: '#0f1720', lineHeight: 1.25 }}>{title}</div>
         <div style={{ marginTop: 8, fontSize: 14, color: '#4d5d6b', lineHeight: 1.5 }}>{message}</div>
+        {extra}
         <div style={{ marginTop: 18, display: 'flex', gap: 10 }}>
           <button type="button" onClick={onCancel} style={{ flex: 1, border: '1px solid #d7e0e8', borderRadius: 14, background: '#fff', padding: '12px 10px', fontSize: 15, fontWeight: 800, color: '#0f1720', cursor: 'pointer' }}>
             Cancel

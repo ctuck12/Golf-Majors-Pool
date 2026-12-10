@@ -67,8 +67,15 @@ export const listPoolMembers = async (userId: string) =>
   (await store()).listPoolMembers(userId);
 export const updatePoolMember = async (requestingUserId: string, memberId: string, updates: MemberUpdates) =>
   (await store()).updatePoolMember(requestingUserId, memberId, updates);
-export const deletePoolMember = async (requestingUserId: string, memberId: string) =>
-  (await store()).deletePoolMember(requestingUserId, memberId);
+export const deletePoolMember = async (
+  requestingUserId: string,
+  memberId: string,
+  options?: { deleteLeague?: boolean; asAdmin?: boolean },
+) => {
+  const result = await (await store()).deletePoolMember(requestingUserId, memberId, options);
+  if (result?.deletedEmail) await forgetDeletedEmail(result.deletedEmail);
+  return result;
+};
 export const updatePoolLineupLock = async (requestingUserId: string, tournamentId: TournamentId, locked: boolean) =>
   (await store()).updatePoolLineupLock(requestingUserId, tournamentId, locked);
 export const updatePoolPicksOpen = async (requestingUserId: string, tournamentId: TournamentId, open: boolean) =>
@@ -132,16 +139,29 @@ export const switchActiveLeague = async (userId: string, leagueId: string) =>
   (await postgresOnly()).switchActiveLeague(userId, leagueId);
 export const setMemberRole = async (requestingUserId: string, memberId: string, role: LeagueRole) =>
   (await postgresOnly()).setMemberRole(requestingUserId, memberId, role);
-export const deleteOwnAccount = async (userId: string, options?: { deleteLeagues?: boolean }) =>
-  (await postgresOnly()).deleteOwnAccount(userId, options);
+// A deleted account's email can sign up again straight away: also drop any password reset code or
+// throttle still stored under it.
+async function forgetDeletedEmail(email: string) {
+  const normalized = normalizeEmail(email);
+  await redis.del(`password-reset-code:${normalized}`, `password-reset-throttle:${normalized}`).catch(() => 0);
+}
+export const deleteOwnAccount = async (userId: string, options?: { deleteLeagues?: boolean }) => {
+  await forgetDeletedEmail(await (await postgresOnly()).deleteOwnAccount(userId, options));
+};
 export const ownAccountDeletionPreview = async (userId: string) =>
   (await postgresOnly()).ownAccountDeletionPreview(userId);
-export const deleteLeague = async (userId: string, leagueId: string, options?: { asAdmin?: boolean }) =>
-  (await postgresOnly()).deleteLeague(userId, leagueId, options);
+export const deleteLeague = async (userId: string, leagueId: string, options?: { asAdmin?: boolean; deleteAccount?: boolean }) => {
+  const result = await (await postgresOnly()).deleteLeague(userId, leagueId, options);
+  if (result.deletedEmail) await forgetDeletedEmail(result.deletedEmail);
+  return result;
+};
+export const clearLeagueDeletedNotice = async (userId: string) =>
+  (await postgresOnly()).clearLeagueDeletedNotice(userId);
 export const adminFindAccount = async (email: string) =>
   (await postgresOnly()).adminFindAccount(email);
-export const adminDeleteAccount = async (adminUserId: string, targetUserId: string) =>
-  (await postgresOnly()).adminDeleteAccount(adminUserId, targetUserId);
+export const adminDeleteAccount = async (adminUserId: string, targetUserId: string) => {
+  await forgetDeletedEmail(await (await postgresOnly()).adminDeleteAccount(adminUserId, targetUserId));
+};
 export const accountDeletionCheck = async (userId: string) =>
   (await postgresOnly()).accountDeletionCheck(userId);
 // Also drops any live password reset code sent to the old address (it would still work otherwise).

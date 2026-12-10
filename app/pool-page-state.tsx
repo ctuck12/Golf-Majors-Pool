@@ -708,6 +708,15 @@ export function usePoolPage() {
           setPoolEntries(payload.entries);
           applySessionFlags(payload);
           writeStoredSession(payload);
+        } else if (readStoredSession()?.user) {
+          // Signed out from elsewhere while the app was open (e.g. their league was deleted, or
+          // the account was): go to Sign in now rather than on the next launch.
+          setSessionUser(null);
+          setPool(null);
+          setPoolEntries([]);
+          setSessionFlags(NO_SESSION_FLAGS);
+          clearStoredSession();
+          setAuthMode('login');
         }
       } catch {
         // silent — don't disrupt the UI on background refresh
@@ -1121,6 +1130,32 @@ export function usePoolPage() {
     }
   };
 
+  // The account is gone or signed out on the server (deleted it, or removed yourself): clear this
+  // device and land on Sign in. No server call: the session is already over.
+  const handleSignedOutElsewhere = () => {
+    setSessionUser(null);
+    setPool(null);
+    setPoolEntries([]);
+    setSessionFlags(NO_SESSION_FLAGS);
+    setLeagueModalOpen(false);
+    setCommissionerMembers([]);
+    setSelectedCommissionerMemberId(null);
+    setCommissionerMemberModalOpen(false);
+    setAccountMenuOpen(false);
+    setAccountPreferencesView('root');
+    clearStoredSession();
+    clearStoredMainTab();
+    setMainTab('Standings');
+    setAuthMode('login');
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  };
+
+  // "<league> was deleted" (shown once after signing in): OK clears it on the server.
+  const dismissLeagueDeletedNotice = () => {
+    setSessionUser((current) => (current ? { ...current, leagueDeletedNotice: null } : current));
+    void readJson<{ ok: boolean }>('/api/account/league-notice', { method: 'DELETE' }).catch(() => undefined);
+  };
+
   // Every "Sign out" button asks first (the pop-up is drawn in page.tsx); confirmLogout signs out.
   const [signOutConfirmOpen, setSignOutConfirmOpen] = useState(false);
   const handleLogout = () => setSignOutConfirmOpen(true);
@@ -1478,7 +1513,9 @@ export function usePoolPage() {
     }
   };
 
-  const handleDeleteCommissionerMember = async () => {
+  // `deleteLeague`: they're the league's only commissioner and the league goes too (asked in the
+  // popup). Removing yourself with your account, or deleting the league, refreshes or signs out.
+  const handleDeleteCommissionerMember = async (options: { deleteLeague?: boolean } = {}) => {
     if (!selectedCommissionerMemberId) {
       return;
     }
@@ -1488,9 +1525,24 @@ export function usePoolPage() {
     setCommissionerSuccess('');
 
     try {
-      await readJson<{ ok: boolean }>(`/api/commissioner/members/${selectedCommissionerMemberId}`, {
+      const result = await readJson<{ ok: boolean; signedOut?: boolean }>(`/api/commissioner/members/${selectedCommissionerMemberId}`, {
         method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ deleteLeague: options.deleteLeague === true }),
       });
+      if (result.signedOut) {
+        handleSignedOutElsewhere();
+        return;
+      }
+      if (options.deleteLeague || selectedCommissionerMemberId === sessionUser?.id) {
+        // The league (or your place in it) is gone: load whatever league you're in now.
+        setCommissionerMemberModalOpen(false);
+        setSelectedCommissionerMemberId(null);
+        setCommissionerConsoleView('members');
+        setMainTab('Standings');
+        await refreshCurrentSession();
+        return;
+      }
 
       setCommissionerMembers((current) => current.filter((member) => member.id !== selectedCommissionerMemberId));
       setPoolEntries((current) => current.filter((entry) => entry.id !== selectedCommissionerMemberId));
@@ -3354,6 +3406,8 @@ export function usePoolPage() {
     handleLogin,
     handleLogout,
     confirmLogout,
+    handleSignedOutElsewhere,
+    dismissLeagueDeletedNotice,
     signOutConfirmOpen,
     setSignOutConfirmOpen,
     handleUpdateOwnPassword,

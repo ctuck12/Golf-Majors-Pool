@@ -456,6 +456,7 @@ export function LeagueModal<T extends SessionLike>({
   onSession,
   activePlan,
   onOpenPaywall,
+  onSignedOut,
 }: {
   open: boolean;
   onClose: () => void;
@@ -477,6 +478,8 @@ export function LeagueModal<T extends SessionLike>({
     seasonExpired: boolean;
   } | null;
   onOpenPaywall: (mode: PaywallMode) => void;
+  // Deleting the league together with your own account signed you out.
+  onSignedOut?: () => void;
 }) {
   const [switching, setSwitching] = useState<string | null>(null);
   const [error, setError] = useState('');
@@ -487,6 +490,8 @@ export function LeagueModal<T extends SessionLike>({
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState('');
+  // Asked in the Delete League pop-up: delete your own account with it (not in the admin's view).
+  const [deleteAccountToo, setDeleteAccountToo] = useState(false);
   // Join / Create open only when tapped (an invite link opens Join).
   const [openRow, setOpenRow] = useState<'join' | 'create' | null>(initialJoinCode ? 'join' : null);
 
@@ -682,7 +687,7 @@ export function LeagueModal<T extends SessionLike>({
               <button
                 type="button"
                 onClick={() => {
-                  if (canDelete) { setDeleteError(''); setDeleteOpen(true); }
+                  if (canDelete) { setDeleteError(''); setDeleteAccountToo(false); setDeleteOpen(true); }
                   else { setLeaveError(''); setLeaveOpen(true); }
                 }}
                 style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, border: '1px solid #f1d0cc', borderRadius: 14, padding: '10px 14px', background: '#fef6f5', color: '#b42318', fontSize: 14.5, fontWeight: 800, cursor: 'pointer' }}
@@ -745,7 +750,7 @@ export function LeagueModal<T extends SessionLike>({
               <div>
                 Are you sure you want to delete this league?{' '}
                 {activePlan.memberCount > 1
-                  ? <>It&apos;s deleted for all {activePlan.memberCount} members, with every pick, standing, payout and message in it. Members keep their accounts.</>
+                  ? <>It&apos;s deleted for all {activePlan.memberCount} members, with every pick, standing, payout and message in it. Members keep their accounts; they&apos;re signed out and told it was deleted the next time they sign in.</>
                   : <>Every pick, standing and payout in it is deleted.</>}
                 {activePlan.paidSeason ? ' The season pass is not refunded.' : ''} <b style={{ color: '#0f1720' }}>This can&apos;t be undone.</b>
               </div>
@@ -756,13 +761,28 @@ export function LeagueModal<T extends SessionLike>({
           busy={deleteBusy}
           danger
           error={deleteError}
+          // You can delete your own account in the same step (the admin's view of someone else's league can't).
+          extra={activeLeague.adminView ? null : (
+            <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 13.5, fontWeight: 700, color: '#b42318', cursor: 'pointer', lineHeight: 1.4 }}>
+              <input type="checkbox" checked={deleteAccountToo} disabled={deleteBusy} onChange={(event) => setDeleteAccountToo(event.target.checked)} style={{ marginTop: 2, width: 16, height: 16, flexShrink: 0 }} />
+              <span>Also delete my account (you&apos;re signed out, and your email can be used for a new account)</span>
+            </label>
+          )}
           onCancel={() => setDeleteOpen(false)}
           onConfirm={async () => {
             setDeleteBusy(true);
             setDeleteError('');
             try {
-              const payload = await postJson<T>('/api/leagues/delete', { leagueId: activeLeague.id, confirm: 'DELETE' });
+              const payload = await postJson<T & { signedOut?: boolean }>('/api/leagues/delete', {
+                leagueId: activeLeague.id,
+                confirm: 'DELETE',
+                deleteAccount: deleteAccountToo && !activeLeague.adminView,
+              });
               setDeleteOpen(false);
+              if (payload.signedOut) {
+                onSignedOut?.();
+                return;
+              }
               handleSession(payload);
             } catch (err) {
               setDeleteError(err instanceof Error ? err.message : 'Unable to delete the league.');

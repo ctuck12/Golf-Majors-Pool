@@ -22,9 +22,9 @@ import { SeasonSettingsModal } from './season-settings';
 import { currentTournamentMeta, effectiveLockTime } from '@/app/lib/tournament-config';
 import { EntryFeesModal, PayWinnersModal, VenmoFallbackNotice, VenmoModal, VenmoPrompt } from './venmo-ui';
 import { formatVenmo } from '@/app/lib/venmo';
-import { AlertCircle, CircleUserRound, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Eye, EyeOff, KeyRound, Layers, LogIn, LogOut, Mail, Settings, Smartphone, Trash2, UserPlus, UserRound, Wallet } from 'lucide-react';
+import { AlertCircle, CircleUserRound, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Eye, EyeOff, KeyRound, Layers, LogIn, LogOut, Mail, Settings, Smartphone, Trash2, Trophy, UserPlus, UserRound, Wallet } from 'lucide-react';
 import { FounderLeagueContext, TournamentTabName } from './tournament-wordmark';
-import { FOUNDER_POOL_ID, REGISTRATION_OPEN, SALARY_CAP, REQUIRED_GOLFERS, TOURNAMENTS, TOURNAMENT_TAB_LOGOS, TOURNAMENT_TAB_WORDMARKS, KNOCKOUT_TAB_LOGOS, TOURNAMENT_TAB_LOGO_HEIGHTS, TOURNAMENT_CARD_WIDTH, TOURNAMENT_CARD_HEIGHT, MAIN_TABS, REPORT_OPTIONS, REPORT_TOURNAMENT_SOLID, NO_SESSION_FLAGS, clearStoredMainTab, clearStoredSession, fieldStyle, type TournamentId, type ReportType, type PoolInfo, type SessionPayload } from './pool-data';
+import { FOUNDER_POOL_ID, REGISTRATION_OPEN, SALARY_CAP, REQUIRED_GOLFERS, TOURNAMENTS, TOURNAMENT_TAB_LOGOS, TOURNAMENT_TAB_WORDMARKS, KNOCKOUT_TAB_LOGOS, TOURNAMENT_TAB_LOGO_HEIGHTS, TOURNAMENT_CARD_WIDTH, TOURNAMENT_CARD_HEIGHT, MAIN_TABS, REPORT_OPTIONS, REPORT_TOURNAMENT_SOLID, fieldStyle, type TournamentId, type ReportType, type PoolInfo, type SessionPayload } from './pool-data';
 import { usePoolPage } from './pool-page-state';
 import { usePopupScrollLock } from './popup-scroll-lock';
 import { OPEN_HOW_TO_EVENT, TipSpot, TipsProvider } from './tips';
@@ -105,11 +105,9 @@ export default function Page() {
     error,
     setFeedRefreshNonce,
     sessionUser,
-    setSessionUser,
     pool,
     setPool,
     sessionFlags,
-    setSessionFlags,
     leagueModalOpen,
     setLeagueModalOpen,
     paywallMode,
@@ -117,7 +115,6 @@ export default function Page() {
     pendingJoinCode,
     setPendingJoinCode,
     poolEntries,
-    setPoolEntries,
     sessionLoading,
     authBusy,
     authError,
@@ -211,6 +208,8 @@ export default function Page() {
     handleLogin,
     handleLogout,
     confirmLogout,
+    handleSignedOutElsewhere,
+    dismissLeagueDeletedNotice,
     signOutConfirmOpen,
     setSignOutConfirmOpen,
     handleUpdateOwnPassword,
@@ -650,18 +649,7 @@ export default function Page() {
                     {accountPreferencesView === 'delete' ? (
                       <DeleteAccountForm
                         onCancel={() => setAccountPreferencesView('preferences')}
-                        onDeleted={() => {
-                          setAccountMenuOpen(false);
-                          setAccountPreferencesView('root');
-                          setSessionUser(null);
-                          setPool(null);
-                          setPoolEntries([]);
-                          setSessionFlags(NO_SESSION_FLAGS);
-                          clearStoredSession();
-                          clearStoredMainTab();
-                          setMainTab('Standings');
-                          setAuthMode('login');
-                        }}
+                        onDeleted={handleSignedOutElsewhere}
                       />
                     ) : null}
 
@@ -1320,6 +1308,7 @@ export default function Page() {
             seasonExpired: pool.seasonExpired ?? false,
           } : null}
           onOpenPaywall={setPaywallMode}
+          onSignedOut={handleSignedOutElsewhere}
         />
 
         {sessionUser && pool && !needsEmailCode && !needsPhone && !needsVenmo && !showVenmoSetup ? (
@@ -1666,6 +1655,22 @@ export default function Page() {
 
       </div>
     </div>
+    {/* A league they were in was deleted (they were signed out): say so once, after signing in. */}
+    {sessionUser?.leagueDeletedNotice && !sessionLoading ? (
+      <ConfirmPopup
+        title="Your league was deleted"
+        icon={<Trophy size={18} />}
+        message={
+          pool
+            ? <><b>{sessionUser.leagueDeletedNotice}</b> was deleted by its commissioner, with its picks and standings. You&apos;re now in <b>{pool.name}</b>. To join another league, open Leagues from the account menu.</>
+            : <><b>{sessionUser.leagueDeletedNotice}</b> was deleted by its commissioner, with its picks and standings. Your account is still here: join another league with its code (ask its commissioner), or start your own.</>
+        }
+        confirmLabel="OK"
+        hideCancel
+        onCancel={dismissLeagueDeletedNotice}
+        onConfirm={dismissLeagueDeletedNotice}
+      />
+    ) : null}
     {signOutConfirmOpen ? (
       <ConfirmPopup
         title="Sign out?"

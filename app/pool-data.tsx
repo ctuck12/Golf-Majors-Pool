@@ -927,6 +927,8 @@ export type AuthUser = {
   phone?: string | null;
   phoneDeclined?: boolean;
   tips?: { off: boolean; seen: string[] };
+  // A league they were in was deleted: say so once (then cleared via /api/account/league-notice).
+  leagueDeletedNotice?: string | null;
   // false until a new account enters its emailed code.
   emailVerified?: boolean;
   pastSeasons?: SeasonPicks['pastSeasons'];

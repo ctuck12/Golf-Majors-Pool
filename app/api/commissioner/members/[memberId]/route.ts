@@ -96,7 +96,10 @@ export async function PATCH(request: Request, context: { params: Promise<{ membe
   }
 }
 
-export async function DELETE(_request: Request, context: { params: Promise<{ memberId: string }> }) {
+// DELETE { deleteLeague?: boolean } → removes the member. When they're the league's only
+// commissioner, `deleteLeague` deletes the league for everyone; otherwise another member takes over.
+// `signedOut` means the requester removed themselves and their account went with it.
+export async function DELETE(request: Request, context: { params: Promise<{ memberId: string }> }) {
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   const session = await getSessionContext(token);
@@ -112,8 +115,16 @@ export async function DELETE(_request: Request, context: { params: Promise<{ mem
 
   try {
     const { memberId } = await context.params;
-    await deletePoolMember(session.user.id, memberId);
-    return NextResponse.json({ ok: true });
+    const body = (await request.json().catch(() => ({}))) as { deleteLeague?: unknown };
+    const result = await deletePoolMember(session.user.id, memberId, {
+      deleteLeague: body.deleteLeague === true,
+      asAdmin: session.isAppAdmin,
+    });
+    if (memberId === session.user.id && result?.deletedEmail) {
+      cookieStore.delete(SESSION_COOKIE_NAME);
+      return NextResponse.json({ ok: true, signedOut: true });
+    }
+    return NextResponse.json({ ok: true, signedOut: false });
   } catch (error) {
     return NextResponse.json(
       { error: error instanceof Error ? error.message : 'Unable to delete pool member.' },

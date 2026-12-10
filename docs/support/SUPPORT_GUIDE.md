@@ -126,7 +126,9 @@ they're the only commissioner of a league that has other members, the screen say
 checkbox, "Also delete <league> for all N members"; "Delete forever" stays off until they tick it.
 Their other choice is to make someone else commissioner first (Member Management → the member → "Make
 commissioner" → confirm). The original Golf Majors Pool league and the App Review demo league can't
-be deleted this way: there they must hand over the role. (Other "Free for life" leagues can be deleted.) If they ask us to do it instead and write from the address they sign in with, the agent sends
+be deleted this way: there they must hand over the role. (Other "Free for life" leagues can be deleted.)
+Once an account is deleted, its email is free: they (or anyone) can create a new account with it
+straight away. If they ask us to do it instead and write from the address they sign in with, the agent sends
 a confirmation link (`request-account-deletion`, §16): they open it and tap "Delete my account" within
 24 hours. The emailed link never deletes a league with other members: the commissioner hands over
 first (the agent can send a hand-over link, §12) or deletes the account in the app, where they can
@@ -164,13 +166,22 @@ The agent can also send a new code to the account's own address (§16).
   first ("You're the commissioner of <league>. Make another member commissioner before leaving.").
 - **Deleting a league (commissioners):** account menu → "Leagues" (or Commish → "Invite & Leagues")
   → "Delete League", the red button at the bottom of the panel → a "Delete this league?" pop-up that
-  names the league being viewed → "Delete <league>". It deletes the
-  league for everyone: every pick, standing, payout and message in it. Members keep their accounts and
-  move to another league they're in (or see the join/create screen if they have none). A paid season
+  names the league being viewed → "Delete League". The pop-up has a checkbox, "Also delete my account"
+  (not shown in the app admin's view of someone else's league): ticked, their account is deleted in the
+  same step and they land on Sign in. It deletes the
+  league for everyone: every pick, standing, payout and message in it. Members keep their accounts, but
+  are signed out straight away (an open app goes to Sign in within about a minute). The next time they
+  sign in, a "Your league was deleted" pop-up names the league; they move to another league they're in,
+  or see the join/create screen if they have none. A paid season
   pass is not refunded. The original Golf Majors Pool league can't be deleted, and the App Review demo
-  league can only be deleted by the app admin; any other league can, "Free for life" ones included. In Member
-  Management, a commissioner who tries "Delete member" on themselves is told how to delete the league
-  or their account instead.
+  league can only be deleted by the app admin; any other league can, "Free for life" ones included.
+- **Deleting the only commissioner in Member Management** (themselves, or anyone when the app admin
+  does it): the "Delete <name>?" (or "Remove yourself from <league>?") pop-up has a checkbox, "Also
+  delete <league> for all N members" (ticked to start with when they're the only member). Ticked, the
+  red button says "Delete League" and the league is deleted as above. Not ticked, the league stays and
+  the member who's been in it longest becomes commissioner (a league with no one left in it stays
+  empty). Either way, an account that's in no other league is deleted; someone who removes themselves
+  that way is signed out.
 - **App admin (Clayton):** Commish → App admin tools → "All Leagues". Each league, when opened, has
   "Delete <league>" at the bottom (any league but the original Golf Majors Pool league), and each member
   in its list has a trash can that deletes that person's account. "Delete an account" at the top finds

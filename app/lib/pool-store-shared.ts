@@ -38,6 +38,8 @@ export type PublicUser = {
   // false until a new account enters the code emailed to it (undefined = not tracked, e.g. Redis).
   emailVerified?: boolean;
   pastSeasons?: PastSeasonPicks;
+  // A league they were in that its commissioner (or the app admin) deleted: shown once, then cleared.
+  leagueDeletedNotice?: string | null;
 };
 
 export type PublicPoolEntry = {

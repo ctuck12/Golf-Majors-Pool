@@ -201,6 +201,9 @@ alter table users add column if not exists phone text;
 -- They tapped "Skip" on the add-your-mobile prompt: the app stops asking (a number is optional).
 alter table users add column if not exists phone_declined boolean not null default false;
 alter table users add column if not exists tips jsonb;
+-- The name of a league that was deleted while they were in it: shown once, the next time they
+-- sign in ("<league> was deleted"), then cleared.
+alter table users add column if not exists league_deleted_notice text;
 -- The time zone the member's phone reports, for evening reminders at their own 7 / 8 PM.
 alter table users add column if not exists time_zone text;
 alter table league_members add column if not exists phone text;

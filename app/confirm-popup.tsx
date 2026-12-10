@@ -16,6 +16,8 @@ export function ConfirmPopup({
   danger = false,
   icon,
   error,
+  extra,
+  hideCancel = false,
   onConfirm,
   onCancel,
 }: {
@@ -28,6 +30,10 @@ export function ConfirmPopup({
   // The header icon; a warning triangle by default.
   icon?: ReactNode;
   error?: string;
+  // Extra controls under the message (e.g. an "Also delete…" checkbox).
+  extra?: ReactNode;
+  // A notice with just the one button (OK).
+  hideCancel?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 }) {
@@ -62,11 +68,14 @@ export function ConfirmPopup({
         </div>
         <div style={{ padding: 16, display: 'grid', gap: 14 }}>
           {message ? <div style={{ fontSize: 14, color: '#334155', lineHeight: 1.55 }}>{message}</div> : null}
+          {extra}
           {error ? <div style={{ fontSize: 13, color: '#a61b1b', lineHeight: 1.45, background: '#fdf0ef', borderRadius: 10, padding: '8px 10px' }}>{error}</div> : null}
           <div style={{ display: 'flex', gap: 10 }}>
-            <button type="button" disabled={busy} onClick={onCancel} style={{ flex: 1, padding: '12px 0', borderRadius: 14, border: '1px solid #d7e0e8', background: '#fff', fontWeight: 800, fontSize: 14.5, cursor: 'pointer', color: '#173b63' }}>
-              Cancel
-            </button>
+            {hideCancel ? null : (
+              <button type="button" disabled={busy} onClick={onCancel} style={{ flex: 1, padding: '12px 0', borderRadius: 14, border: '1px solid #d7e0e8', background: '#fff', fontWeight: 800, fontSize: 14.5, cursor: 'pointer', color: '#173b63' }}>
+                Cancel
+              </button>
+            )}
             <button
               type="button"
               disabled={busy}

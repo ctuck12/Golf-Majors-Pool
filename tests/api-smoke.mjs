@@ -253,8 +253,11 @@ await check('one commissioner: hand over and back', async () => {
   let r = await call('admin', `/api/commissioner/members/${jar.bobId}`, 'PATCH', { role: 'commissioner' });
   assert.equal(r.status, 200, JSON.stringify(r.json));
   r = await call('admin', '/api/auth/session');
-  assert.equal(r.json.pool.role, 'member');
+  // Bob is now the league's one commissioner; the app admin keeps the commissioner's tools in
+  // every league they view (their own membership is a regular member's now).
+  assert.equal(r.json.pool.role, 'commissioner');
   assert.equal(r.json.pool.commissioners.length, 1);
+  assert.equal(r.json.pool.commissioners[0].id, jar.bobId);
   // Only the app admin opens picks and locks lineups (for every league at once).
   assert.equal((await call('bob', '/api/commissioner/lineup-lock', 'PATCH', { tournamentId: 'masters', picksOpen: true })).status, 403);
   assert.equal((await call('bob', '/api/commissioner/lineup-lock', 'PATCH', { tournamentId: 'masters', locked: true })).status, 403);

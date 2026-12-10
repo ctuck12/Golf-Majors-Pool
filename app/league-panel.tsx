@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { Check, ChevronDown, ChevronRight, Copy, KeyRound, Layers, LogOut, Plus, RefreshCw, Trash2, Trophy, Users, X } from 'lucide-react';
+import { AlertTriangle, Check, ChevronDown, ChevronRight, Copy, KeyRound, Layers, LogOut, Pencil, Plus, RefreshCw, Shuffle, Trash2, Trophy, Users, X } from 'lucide-react';
 import { formatPhone, formatPhoneInput, normalizePhone } from './lib/phone';
 import { DOWNLOAD_LINK } from './lib/pool-message';
 import { tierForLimit, type LeagueTier } from './lib/league-passes';
@@ -264,13 +264,17 @@ export function inviteTextFor(joinCode: string, leagueName: string) {
   return ['Golf Majors Pool', DOWNLOAD_LINK, `League Code: ${joinCode}`, `League Name: ${leagueName}`].join('\n');
 }
 
+// A random league code: 6 characters, leaving out ones that are easy to misread (0/O, 1/I/L).
+const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+function randomCode() {
+  const bytes = new Uint8Array(6);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => CODE_CHARS[b % CODE_CHARS.length]).join('');
+}
+
 function InviteBox<T extends SessionLike>({ joinCode, leagueName, onSession }: { joinCode: string; leagueName: string; onSession: (payload: T) => void }) {
   const [copied, setCopied] = useState(false);
-  // "New code": type your own, or leave it blank for a random one.
   const [newOpen, setNewOpen] = useState(false);
-  const [customCode, setCustomCode] = useState('');
-  const [newBusy, setNewBusy] = useState(false);
-  const [newError, setNewError] = useState('');
   const [newDone, setNewDone] = useState(false);
   // The "New code is live" note goes away after 5 seconds.
   useEffect(() => {
@@ -287,8 +291,6 @@ function InviteBox<T extends SessionLike>({ joinCode, leagueName, onSession }: {
       // Clipboard can be blocked; the code stays visible to copy by hand.
     }
   };
-  const typed = customCode.trim();
-  const typedOk = /^[A-Za-z0-9]{4,12}$/.test(typed);
 
   return (
     <div style={{ border: '1px solid #e4ebf2', borderRadius: 16, padding: 12, background: '#f7f9fc', display: 'grid', gap: 9 }}>
@@ -303,8 +305,8 @@ function InviteBox<T extends SessionLike>({ joinCode, leagueName, onSession }: {
         </button>
         <button
           type="button"
-          onClick={() => { setNewOpen((v) => !v); setNewError(''); setNewDone(false); setCustomCode(''); }}
-          style={{ ...secondaryButton, flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, padding: '9px 12px', whiteSpace: 'nowrap' }}
+          onClick={() => { setNewOpen((v) => !v); setNewDone(false); }}
+          style={{ ...secondaryButton, flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, padding: '9px 12px', whiteSpace: 'nowrap', ...(newOpen ? { borderColor: navy, color: navy, background: '#eef4fb' } : {}) }}
         >
           <RefreshCw size={15} /> New code
         </button>
@@ -313,48 +315,140 @@ function InviteBox<T extends SessionLike>({ joinCode, leagueName, onSession }: {
         <div style={{ fontSize: 12, fontWeight: 700, color: '#1f8d4e', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>New code is live. Old link no longer works.</div>
       ) : null}
       {newOpen ? (
-        <div style={{ display: 'grid', gap: 8, border: '1px solid #fcd9a0', background: '#fff8ee', borderRadius: 12, padding: 12 }}>
-          <div style={{ fontSize: 13, color: '#0f1720', lineHeight: 1.5 }}>
-            Make a new code? <b>{joinCode}</b> and every invite already sent will stop working. Current members stay in the league.
+        <NewCodeCard<T>
+          currentCode={joinCode}
+          onSession={onSession}
+          onCancel={() => setNewOpen(false)}
+          onSaved={() => { setNewOpen(false); setNewDone(true); }}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+// "New code": a random one (Shuffle for another) or one the commissioner types. The server checks
+// that no other league has it.
+function NewCodeCard<T extends SessionLike>({ currentCode, onSession, onCancel, onSaved }: {
+  currentCode: string;
+  onSession: (payload: T) => void;
+  onCancel: () => void;
+  onSaved: () => void;
+}) {
+  const [mode, setMode] = useState<'random' | 'custom'>('random');
+  const [random, setRandom] = useState(randomCode);
+  const [custom, setCustom] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const customOk = /^[A-Z0-9]{4,12}$/.test(custom);
+  const code = mode === 'random' ? random : custom;
+  const canSave = !busy && (mode === 'random' || customOk);
+
+  const save = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      onSession(await postJson<T>('/api/commissioner/join-code', { code }));
+      onSaved();
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Unable to change the code.';
+      // A random code someone else already has: just offer another.
+      if (mode === 'random' && /taken/i.test(message)) {
+        setRandom(randomCode());
+        setError('That one was taken, so here’s another. Tap Save code again.');
+      } else {
+        setError(message);
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const tab = (value: 'random' | 'custom', label: string, icon: ReactNode) => (
+    <button
+      type="button"
+      onClick={() => { setMode(value); setError(''); }}
+      style={{
+        flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '8px 10px', borderRadius: 10, border: 'none', cursor: 'pointer',
+        fontSize: 13.5, fontWeight: 800,
+        background: mode === value ? '#fff' : 'transparent',
+        color: mode === value ? navy : '#6b7b88',
+        boxShadow: mode === value ? '0 1px 4px rgba(15,23,32,0.12)' : 'none',
+      }}
+    >
+      {icon}{label}
+    </button>
+  );
+
+  return (
+    <div style={{ display: 'grid', gap: 12, background: '#fff', border: '1px solid #dbe5ef', borderRadius: 14, padding: 12, boxShadow: '0 6px 18px rgba(23,59,99,0.08)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <span style={{ width: 30, height: 30, borderRadius: 9, flexShrink: 0, display: 'grid', placeItems: 'center', background: '#eef4fb', color: navy }}>
+          <KeyRound size={16} />
+        </span>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontSize: 14.5, fontWeight: 900, color: '#0f1720' }}>Change league code</div>
+          <div style={{ fontSize: 11.5, color: '#7a8a99', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Members stay in the league</div>
+        </div>
+        <button type="button" aria-label="Close" onClick={onCancel} style={{ width: 28, height: 28, flexShrink: 0, borderRadius: '50%', border: '1px solid #e4ebf2', background: '#f7f9fc', color: '#5b6b79', display: 'grid', placeItems: 'center', cursor: 'pointer' }}>
+          <X size={14} />
+        </button>
+      </div>
+
+      <div style={{ display: 'flex', gap: 4, padding: 4, borderRadius: 13, background: '#eef2f6' }}>
+        {tab('random', 'Random', <Shuffle size={14} />)}
+        {tab('custom', 'Custom', <Pencil size={14} />)}
+      </div>
+
+      {mode === 'random' ? (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, border: '1.5px dashed #c9d6e3', borderRadius: 12, padding: '10px 10px 10px 14px', background: '#f7f9fc' }}>
+          <div style={{ flex: 1, minWidth: 0, fontSize: 22, fontWeight: 900, letterSpacing: '0.18em', color: '#0f1720', fontVariantNumeric: 'tabular-nums' }}>{random}</div>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => { setRandom(randomCode()); setError(''); }}
+            style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 6, border: '1px solid #d7e0e8', background: '#fff', borderRadius: 999, padding: '7px 12px', fontSize: 13, fontWeight: 800, color: navy, cursor: 'pointer' }}
+          >
+            <Shuffle size={14} /> Shuffle
+          </button>
+        </div>
+      ) : (
+        <div style={{ display: 'grid', gap: 6 }}>
+          <div style={{ position: 'relative' }}>
+            <input
+              value={custom}
+              onChange={(event) => { setCustom(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12)); setError(''); }}
+              placeholder="e.g. BIRDIES"
+              aria-label="Your league code"
+              autoCapitalize="characters"
+              autoCorrect="off"
+              autoComplete="off"
+              spellCheck={false}
+              autoFocus
+              style={{ ...inputStyle, fontSize: custom ? 20 : 16, fontWeight: custom ? 900 : 500, letterSpacing: custom ? '0.16em' : 'normal', paddingRight: 56 }}
+            />
+            <span style={{ position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%)', fontSize: 12, fontWeight: 700, color: customOk ? '#1f8d4e' : '#9aa9b6' }}>{custom.length}/12</span>
           </div>
-          <input
-            value={customCode}
-            onChange={(event) => { setCustomCode(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12)); setNewError(''); }}
-            placeholder="Your own code (optional)"
-            autoCapitalize="characters"
-            autoCorrect="off"
-            spellCheck={false}
-            style={{ ...inputStyle, letterSpacing: typed ? '0.12em' : undefined, fontWeight: typed ? 800 : 500 }}
-          />
-          <div style={{ fontSize: 12, color: '#5b6b79', lineHeight: 1.4 }}>4 to 12 letters and numbers. Leave it blank and we&apos;ll make one. Every code is used by one league only.</div>
-          {newError ? <div style={{ fontSize: 13, color: '#a61b1b' }}>{newError}</div> : null}
-          <div style={{ display: 'flex', gap: 8 }}>
-            <button type="button" onClick={() => setNewOpen(false)} style={{ ...secondaryButton, flex: 1 }}>
-              Cancel
-            </button>
-            <button
-              type="button"
-              disabled={newBusy || (typed !== '' && !typedOk)}
-              onClick={async () => {
-                setNewBusy(true);
-                setNewError('');
-                try {
-                  onSession(await postJson<T>('/api/commissioner/join-code', typed ? { code: typed } : {}));
-                  setNewOpen(false);
-                  setNewDone(true);
-                } catch (err) {
-                  setNewError(err instanceof Error ? err.message : 'Unable to change the code.');
-                } finally {
-                  setNewBusy(false);
-                }
-              }}
-              style={{ ...primaryButton(newBusy, typed !== '' && !typedOk), flex: 1 }}
-            >
-              {newBusy ? 'Changing…' : typed ? 'Use this code' : 'Make one for me'}
-            </button>
+          <div style={{ fontSize: 12, color: custom && !customOk ? '#a06000' : '#7a8a99' }}>
+            {custom && custom.length < 4 ? 'At least 4 characters' : '4 to 12 letters or numbers'}
           </div>
         </div>
-      ) : null}
+      )}
+
+      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 12, color: '#8a5300', background: '#fff6e8', borderRadius: 10, padding: '8px 10px', lineHeight: 1.4 }}>
+        <AlertTriangle size={14} style={{ flexShrink: 0, marginTop: 1 }} />
+        <span><b>{currentCode}</b> and invites already sent stop working.</span>
+      </div>
+
+      {error ? <div style={{ fontSize: 13, color: '#a61b1b', lineHeight: 1.4 }}>{error}</div> : null}
+
+      <div style={{ display: 'flex', gap: 8 }}>
+        <button type="button" onClick={onCancel} style={{ ...secondaryButton, flex: 1, padding: '10px 12px' }}>
+          Cancel
+        </button>
+        <button type="button" disabled={!canSave} onClick={() => void save()} style={{ ...primaryButton(busy, !canSave), flex: 1, padding: '10px 12px' }}>
+          {busy ? 'Saving…' : 'Save code'}
+        </button>
+      </div>
     </div>
   );
 }

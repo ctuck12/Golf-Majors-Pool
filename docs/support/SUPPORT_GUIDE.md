@@ -447,10 +447,12 @@ Key points:
   season standings in Reports → "Season Standings"; winners in Reports → "Hall of Champions".
 - Not playing a tournament (e.g. The Open)? Admin → "Tournaments This Season" → Skipped, before its picks
   lock. See §7 "Which tournaments a league plays".
-- New join code: Leagues → "New code" → type their own code (4–12 letters and numbers; shown in
-  capitals) and "Use this code", or leave it blank and "Make one for me" for a random one. Old codes and
-  links stop working; current members are unaffected. No two leagues can have the same code: a code
-  that's in use gets "That code is taken by another league. Try a different one." A green "New code is live. Old link no longer works." shows for 5 seconds.
+- New join code: Leagues → "New code" opens a "Change league code" card with two tabs. "Random" shows
+  a new 6-character code ("Shuffle" for another); "Custom" lets them type their own (4–12 letters and
+  numbers, shown in capitals, with a count like "7/12"). Then "Save code". Old codes and invites stop
+  working; current members are unaffected. No two leagues can have the same code: a custom code in use
+  gets "That code is taken by another league. Try a different one." (a random one that's taken is
+  swapped for another automatically). A green "New code is live. Old link no longer works." shows for 5 seconds.
 - Step down: Member Management → the member → "Make commissioner" → "Make commissioner" in the
   confirmation popup. "Every league has one commissioner. Hand the role to another member instead." means they
   tried to remove the role without handing it over. If the commissioner asks us to do it (from the

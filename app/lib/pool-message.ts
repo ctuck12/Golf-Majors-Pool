@@ -83,7 +83,7 @@ function payoutLine(input: PoolMessageInput): string | null {
 // left out when not set, with blank lines between the groups.
 export function buildPoolMessage(input: PoolMessageInput) {
   const lines: string[] = [];
-  lines.push(`⛳ ${input.leagueName}`);
+  lines.push('⛳ Golf Majors Pool');
   lines.push(`${input.tournamentName} picks are open!`);
   lines.push('');
   lines.push(`Pick ${input.rosterSize} golfers under ${formatMoney(input.salaryCap)}`);
@@ -99,7 +99,9 @@ export function buildPoolMessage(input: PoolMessageInput) {
   const payouts = payoutLine(input);
   if (payouts) lines.push(payouts, '');
   lines.push(`📲 ${DOWNLOAD_LINK}`);
-  if (input.joinCode) lines.push('', `New? Create an account & use code: ${input.joinCode}`);
+  if (input.joinCode) {
+    lines.push('', 'New? Create an account & join league', `League Code: ${input.joinCode}`, `League Name: ${input.leagueName}`);
+  }
   lines.push('');
   lines.push('Good luck!');
   return lines.join('\n');
@@ -108,13 +110,15 @@ export function buildPoolMessage(input: PoolMessageInput) {
 // "Last call": a short nudge for members who still haven't made their picks, before picks lock.
 export function buildLastCallMessage(input: Pick<PoolMessageInput, 'tournamentName' | 'leagueName' | 'lockAtIso' | 'timeZone' | 'joinCode'>) {
   const lines: string[] = [];
-  lines.push(`⛳ ${input.leagueName}`);
+  lines.push('⛳ Golf Majors Pool');
   lines.push(`⏰ Last call for ${input.tournamentName} picks!`);
   lines.push('');
   if (input.lockAtIso) lines.push(`🔒 Locks ${formatLockTime(input.lockAtIso, input.timeZone)}`);
   lines.push(`You haven't made your picks yet. Get them in before the deadline!`);
   lines.push('');
   lines.push(`📲 ${DOWNLOAD_LINK}`);
-  if (input.joinCode) lines.push('', `New? Create an account & use code: ${input.joinCode}`);
+  if (input.joinCode) {
+    lines.push('', 'New? Create an account & join league', `League Code: ${input.joinCode}`, `League Name: ${input.leagueName}`);
+  }
   return lines.join('\n');
 }

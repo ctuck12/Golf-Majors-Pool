@@ -142,7 +142,11 @@ export function useOutreach(tournamentId: string, kind: OutreachKind = 'open') {
 
   const refresh = useCallback(async () => {
     try {
-      const next = await call({ tournamentId, kind });
+      // One quiet retry: a single dropped request (a weak signal, a server hiccup) shouldn't show an error.
+      const next = await call({ tournamentId, kind }).catch(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        return call({ tournamentId, kind });
+      });
       setStatus(next);
       setError('');
     } catch (err) {

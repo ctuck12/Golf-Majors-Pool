@@ -106,7 +106,7 @@ the account's own address (§16).
 - "Leagues" → switch, join, invite, leave.
 - "Contact us" → opens an email to support with their support reference.
 - "Privacy Policy" and "Terms of Use" links sit under "Sign out", with a small line below them saying the app is not affiliated with or endorsed by the PGA TOUR, the Masters, the PGA of America, the USGA or The R&A (the Terms of Use say the same under "Scores and data"). If someone asks whether we're official or connected to a tour or tournament: no, it's an independent app.
-- Mobile number: optional. Entered at sign-up, or later in Leagues → Your account → "Mobile number"
+- Mobile number: optional. Entered at sign-up, or later in Leagues → the "Mobile number" tile
   (add, change or "Remove"). Accounts a commissioner added without one see the "Add your mobile number"
   screen once ("Skip for now" stops it). Only commissioners of their leagues see it.
 - **Email can't be changed in the app.** If they write from the address they sign in with, the agent
@@ -146,8 +146,8 @@ The agent can also send a new code to the account's own address (§16).
 
 ## 6. Joining a league
 
-- Join by entering the code under account menu → "Leagues" → "Join a league" ("Have a code from a
-  commissioner?") → "Join League", or by opening the invite link the commissioner sent
+- Join by entering the code under account menu → "Leagues" → "Join a league" (a tile under "More
+  leagues & your account", "Have a code?") → "Join League", or by opening the invite link the commissioner sent
   (`golfmajorspool.com/?join=CODE`). New users can enter the code while creating their account.
 - **"That pool join code was not recognized."** — the code is wrong or the commissioner made a new
   one (old codes stop working). Ask the commissioner for the current code or link.
@@ -158,12 +158,13 @@ The agent can also send a new code to the account's own address (§16).
   needs to renew it.
 - You can be in several leagues. Account menu → "Leagues" lists "Your leagues" with "Switch" next to
   each; the app shows one league at a time.
-- Leaving: account menu → "Leagues" → "Leave <league>" → "Tap again to leave <league>". Their picks in
+- Leaving: account menu → "Leagues" → "Leave League" at the bottom → a "Leave <league>?" pop-up →
+  "Leave league". Their picks in
   that league are removed; they can rejoin with the code. A commissioner must hand off the role
   first ("You're the commissioner of <league>. Make another member commissioner before leaving.").
-- **Deleting a league (commissioners):** Commish tab → scroll to the bottom → "Delete league" section →
-  "Delete <league>" → a "Delete <league>?" pop-up → "Delete league". (The same button is also at the
-  bottom of account menu → "Leagues".) It deletes the
+- **Deleting a league (commissioners):** account menu → "Leagues" (or Commish → "Invite & Leagues")
+  → "Delete League", the red button at the bottom of the panel → a "Delete this league?" pop-up that
+  names the league being viewed → "Delete <league>". It deletes the
   league for everyone: every pick, standing, payout and message in it. Members keep their accounts and
   move to another league they're in (or see the join/create screen if they have none). A paid season
   pass is not refunded. The original Golf Majors Pool league can't be deleted, and the App Review demo
@@ -396,7 +397,7 @@ Point commissioners to the "Commissioner Guide" tile at the top of the Commish t
   Mobile and Venmo are optional (Venmo only shows in leagues with Venmo on). Errors appear in red in
   the popup; on success it closes and shows "Member added." A person added without a mobile number is
   asked for one the first time they open the app.
-- "Invite & Leagues" — the league code, "Copy invite link", "Copy code", and "Make a new code".
+- "Invite & Leagues" — the league code, "Copy invite link", "Copy code", and "New code".
 - "Message Your Pool" — the tournament-week text ("Picks are open" / "Last call ⏰"), as a group text,
   one by one, or an app notification; shows who opened the app.
 - "Pool Announcement" — a quick update to everyone (app notification + pop-up). Up to 3 per league per
@@ -425,7 +426,7 @@ Key points:
   season standings in Reports → "Season Standings"; winners in Reports → "Hall of Champions".
 - Not playing a tournament (e.g. The Open)? Admin → "Tournaments This Season" → Skipped, before its picks
   lock. See §7 "Which tournaments a league plays".
-- New join code: "Make a new code" in Invite & Leagues — old codes and links stop working, current
+- New join code: "New code" in Invite & Leagues — old codes and links stop working, current
   members are unaffected.
 - Step down: Member Management → the member → "Make commissioner" → "Make commissioner" in the
   confirmation popup. "Every league has one commissioner. Hand the role to another member instead." means they
@@ -547,8 +548,8 @@ and is made by `scripts/help-shots.mjs`.
 | `account-button` | the person icon, top right | first step for anything in the member's menu (not for commissioners: they use the Commish tab) |
 | `account-menu` *(out of date: no not-affiliated line under the links)* | the menu: 1 Leagues, 2 Settings | switching/joining leagues; display name, password, delete account |
 | `member-venmo` | Venmo in that menu | "How do I add/change my Venmo?" (only in leagues that use Venmo) |
-| `switch-league` | Leagues panel, "Your leagues" list | "How do I switch to my other league?" |
-| `join-league` | Leagues panel, "Join a league" | "Where do I enter the code?" |
+| `switch-league` *(out of date: the Leagues panel was made compact)* | Leagues panel, "Your leagues" list | "How do I switch to my other league?" |
+| `join-league` *(out of date: "Join a league" is now a tile)* | Leagues panel, "Join a league" | "Where do I enter the code?" |
 
 Members reach the Leagues panel from the person icon → Leagues; commissioners from Commish → Invite &
 Leagues. Pair `account-button` with `account-menu`, `member-venmo`, `switch-league` or `join-league`

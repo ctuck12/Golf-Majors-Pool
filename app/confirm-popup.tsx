@@ -29,7 +29,8 @@ export function ConfirmPopup({
   if (typeof document === 'undefined') return null;
   return createPortal(
     <div
-      onClick={busy ? undefined : onCancel}
+      // Tapping outside closes just this pop-up, not a panel it was opened from.
+      onClick={(e) => { e.stopPropagation(); if (!busy) onCancel(); }}
       style={{ position: 'fixed', inset: 0, background: 'rgba(9,20,34,0.62)', backdropFilter: 'blur(7px)', WebkitBackdropFilter: 'blur(7px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, zIndex: 4000 }}
     >
       <div

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Check, ChevronDown, ChevronRight, Copy, KeyRound, Layers, LogOut, Plus, RefreshCw, Smartphone, Trash2, Trophy, Users, X } from 'lucide-react';
 import { formatPhone, formatPhoneInput, normalizePhone } from './lib/phone';
 import { PUBLIC_SITE } from './lib/pool-message';
@@ -11,6 +11,10 @@ import { ConfirmPopup } from './confirm-popup';
 
 // The original Golf Majors Pool league can't be deleted.
 const ORIGINAL_LEAGUE_ID = 'golf-majors-pool';
+// The smallest the Leagues panel is shrunk to fit a short screen (below this it scrolls instead).
+const FIT_MIN = 0.74;
+// The narrowest the Leagues panel is laid out; a narrower screen shows it shrunk.
+const LAYOUT_MIN = 350;
 
 // League screens: the gate shown to a signed-in user who isn't in a league yet, and the
 // "Leagues" panel (switch, join, create, invite, delete account). Both talk to the API and hand
@@ -47,16 +51,16 @@ const primaryButton = (busy: boolean, disabled = false): CSSProperties => ({
 });
 
 // A tappable row that opens a form under it (Join a league, Create a league).
-function ActionRow({ icon, title, sub, open, onToggle, children }: { icon: ReactNode; title: string; sub: string; open: boolean; onToggle: () => void; children: ReactNode }) {
+function ActionRow({ icon, title, sub, open, onToggle, children, compact = false }: { icon: ReactNode; title: string; sub: string; open: boolean; onToggle: () => void; children: ReactNode; compact?: boolean }) {
   return (
     <div style={{ border: open ? `1.5px solid ${navy}` : '1px solid #e4ebf2', borderRadius: 16, background: '#fff', overflow: 'hidden' }}>
       <button
         type="button"
         onClick={onToggle}
         aria-expanded={open}
-        style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '11px 12px', background: open ? '#f4f8fc' : '#fff', border: 'none', cursor: 'pointer', textAlign: 'left', font: 'inherit' }}
+        style={{ width: '100%', display: 'flex', alignItems: 'center', gap: compact ? 10 : 12, padding: compact ? '8px 10px' : '11px 12px', background: open ? '#f4f8fc' : '#fff', border: 'none', cursor: 'pointer', textAlign: 'left', font: 'inherit' }}
       >
-        <span style={{ width: 34, height: 34, borderRadius: 10, background: '#edf3fa', color: navy, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{icon}</span>
+        <span style={{ width: compact ? 30 : 34, height: compact ? 30 : 34, borderRadius: compact ? 9 : 10, background: '#edf3fa', color: navy, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{icon}</span>
         <span style={{ flex: 1, minWidth: 0 }}>
           <span style={{ display: 'block', fontSize: 14.5, fontWeight: 800, color: '#0f1720' }}>{title}</span>
           <span style={{ display: 'block', fontSize: 12, color: '#6b7b88', marginTop: 1 }}>{sub}</span>
@@ -85,7 +89,7 @@ const sectionLabel: CSSProperties = {
   fontWeight: 800,
   color: '#7a8a99',
   letterSpacing: '0.08em',
-  margin: '0 0 8px 4px',
+  margin: '0 0 6px 4px',
 };
 
 async function postJson<T extends SessionLike>(url: string, body: unknown, method = 'POST'): Promise<T> {
@@ -278,35 +282,35 @@ function InviteBox<T extends SessionLike>({ joinCode, onSession }: { joinCode: s
   };
 
   return (
-    <div style={{ border: '1px solid #e4ebf2', borderRadius: 16, padding: 14, background: '#f7f9fc', display: 'grid', gap: 12 }}>
+    <div style={{ border: '1px solid #e4ebf2', borderRadius: 16, padding: 12, background: '#f7f9fc', display: 'grid', gap: 9 }}>
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 }}>
         <div style={{ fontSize: 11, textTransform: 'uppercase', fontWeight: 800, letterSpacing: '0.04em', color: '#5b6b79' }}>League code</div>
-        <div style={{ fontSize: 20, fontWeight: 900, letterSpacing: '0.14em', color: '#0f1720' }}>{joinCode}</div>
+        <div style={{ fontSize: 18, fontWeight: 900, letterSpacing: '0.14em', color: '#0f1720' }}>{joinCode}</div>
       </div>
       <div style={{ display: 'flex', gap: 8 }}>
-        <button type="button" onClick={() => void copy('link')} style={{ ...primaryButton(false), flex: 1.4, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, padding: '11px 12px' }}>
+        <button type="button" onClick={() => void copy('link')} style={{ ...primaryButton(false), flex: 1.4, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, padding: '9px 12px' }}>
           {copied === 'link' ? <Check size={16} /> : <Copy size={16} />}
           {copied === 'link' ? 'Link copied' : 'Copy invite link'}
         </button>
-        <button type="button" onClick={() => void copy('code')} style={{ ...secondaryButton, flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, padding: '11px 12px' }}>
+        <button type="button" onClick={() => void copy('code')} style={{ ...secondaryButton, flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, padding: '9px 12px' }}>
           {copied === 'code' ? <Check size={16} /> : <Copy size={16} />}
           {copied === 'code' ? 'Copied' : 'Copy code'}
         </button>
-      </div>
-      <div style={{ fontSize: 12, color: '#5b6b79', lineHeight: 1.45 }}>
-        Friends open the link, or enter the code after signing up.
       </div>
       {newDone ? (
         <div style={{ fontSize: 12, fontWeight: 700, color: '#1f8d4e' }}>New code is live. Share the new link; the old one no longer works.</div>
       ) : null}
       {!confirmNew ? (
-        <button
-          type="button"
-          onClick={() => { setConfirmNew(true); setNewError(''); setNewDone(false); }}
-          style={{ justifySelf: 'start', background: 'none', border: 'none', padding: 0, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, fontWeight: 700, color: '#4b5d70' }}
-        >
-          <RefreshCw size={13} /> Make a new code
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+          <div style={{ fontSize: 12, color: '#5b6b79', lineHeight: 1.4 }}>Friends open the link, or enter the code.</div>
+          <button
+            type="button"
+            onClick={() => { setConfirmNew(true); setNewError(''); setNewDone(false); }}
+            style={{ flexShrink: 0, background: 'none', border: 'none', padding: 0, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12.5, fontWeight: 700, color: '#4b5d70' }}
+          >
+            <RefreshCw size={13} /> New code
+          </button>
+        </div>
       ) : (
         <div style={{ display: 'grid', gap: 8, border: '1px solid #fcd9a0', background: '#fff8ee', borderRadius: 12, padding: 12 }}>
           <div style={{ fontSize: 13, color: '#0f1720', lineHeight: 1.5 }}>
@@ -357,22 +361,27 @@ function PlanBox({
   return (
     <div>
       <div style={sectionLabel}>This league&apos;s plan</div>
-      <div style={{ border: `1px solid ${plan.seasonExpired ? '#e7a3a3' : '#e4ebf2'}`, borderRadius: 16, padding: 14, background: plan.seasonExpired ? '#fbf1f1' : '#f7f9fc', display: 'grid', gap: 10 }}>
-        <div style={{ fontSize: 15, fontWeight: 800, color: '#0f1720' }}>
-          {plan.memberLimit ? `Up to ${plan.memberLimit} members` : 'No member limit'} · {plan.memberCount} joined
-        </div>
-        <div style={{ fontSize: 13, color: plan.seasonExpired ? '#a61b1b' : '#5b6b79' }}>
-          {plan.seasonExpired
-            ? `Season pass expired${plan.paidSeason ? ` (was ${plan.paidSeason})` : ''}. Members can't join or make picks until it's renewed.`
-            : `Paid for the ${plan.paidSeason} season.${full ? ' The league is full.' : ''}`}
+      <div style={{ border: `1px solid ${plan.seasonExpired ? '#e7a3a3' : '#e4ebf2'}`, borderRadius: 16, padding: '10px 12px', background: plan.seasonExpired ? '#fbf1f1' : '#f7f9fc', display: 'grid', gap: 8 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: 14.5, fontWeight: 800, color: '#0f1720' }}>
+              {plan.memberLimit ? `Up to ${plan.memberLimit} members` : 'No member limit'} · {plan.memberCount} joined
+            </div>
+            <div style={{ marginTop: 1, fontSize: 12.5, color: plan.seasonExpired ? '#a61b1b' : '#5b6b79' }}>
+              {plan.seasonExpired
+                ? `Season pass expired${plan.paidSeason ? ` (was ${plan.paidSeason})` : ''}. Members can't join or make picks until it's renewed.`
+                : `Paid for the ${plan.paidSeason} season.${full ? ' The league is full.' : ''}`}
+            </div>
+          </div>
+          {!plan.seasonExpired && tier && tier < 100 ? (
+            <button type="button" onClick={() => onOpenPaywall({ kind: 'upgrade', leagueId: plan.id, leagueName: plan.name, currentTier: tier as LeagueTier, memberCount: plan.memberCount })} style={{ ...(full ? primaryButton(false) : secondaryButton), flexShrink: 0, padding: '8px 12px', fontSize: 13 }}>
+              Upgrade
+            </button>
+          ) : null}
         </div>
         {plan.seasonExpired ? (
           <button type="button" onClick={() => onOpenPaywall({ kind: 'renew', leagueId: plan.id, leagueName: plan.name, memberCount: plan.memberCount })} style={primaryButton(false)}>
             Renew for this season
-          </button>
-        ) : tier && tier < 100 ? (
-          <button type="button" onClick={() => onOpenPaywall({ kind: 'upgrade', leagueId: plan.id, leagueName: plan.name, currentTier: tier as LeagueTier, memberCount: plan.memberCount })} style={full ? primaryButton(false) : secondaryButton}>
-            Upgrade member limit
           </button>
         ) : null}
       </div>
@@ -473,7 +482,7 @@ export function LeagueModal<T extends SessionLike>({
 }) {
   const [switching, setSwitching] = useState<string | null>(null);
   const [error, setError] = useState('');
-  const [leaveConfirm, setLeaveConfirm] = useState(false);
+  const [leaveOpen, setLeaveOpen] = useState(false);
   const [leaveBusy, setLeaveBusy] = useState(false);
   const [leaveError, setLeaveError] = useState('');
   // The commissioner's "Delete league" (asks in a pop-up first).
@@ -482,6 +491,38 @@ export function LeagueModal<T extends SessionLike>({
   const [deleteError, setDeleteError] = useState('');
   // Join / Create open only when tapped (an invite link opens Join).
   const [openRow, setOpenRow] = useState<'join' | 'create' | 'phone' | null>(initialJoinCode ? 'join' : null);
+
+  // With nothing opened, the whole panel fits on one screen: it's laid out compactly, and on a
+  // short screen it's shrunk to fit (down to FIT_MIN; below that it scrolls). An opened form
+  // (Join, Create, Mobile number) shows full size and scrolls.
+  const panelRef = useRef<HTMLDivElement>(null);
+  const roomRef = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState({ scale: 1, width: 440, room: 0, natural: 0 });
+  useLayoutEffect(() => {
+    if (!open) return;
+    const measure = () => {
+      const panel = panelRef.current;
+      const roomEl = roomRef.current;
+      if (!panel || !roomEl) return;
+      const room = roomEl.offsetHeight;
+      // Laid out at least LAYOUT_MIN wide (narrower squeezes the buttons), then shrunk to the screen.
+      const space = window.innerWidth - 32;
+      const width = Math.max(LAYOUT_MIN, Math.min(440, space));
+      const widthScale = Math.min(1, space / width);
+      const natural = panel.scrollHeight;
+      const heightScale = openRow === null && natural * widthScale > room ? Math.max(FIT_MIN, room / natural) : 1;
+      const scale = Math.min(widthScale, heightScale);
+      setFit((f) => (f.scale === scale && f.width === width && f.room === room && f.natural === natural ? f : { scale, width, room, natural }));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    if (panelRef.current?.firstElementChild) observer.observe(panelRef.current.firstElementChild);
+    window.addEventListener('resize', measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [open, openRow, leagues.length]);
 
   if (!open) return null;
 
@@ -492,30 +533,42 @@ export function LeagueModal<T extends SessionLike>({
     onClose();
   };
 
+  const { scale } = fit;
+  // The panel is laid out at full size and drawn scaled; the box around it takes the scaled size.
+  const panelMax = fit.room ? fit.room / scale : undefined;
+  const shownHeight = fit.room ? Math.min(fit.natural || fit.room, fit.room / scale) * scale : undefined;
+  const canDelete = !!activeLeague && isCommissioner && activePlan?.id === activeLeague.id && activeLeague.id !== ORIGINAL_LEAGUE_ID;
+  const canLeave = !!activeLeague && !isCommissioner;
+
   return (
     <div
       onClick={onClose}
       style={{ position: 'fixed', inset: 0, background: 'rgba(9,20,34,0.62)', backdropFilter: 'blur(7px)', WebkitBackdropFilter: 'blur(7px)', zIndex: 950, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}
     >
+      {/* The room the panel has (the screen less margins and the phone's safe areas). */}
+      <div ref={roomRef} aria-hidden="true" style={{ position: 'absolute', top: 0, left: 0, width: 1, height: 'calc(100svh - 32px - var(--safe-y))', visibility: 'hidden', pointerEvents: 'none' }} />
+      <div style={{ width: fit.width * scale, height: shownHeight, flexShrink: 0, position: 'relative' }}>
       <div
+        ref={panelRef}
         onClick={(event) => event.stopPropagation()}
-        style={{ width: 'min(440px, calc(100vw - 32px))', maxHeight: 'calc(100svh - 32px - var(--safe-y))', overflowY: 'auto', background: '#fff', borderRadius: 22, border: '1px solid rgba(23, 59, 99, 0.10)', boxShadow: '0 24px 60px rgba(9,34,51,0.32), 0 4px 14px rgba(9,34,51,0.10)' }}
+        style={{ width: fit.width, maxHeight: panelMax ?? 'calc(100svh - 32px - var(--safe-y))', overflowY: 'auto', background: '#fff', borderRadius: 22, border: '1px solid rgba(23, 59, 99, 0.10)', boxShadow: '0 24px 60px rgba(9,34,51,0.32), 0 4px 14px rgba(9,34,51,0.10)', transform: scale === 1 ? undefined : `scale(${scale})`, transformOrigin: 'top left', boxSizing: 'border-box' }}
       >
-        <div style={{ position: 'relative', overflow: 'hidden', background: 'linear-gradient(135deg, #10294a 0%, #173b63 45%, #2f5f96 100%)', color: '#fff', padding: '16px 16px 16px 18px', display: 'flex', alignItems: 'center', gap: 12 }}>
+       <div>
+        <div style={{ position: 'relative', overflow: 'hidden', background: 'linear-gradient(135deg, #10294a 0%, #173b63 45%, #2f5f96 100%)', color: '#fff', padding: '12px 14px 12px 16px', display: 'flex', alignItems: 'center', gap: 12 }}>
           <div style={{ position: 'absolute', right: -40, top: -50, width: 150, height: 150, borderRadius: '50%', background: 'radial-gradient(circle, rgba(90,190,255,0.28) 0%, rgba(90,190,255,0) 70%)', pointerEvents: 'none' }} />
-          <div style={{ position: 'relative', width: 44, height: 44, borderRadius: '50%', flexShrink: 0, display: 'grid', placeItems: 'center', background: 'linear-gradient(135deg, #5abeff 0%, #2f7fd0 100%)', border: '2px solid rgba(255,255,255,0.55)', boxShadow: '0 6px 16px rgba(0,0,0,0.25)' }}>
-            <Layers size={20} />
+          <div style={{ position: 'relative', width: 38, height: 38, borderRadius: '50%', flexShrink: 0, display: 'grid', placeItems: 'center', background: 'linear-gradient(135deg, #5abeff 0%, #2f7fd0 100%)', border: '2px solid rgba(255,255,255,0.55)', boxShadow: '0 6px 16px rgba(0,0,0,0.25)' }}>
+            <Layers size={18} />
           </div>
           <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 18, fontWeight: 900, lineHeight: 1.15 }}>Leagues</div>
-            <div style={{ marginTop: 3, fontSize: 12.5, color: 'rgba(255,255,255,0.72)' }}>Switch, join or invite</div>
+            <div style={{ fontSize: 17, fontWeight: 900, lineHeight: 1.15 }}>Leagues</div>
+            <div style={{ marginTop: 2, fontSize: 12, color: 'rgba(255,255,255,0.72)' }}>Switch, join or invite</div>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" style={{ position: 'relative', background: 'rgba(255,255,255,0.14)', border: '1px solid rgba(255,255,255,0.2)', color: '#fff', borderRadius: 999, width: 32, height: 32, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+          <button type="button" onClick={onClose} aria-label="Close" style={{ position: 'relative', background: 'rgba(255,255,255,0.14)', border: '1px solid rgba(255,255,255,0.2)', color: '#fff', borderRadius: 999, width: 30, height: 30, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
             <X size={16} />
           </button>
         </div>
 
-        <div style={{ padding: 14, display: 'grid', gap: 18 }}>
+        <div style={{ padding: 12, display: 'grid', gap: 12 }}>
           {leagues.length > 0 ? (
             <div>
               <div style={sectionLabel}>Your leagues</div>
@@ -541,19 +594,19 @@ export function LeagueModal<T extends SessionLike>({
                       style={{
                         width: '100%',
                         textAlign: 'left',
-                        padding: '11px 12px',
+                        padding: '8px 10px',
                         border: 'none',
                         borderTop: i ? '1px solid #eef2f6' : 'none',
                         background: active ? '#f4f8fc' : '#fff',
                         cursor: active ? 'default' : 'pointer',
                         display: 'flex',
                         alignItems: 'center',
-                        gap: 12,
+                        gap: 10,
                         font: 'inherit',
                       }}
                     >
-                      <span style={{ width: 34, height: 34, borderRadius: 10, flexShrink: 0, display: 'grid', placeItems: 'center', background: active ? navy : '#edf3fa', color: active ? '#fff' : navy }}>
-                        <Trophy size={17} />
+                      <span style={{ width: 30, height: 30, borderRadius: 9, flexShrink: 0, display: 'grid', placeItems: 'center', background: active ? navy : '#edf3fa', color: active ? '#fff' : navy }}>
+                        <Trophy size={16} />
                       </span>
                       <span style={{ flex: 1, minWidth: 0 }}>
                         <span style={{ display: 'block', fontSize: 14.5, fontWeight: 800, color: '#0f1720', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{league.name}</span>
@@ -589,113 +642,123 @@ export function LeagueModal<T extends SessionLike>({
             </div>
           ) : null}
 
+          {/* Join, Create and Mobile number sit side by side; the one tapped opens its form below. */}
           <div>
-            <div style={sectionLabel}>More leagues</div>
-            <div style={{ display: 'grid', gap: 8 }}>
-              <ActionRow icon={<KeyRound size={18} />} title="Join a league" sub="Have a code from a commissioner?" open={openRow === 'join'} onToggle={() => setOpenRow((r) => (r === 'join' ? null : 'join'))}>
-                <JoinForm<T> initialCode={initialJoinCode} onSession={handleSession} />
-              </ActionRow>
-              {canCreateLeague ? (
-                <ActionRow icon={<Plus size={18} />} title="Create a league" sub="Start your own pool and invite friends" open={openRow === 'create'} onToggle={() => setOpenRow((r) => (r === 'create' ? null : 'create'))}>
-                  <CreateForm<T> onSession={handleSession} />
-                </ActionRow>
-              ) : (
-                <ActionRow icon={<Plus size={18} />} title="Create a league" sub="Start your own pool and invite friends" open={false} onToggle={() => { onClose(); onOpenPaywall({ kind: 'create' }); }}>
-                  {null}
-                </ActionRow>
-              )}
+            <div style={sectionLabel}>More leagues &amp; your account</div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
+              {([
+                { key: 'join', icon: <KeyRound size={17} />, title: 'Join a league', sub: 'Have a code?' },
+                { key: 'create', icon: <Plus size={17} />, title: 'Create a league', sub: 'Start your own' },
+                { key: 'phone', icon: <Smartphone size={17} />, title: 'Mobile number', sub: phone ? formatPhone(phone) : 'Optional' },
+              ] as const).map((tile) => {
+                const on = openRow === tile.key;
+                return (
+                  <button
+                    key={tile.key}
+                    type="button"
+                    aria-expanded={on}
+                    onClick={() => {
+                      if (tile.key === 'create' && !canCreateLeague) { onClose(); onOpenPaywall({ kind: 'create' }); return; }
+                      setOpenRow((r) => (r === tile.key ? null : tile.key));
+                    }}
+                    style={{ border: on ? `1.5px solid ${navy}` : '1px solid #e4ebf2', borderRadius: 14, background: on ? '#f4f8fc' : '#fff', padding: '9px 6px 8px', cursor: 'pointer', display: 'grid', justifyItems: 'center', gap: 4, textAlign: 'center', font: 'inherit', minWidth: 0 }}
+                  >
+                    <span style={{ width: 30, height: 30, borderRadius: 9, background: '#edf3fa', color: navy, display: 'grid', placeItems: 'center' }}>{tile.icon}</span>
+                    <span style={{ fontSize: 12.5, fontWeight: 800, color: '#0f1720', lineHeight: 1.2 }}>{tile.title}</span>
+                    <span style={{ fontSize: 11, color: '#6b7b88', lineHeight: 1.2, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{tile.sub}</span>
+                  </button>
+                );
+              })}
             </div>
-          </div>
-
-          <div>
-            <div style={sectionLabel}>Your account</div>
-            <ActionRow icon={<Smartphone size={18} />} title="Mobile number" sub={phone ? formatPhone(phone) : 'Not added (optional)'} open={openRow === 'phone'} onToggle={() => setOpenRow((r) => (r === 'phone' ? null : 'phone'))}>
-              <PhoneForm<T> phone={phone} onSession={handleSession} />
-            </ActionRow>
-          </div>
-
-          {/* Members can leave the league they're viewing; the commissioner hands the role over first. */}
-          {activeLeague && !isCommissioner ? (
-          <div style={{ borderTop: '1px solid #e2e8ef', paddingTop: 16 }}>
-              <div style={{ display: 'grid', gap: 8 }}>
-                <button
-                  type="button"
-                  disabled={leaveBusy}
-                  onClick={async () => {
-                    if (!leaveConfirm) { setLeaveConfirm(true); return; }
-                    setLeaveBusy(true);
-                    setLeaveError('');
-                    try {
-                      handleSession(await postJson<T>('/api/leagues/leave', { leagueId: activeLeague.id }));
-                    } catch (err) {
-                      setLeaveError(err instanceof Error ? err.message : 'Unable to leave the league.');
-                    } finally {
-                      setLeaveBusy(false);
-                      setLeaveConfirm(false);
-                    }
-                  }}
-                  style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, border: '1px solid #e4ebf2', borderRadius: 14, padding: '11px 14px', background: '#f7f9fc', color: '#b42318', fontSize: 14.5, fontWeight: 800, cursor: 'pointer', ...(leaveConfirm ? { borderColor: '#f1b9b3', background: '#fef3f2' } : {}) }}
-                >
-                  <LogOut size={16} />
-                  {leaveBusy ? 'Leaving…' : leaveConfirm ? `Tap again to leave ${activeLeague.name}` : `Leave ${activeLeague.name}`}
-                </button>
-                {leaveConfirm ? (
-                  <div style={{ fontSize: 12.5, color: '#5b6b79', lineHeight: 1.45, textAlign: 'center' }}>
-                    Your picks in this league are removed. You can rejoin later with its code.
-                  </div>
-                ) : null}
-                {leaveError ? <div style={{ fontSize: 13, color: '#a61b1b' }}>{leaveError}</div> : null}
+            {openRow ? (
+              <div style={{ marginTop: 8, border: `1.5px solid ${navy}`, borderRadius: 14, padding: 14, background: '#fff' }}>
+                {openRow === 'join' ? <JoinForm<T> initialCode={initialJoinCode} onSession={handleSession} /> : null}
+                {openRow === 'create' ? <CreateForm<T> onSession={handleSession} /> : null}
+                {openRow === 'phone' ? <PhoneForm<T> phone={phone} onSession={handleSession} /> : null}
               </div>
+            ) : null}
           </div>
-          ) : null}
 
-          {/* The commissioner (or the app admin) can delete the league they're viewing, for everyone.
-              Never the original Golf Majors Pool league. */}
-          {activeLeague && isCommissioner && activePlan?.id === activeLeague.id && activeLeague.id !== ORIGINAL_LEAGUE_ID ? (
-            <div style={{ borderTop: '1px solid #e2e8ef', paddingTop: 16 }}>
+          {/* Members can leave the league they're viewing (the commissioner hands the role over
+              first); the commissioner, or the app admin, can delete it. Both ask in a pop-up. */}
+          {canLeave || canDelete ? (
+            <div style={{ borderTop: '1px solid #e2e8ef', paddingTop: 12 }}>
               <button
                 type="button"
-                onClick={() => { setDeleteOpen(true); setDeleteError(''); }}
-                style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, border: '1px solid #e4ebf2', borderRadius: 14, padding: '11px 14px', background: '#f7f9fc', color: '#b42318', fontSize: 14.5, fontWeight: 800, cursor: 'pointer' }}
+                onClick={() => {
+                  if (canDelete) { setDeleteError(''); setDeleteOpen(true); }
+                  else { setLeaveError(''); setLeaveOpen(true); }
+                }}
+                style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, border: '1px solid #f1d0cc', borderRadius: 14, padding: '10px 14px', background: '#fef6f5', color: '#b42318', fontSize: 14.5, fontWeight: 800, cursor: 'pointer' }}
               >
-                <Trash2 size={16} /> Delete {activeLeague.name}
+                {canDelete ? <><Trash2 size={16} /> Delete League</> : <><LogOut size={16} /> Leave League</>}
               </button>
-              {deleteOpen ? (
-                <ConfirmPopup
-                  title={`Delete ${activeLeague.name}?`}
-                  message={
-                    <>
-                      {activePlan.memberCount > 1
-                        ? <>This deletes the league for all <b>{activePlan.memberCount} members</b>: every pick, standing, payout and message in it. Members keep their accounts.</>
-                        : <>This deletes the league and every pick, standing and payout in it.</>}
-                      {activePlan.paidSeason ? ' The season pass is not refunded.' : ''}{' '}This can&apos;t be undone.
-                    </>
-                  }
-                  confirmLabel="Delete league"
-                  busyLabel="Deleting…"
-                  busy={deleteBusy}
-                  danger
-                  error={deleteError}
-                  onCancel={() => setDeleteOpen(false)}
-                  onConfirm={async () => {
-                    setDeleteBusy(true);
-                    setDeleteError('');
-                    try {
-                      const payload = await postJson<T>('/api/leagues/delete', { leagueId: activeLeague.id, confirm: 'DELETE' });
-                      setDeleteOpen(false);
-                      handleSession(payload);
-                    } catch (err) {
-                      setDeleteError(err instanceof Error ? err.message : 'Unable to delete the league.');
-                    } finally {
-                      setDeleteBusy(false);
-                    }
-                  }}
-                />
-              ) : null}
             </div>
           ) : null}
         </div>
+       </div>
       </div>
+      </div>
+
+      {leaveOpen && activeLeague ? (
+        <ConfirmPopup
+          title={`Leave ${activeLeague.name}?`}
+          message="Your picks in this league are removed. You can rejoin later with its code."
+          confirmLabel="Leave league"
+          busyLabel="Leaving…"
+          busy={leaveBusy}
+          danger
+          error={leaveError}
+          onCancel={() => setLeaveOpen(false)}
+          onConfirm={async () => {
+            setLeaveBusy(true);
+            setLeaveError('');
+            try {
+              const payload = await postJson<T>('/api/leagues/leave', { leagueId: activeLeague.id });
+              setLeaveOpen(false);
+              handleSession(payload);
+            } catch (err) {
+              setLeaveError(err instanceof Error ? err.message : 'Unable to leave the league.');
+            } finally {
+              setLeaveBusy(false);
+            }
+          }}
+        />
+      ) : null}
+
+      {deleteOpen && activeLeague && activePlan ? (
+        <ConfirmPopup
+          title="Delete this league?"
+          message={
+            <>
+              You&apos;re viewing <b style={{ color: '#0f1720' }}>{activeLeague.name}</b>. Are you sure you want to delete it?{' '}
+              {activePlan.memberCount > 1
+                ? <>It&apos;s deleted for all <b>{activePlan.memberCount} members</b>: every pick, standing, payout and message in it. Members keep their accounts.</>
+                : <>Every pick, standing and payout in it is deleted.</>}
+              {activePlan.paidSeason ? ' The season pass is not refunded.' : ''}{' '}This can&apos;t be undone.
+            </>
+          }
+          confirmLabel={`Delete ${activeLeague.name}`}
+          busyLabel="Deleting…"
+          busy={deleteBusy}
+          danger
+          error={deleteError}
+          onCancel={() => setDeleteOpen(false)}
+          onConfirm={async () => {
+            setDeleteBusy(true);
+            setDeleteError('');
+            try {
+              const payload = await postJson<T>('/api/leagues/delete', { leagueId: activeLeague.id, confirm: 'DELETE' });
+              setDeleteOpen(false);
+              handleSession(payload);
+            } catch (err) {
+              setDeleteError(err instanceof Error ? err.message : 'Unable to delete the league.');
+            } finally {
+              setDeleteBusy(false);
+            }
+          }}
+        />
+      ) : null}
     </div>
   );
 }

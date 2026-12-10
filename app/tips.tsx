@@ -130,6 +130,9 @@ export function TipsProvider({
   // once scrolling has stopped, so tips don't flash up and vanish while scrolling past.
   const [shownId, setShownId] = useState<TipId | null>(null);
   const [settled, setSettled] = useState(true);
+  // Tour steps that couldn't be shown (their spot never came into view, or something covered it):
+  // passed over for this visit so the tour never leaves the screen locked with no tip showing.
+  const [stuck, setStuck] = useState<Set<TipId>>(() => new Set());
   const settleTimer = useRef<number | undefined>(undefined);
   // The commissioner tour, once started, keeps going (scrolling to each step) until it runs out.
   const [tourRunning, setTourRunning] = useState(false);
@@ -213,9 +216,11 @@ export function TipsProvider({
   let scrollTo: TipId | null = null;
   // Whether the commissioner tour has steps left right now (keeps the screen dimmed between steps).
   let tourOn = false;
+  // The tour step that's next, shown or not.
+  let tourHead: TipId | null = null;
   if ((enabled || commishEnabled) && !welcomeOpen && typeof window !== 'undefined') {
     const candidates = [...anchors.entries()]
-      .filter(([id]) => !seen.has(id) && !quiet.has(id) && (isCommish(id) ? commishEnabled : enabled))
+      .filter(([id]) => !seen.has(id) && !quiet.has(id) && !stuck.has(id) && (isCommish(id) ? commishEnabled : enabled))
       .sort((a, b) => (ORDER.get(a[0]) ?? 99) - (ORDER.get(b[0]) ?? 99))
       .filter(([, el]) => el.isConnected);
     // What's at a point, skipping the tip's own bubble, ring and backdrop: under a pop-up, it isn't on screen.
@@ -236,6 +241,7 @@ export function TipsProvider({
     if (tour.length > 0 && (tourRunning || tour.some(([, el]) => inView(el)))) {
       tourOn = true;
       const [id, el] = tour[0];
+      tourHead = id;
       const rect = settled ? inView(el) : null;
       if (rect) active = { id, el, rect };
       else if (settled) scrollTo = id;
@@ -261,10 +267,29 @@ export function TipsProvider({
     tourRunningRef.current = tourOn;
   }, [tourOn]);
 
+  // Safety net: the screen is dimmed and locked for the tour but no tip is showing. Give it a
+  // moment (scrolling to the step), then pass over that step; with none left, the tour ends.
+  useEffect(() => {
+    if (!tourOn || activeId || !tourHead) return;
+    const head = tourHead;
+    const timer = window.setTimeout(() => setStuck((current) => new Set([...current, head])), 2500);
+    return () => window.clearTimeout(timer);
+  }, [tourOn, activeId, tourHead]);
+  const skipStuckStep = () => {
+    if (!activeId && tourHead) {
+      const head = tourHead;
+      setStuck((current) => new Set([...current, head]));
+    }
+  };
+
   // Bring the next tour step into view.
   useEffect(() => {
     if (!scrollTo) return;
-    anchors.get(scrollTo)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    const el = anchors.get(scrollTo);
+    el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    // A smooth scroll can be cut short (or skipped, e.g. while the phone is screen recording): jump there.
+    const retry = window.setTimeout(() => el?.scrollIntoView({ block: 'center' }), 1200);
+    return () => window.clearTimeout(retry);
   }, [scrollTo, anchors]);
 
   // While the tour is up, the screen behind it doesn't scroll.
@@ -336,9 +361,11 @@ export function TipsProvider({
         ? createPortal(
             // Blocks taps on the screen behind the tour; dims it between steps (the spotlight
             // ring does the dimming while a step is up, leaving its spot lit).
+            // A tap on it while no tip is showing moves the tour along (never a dead, locked screen).
             <div
               aria-hidden="true"
               data-gmp-tip=""
+              onClick={skipStuckStep}
               style={{ position: 'fixed', inset: 0, zIndex: 2999, background: tourStep ? 'transparent' : 'rgba(9,20,34,0.6)', touchAction: 'none' }}
             />,
             document.body,
@@ -427,7 +454,8 @@ function TipBubble({
   const left = Math.min(Math.max(anchorX - width / 2, 12), vw - width - 12);
   const below = rect.bottom + 12 + height < vh - 8 || rect.top - 12 - height < 8;
   const anchorBottom = Math.min(rect.bottom, vh - 20);
-  const top = below ? anchorBottom + 12 : rect.top - 12 - height;
+  // Always on screen, whatever the spot's position.
+  const top = Math.min(Math.max(below ? anchorBottom + 12 : rect.top - 12 - height, 8), Math.max(8, vh - height - 8));
   const arrowLeft = Math.min(Math.max(anchorX - left - 8, 14), width - 30);
   const ring = tour ? 6 : 4;
   const last = !!tour && tour.step >= tour.count;

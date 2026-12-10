@@ -367,7 +367,9 @@ Golf Majors Pool for every league at once, not by commissioners.
 - **Commissioner tour:** the first time a commissioner opens the Commish tab, a short guided tour (6
   steps: Message Your Pool, the Leagues button, Entry Fees, Entry Fee Tracker, Payouts, Commissioner Guide)
   scrolls to each tool and dims the rest of the screen. The screen can't be scrolled or tapped until they
-  tap "Next" / "Done" or "Skip tour". It runs even if member tips were turned off; "Show app tips
+  tap "Next" / "Done" or "Skip tour". If a step's tip can't be shown (its spot won't come into view), the
+  tour skips that step after a couple of seconds, or straight away if they tap the dimmed screen, so the
+  screen never stays locked with no tip. It runs even if member tips were turned off; "Show app tips
   again" brings it back.
 - Updates to the app arrive automatically in the background and apply the next time it's opened. If
   something looks out of date, fully close the app and reopen it.

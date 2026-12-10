@@ -1,12 +1,13 @@
 'use client';
 
-import { useState, type CSSProperties, type ReactNode } from 'react';
-import { Check, ChevronDown, ChevronRight, Copy, KeyRound, Layers, LogOut, Plus, RefreshCw, Smartphone, Trophy, Users, X } from 'lucide-react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { Check, ChevronDown, ChevronRight, Copy, KeyRound, Layers, LogOut, Plus, RefreshCw, Smartphone, Trash2, Trophy, Users, X } from 'lucide-react';
 import { formatPhone, formatPhoneInput, normalizePhone } from './lib/phone';
 import { PUBLIC_SITE } from './lib/pool-message';
 import { tierForLimit, type LeagueTier } from './lib/league-passes';
 import type { PaywallMode } from './paywall';
 import { VenmoMark } from './venmo-mark';
+import { ConfirmPopup } from './confirm-popup';
 
 // League screens: the gate shown to a signed-in user who isn't in a league yet, and the
 // "Leagues" panel (switch, join, create, invite, delete account). Both talk to the API and hand
@@ -472,6 +473,10 @@ export function LeagueModal<T extends SessionLike>({
   const [leaveConfirm, setLeaveConfirm] = useState(false);
   const [leaveBusy, setLeaveBusy] = useState(false);
   const [leaveError, setLeaveError] = useState('');
+  // The commissioner's "Delete league" (asks in a pop-up first).
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
   // Join / Create open only when tapped (an invite link opens Join).
   const [openRow, setOpenRow] = useState<'join' | 'create' | 'phone' | null>(initialJoinCode ? 'join' : null);
 
@@ -640,6 +645,51 @@ export function LeagueModal<T extends SessionLike>({
               </div>
           </div>
           ) : null}
+
+          {/* The commissioner can delete the league they're viewing, for everyone (not the founder league). */}
+          {activeLeague && isCommissioner && !activeLeague.adminView && activePlan?.id === activeLeague.id && activePlan.plan !== 'founder' ? (
+            <div style={{ borderTop: '1px solid #e2e8ef', paddingTop: 16 }}>
+              <button
+                type="button"
+                onClick={() => { setDeleteOpen(true); setDeleteError(''); }}
+                style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, border: '1px solid #e4ebf2', borderRadius: 14, padding: '11px 14px', background: '#f7f9fc', color: '#b42318', fontSize: 14.5, fontWeight: 800, cursor: 'pointer' }}
+              >
+                <Trash2 size={16} /> Delete {activeLeague.name}
+              </button>
+              {deleteOpen ? (
+                <ConfirmPopup
+                  title={`Delete ${activeLeague.name}?`}
+                  message={
+                    <>
+                      {activePlan.memberCount > 1
+                        ? <>This deletes the league for all <b>{activePlan.memberCount} members</b>: every pick, standing, payout and message in it. Members keep their accounts.</>
+                        : <>This deletes the league and every pick, standing and payout in it.</>}
+                      {activePlan.paidSeason ? ' The season pass is not refunded.' : ''}{' '}This can&apos;t be undone.
+                    </>
+                  }
+                  confirmLabel="Delete league"
+                  busyLabel="Deleting…"
+                  busy={deleteBusy}
+                  danger
+                  error={deleteError}
+                  onCancel={() => setDeleteOpen(false)}
+                  onConfirm={async () => {
+                    setDeleteBusy(true);
+                    setDeleteError('');
+                    try {
+                      const payload = await postJson<T>('/api/leagues/delete', { leagueId: activeLeague.id, confirm: 'DELETE' });
+                      setDeleteOpen(false);
+                      handleSession(payload);
+                    } catch (err) {
+                      setDeleteError(err instanceof Error ? err.message : 'Unable to delete the league.');
+                    } finally {
+                      setDeleteBusy(false);
+                    }
+                  }}
+                />
+              ) : null}
+            </div>
+          ) : null}
         </div>
       </div>
     </div>
@@ -647,30 +697,99 @@ export function LeagueModal<T extends SessionLike>({
 }
 
 // Permanently deletes the signed-in account (from the account menu's Settings). Asks for DELETE first.
+type DeletionPreview = { soloLeagues: string[]; sharedLeagues: { name: string; members: number; canDelete: boolean }[] };
+
 export function DeleteAccountForm({ onCancel, onDeleted }: { onCancel: () => void; onDeleted: () => void }) {
   const [deleteText, setDeleteText] = useState('');
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState('');
+  // Leagues this account runs: ones it runs alone go with it; ones with other members only if chosen.
+  const [preview, setPreview] = useState<DeletionPreview | null>(null);
+  const [deleteLeagues, setDeleteLeagues] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  useEffect(() => {
+    let live = true;
+    fetch('/api/account')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: DeletionPreview | null) => {
+        if (live && data && Array.isArray(data.soloLeagues)) setPreview(data);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
+  const shared = preview?.sharedLeagues ?? [];
+  const deletable = shared.filter((league) => league.canDelete);
+  const stuck = shared.filter((league) => !league.canDelete);
+  const blocked = stuck.length > 0 || (deletable.length > 0 && !deleteLeagues);
+  const names = (list: string[]) => (list.length <= 1 ? list[0] ?? '' : `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}`);
+  const memberCount = deletable.reduce((sum, league) => sum + league.members, 0);
   return (
     <div style={{ display: 'grid', gap: 10 }}>
       <div style={{ fontSize: 15, fontWeight: 900, color: '#0f1720' }}>Delete account</div>
       <div style={{ fontSize: 14, color: '#0f1720', lineHeight: 1.5 }}>
-        This permanently deletes your account and your picks in every league. Type <b>DELETE</b> to confirm.
+        This permanently deletes your account and your picks in every league.
+        {preview && preview.soloLeagues.length > 0 ? (
+          <> Your league{preview.soloLeagues.length > 1 ? 's' : ''} <b>{names(preview.soloLeagues)}</b> (just you) {preview.soloLeagues.length > 1 ? 'are' : 'is'} deleted too.</>
+        ) : null}
       </div>
-      <input value={deleteText} onChange={(event) => setDeleteText(event.target.value)} placeholder="DELETE" style={inputStyle} />
-      {deleteError ? <div style={{ fontSize: 13, color: '#a61b1b' }}>{deleteError}</div> : null}
+      {deletable.length > 0 ? (
+        <div style={{ border: '1px solid #f1b9b3', background: '#fef3f2', borderRadius: 12, padding: 12, display: 'grid', gap: 8 }}>
+          <div style={{ fontSize: 13.5, color: '#0f1720', lineHeight: 1.45 }}>
+            You&apos;re the commissioner of <b>{names(deletable.map((league) => league.name))}</b>. Delete {deletable.length > 1 ? 'those leagues' : 'the league'} too, or
+            make another member commissioner first (Commish → Member Management).
+          </div>
+          <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 13.5, fontWeight: 700, color: '#b42318', cursor: 'pointer', lineHeight: 1.4 }}>
+            <input type="checkbox" checked={deleteLeagues} onChange={(event) => setDeleteLeagues(event.target.checked)} style={{ marginTop: 2, width: 16, height: 16, flexShrink: 0 }} />
+            <span>
+              Also delete {names(deletable.map((league) => league.name))} for all {memberCount} member{memberCount === 1 ? '' : 's'} (their picks, standings and payouts; they keep their accounts)
+            </span>
+          </label>
+        </div>
+      ) : null}
+      {stuck.length > 0 ? (
+        <div style={{ fontSize: 13, color: '#a61b1b', lineHeight: 1.45 }}>
+          You&apos;re the commissioner of {names(stuck.map((league) => league.name))}, which can&apos;t be deleted. Make another member commissioner first.
+        </div>
+      ) : null}
+      <div style={{ fontSize: 14, color: '#0f1720' }}>Type <b>DELETE</b> to confirm.</div>
+      <input value={deleteText} onChange={(event) => setDeleteText(event.target.value)} placeholder="DELETE" autoCapitalize="characters" style={inputStyle} />
       <div style={{ display: 'flex', gap: 8 }}>
         <button type="button" onClick={onCancel} style={{ ...secondaryButton, flex: 1 }}>
           Cancel
         </button>
         <button
           type="button"
-          disabled={deleteText !== 'DELETE' || deleteBusy}
-          onClick={async () => {
+          disabled={deleteText !== 'DELETE' || deleteBusy || blocked}
+          onClick={() => { setDeleteError(''); setConfirmOpen(true); }}
+          style={{ ...primaryButton(deleteBusy), flex: 1, background: '#b42318', opacity: deleteText === 'DELETE' && !blocked ? 1 : 0.5 }}
+        >
+          Delete forever
+        </button>
+      </div>
+      {confirmOpen ? (
+        <ConfirmPopup
+          title="Delete your account?"
+          message={
+            <>
+              Your account and your picks in every league are deleted
+              {preview && preview.soloLeagues.length > 0 ? <>, along with <b>{names(preview.soloLeagues)}</b></> : null}
+              {deleteLeagues && deletable.length > 0 ? <>, and <b>{names(deletable.map((league) => league.name))}</b> is deleted for all {memberCount} members</> : null}. This can&apos;t be undone.
+            </>
+          }
+          confirmLabel="Delete forever"
+          busyLabel="Deleting…"
+          busy={deleteBusy}
+          danger
+          error={deleteError}
+          onCancel={() => setConfirmOpen(false)}
+          onConfirm={async () => {
             setDeleteBusy(true);
             setDeleteError('');
             try {
-              await postJson<SessionLike>('/api/account', { confirm: 'DELETE' }, 'DELETE');
+              await postJson<SessionLike>('/api/account', { confirm: 'DELETE', deleteLeagues }, 'DELETE');
+              setConfirmOpen(false);
               onDeleted();
             } catch (err) {
               setDeleteError(err instanceof Error ? err.message : 'Unable to delete your account.');
@@ -678,11 +797,8 @@ export function DeleteAccountForm({ onCancel, onDeleted }: { onCancel: () => voi
               setDeleteBusy(false);
             }
           }}
-          style={{ ...primaryButton(deleteBusy), flex: 1, background: '#b42318', opacity: deleteText === 'DELETE' ? 1 : 0.5 }}
-        >
-          {deleteBusy ? 'Deleting…' : 'Delete forever'}
-        </button>
-      </div>
+        />
+      ) : null}
     </div>
   );
 }

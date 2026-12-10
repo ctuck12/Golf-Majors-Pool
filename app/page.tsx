@@ -51,6 +51,7 @@ import { WinsListPopup } from './popups/wins-list-popup';
 import { PickSummaryPlayerPopup } from './popups/pick-summary-player-popup';
 import { PickedByPopup } from './popups/picked-by-popup';
 import { GmpBadge } from './gmp-badge';
+import { ConfirmPopup } from './confirm-popup';
 import { PoweredBy } from './powered-by';
 import { primeSupportInfo, reportSupportTap, SUPPORT_EMAIL, supportMailto, useSupportRef } from './contact-us';
 
@@ -209,6 +210,9 @@ export default function Page() {
     handleRegister,
     handleLogin,
     handleLogout,
+    confirmLogout,
+    signOutConfirmOpen,
+    setSignOutConfirmOpen,
     handleUpdateOwnPassword,
     handleUpdateOwnDisplayName,
     selectedCommissionerMember,
@@ -655,6 +659,7 @@ export default function Page() {
                           clearStoredSession();
                           clearStoredMainTab();
                           setMainTab('Standings');
+                          setAuthMode('login');
                         }}
                       />
                     ) : null}
@@ -1655,6 +1660,15 @@ export default function Page() {
 
       </div>
     </div>
+    {signOutConfirmOpen ? (
+      <ConfirmPopup
+        title="Sign out?"
+        message="You can sign back in any time with your email and password."
+        confirmLabel="Sign out"
+        onCancel={() => setSignOutConfirmOpen(false)}
+        onConfirm={() => void confirmLogout()}
+      />
+    ) : null}
     </TipsProvider>
     </FounderLeagueContext.Provider>
   );

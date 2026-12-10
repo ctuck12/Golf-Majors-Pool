@@ -1121,7 +1121,11 @@ export function usePoolPage() {
     }
   };
 
-  const handleLogout = async () => {
+  // Every "Sign out" button asks first (the pop-up is drawn in page.tsx); confirmLogout signs out.
+  const [signOutConfirmOpen, setSignOutConfirmOpen] = useState(false);
+  const handleLogout = () => setSignOutConfirmOpen(true);
+  const confirmLogout = async () => {
+    setSignOutConfirmOpen(false);
     setAuthBusy(true);
     setAuthError('');
 
@@ -1145,6 +1149,8 @@ export function usePoolPage() {
       clearStoredMainTab();
       setMainTab('Standings');
       setSaveMessage('');
+      // Signing out always lands on Sign in (not Create account, even right after signing up).
+      setAuthMode('login');
       // Start the sign-in screen at the top (signing out from the bottom of a long page kept that scroll).
       window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
       requestAnimationFrame(() => window.scrollTo({ top: 0, left: 0, behavior: 'auto' }));
@@ -3347,6 +3353,9 @@ export function usePoolPage() {
     handleRegister,
     handleLogin,
     handleLogout,
+    confirmLogout,
+    signOutConfirmOpen,
+    setSignOutConfirmOpen,
     handleUpdateOwnPassword,
     handleUpdateOwnDisplayName,
     handleCreateMember,

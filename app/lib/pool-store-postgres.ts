@@ -1068,7 +1068,11 @@ export async function deletePoolMember(requestingUserId: string, memberId: strin
         exists (select 1 from league_members where league_id = ${league.id} and user_id = ${memberId} and role = 'commissioner') as "memberIsCommissioner"
     `;
     if (memberIsCommissioner && commissioners <= 1) {
-      throw new Error("That's the league's commissioner. Make another member commissioner before removing them.");
+      throw new Error(
+        memberId === requestingUserId
+          ? `That's you, the commissioner. To delete this league, go to Commish → Invite & Leagues → Delete ${league.name}. To delete your account too, open the account menu → Settings → Delete account.`
+          : "That's the league's commissioner. Make another member commissioner before removing them.",
+      );
     }
 
     await sql`delete from league_members where league_id = ${league.id} and user_id = ${memberId}`;
@@ -1419,9 +1423,10 @@ async function transferCommissionerTx(sql: TxSql, leagueId: string, memberId: st
 // Leagues the user is the only commissioner of, with how many members each has. Deleting the
 // account deletes the ones where they're the only member, and is refused while any has others.
 async function soleCommissionerLeagues(sql: AnySql, userId: string) {
-  return sql<{ id: string; name: string; members: number }[]>`
+  return sql<{ id: string; name: string; members: number; protected: boolean }[]>`
     select l.id, l.name,
-      (select count(*)::int from league_members x where x.league_id = l.id) as members
+      (select count(*)::int from league_members x where x.league_id = l.id) as members,
+      (l.plan = 'founder' or coalesce(l.is_demo, false)) as protected
     from league_members m
     join leagues l on l.id = m.league_id
     where m.user_id = ${userId} and m.role = 'commissioner'
@@ -1460,19 +1465,76 @@ export async function changeSignInEmail(userId: string, newEmailInput: string) {
 
 // Deletes the user's account (Apple requires this in-app). A league they solely run is deleted
 // with them when they're its only member; otherwise they must hand the commissioner role to another member first.
-export async function deleteOwnAccount(userId: string) {
+// Deletes the account. A league the user runs alone (only member) goes with it. A league they run
+// that has other members blocks it, unless `deleteLeagues` is set: then those leagues are deleted
+// for everyone too (never the founder league or the App Review demo league).
+export async function deleteOwnAccount(userId: string, options: { deleteLeagues?: boolean } = {}) {
   await db().begin(async (sql) => {
     const soleLeagues = await soleCommissionerLeagues(sql, userId);
 
-    const blocking = soleLeagues.find((league) => league.members > 1);
+    const blocking = soleLeagues.find((league) => league.members > 1 && (!options.deleteLeagues || league.protected));
     if (blocking) {
-      throw new Error(`You're the commissioner of ${blocking.name}. Make another member commissioner first.`);
+      throw new Error(
+        blocking.protected
+          ? `You're the commissioner of ${blocking.name}, which can't be deleted. Make another member commissioner first.`
+          : `You're the commissioner of ${blocking.name}. Delete the league too, or make another member commissioner first.`,
+      );
     }
 
     for (const league of soleLeagues) {
-      await sql`delete from leagues where id = ${league.id}`;
+      await removeLeague(sql, league.id);
     }
     await sql`delete from users where id = ${userId}`;
+  });
+}
+
+// What the Delete account screen needs to say: leagues the user runs alone (deleted with the
+// account) and leagues they run that have other members (deleted only if they choose to).
+export async function ownAccountDeletionPreview(userId: string) {
+  const leagues = await soleCommissionerLeagues(db(), userId);
+  return {
+    soloLeagues: leagues.filter((league) => league.members <= 1).map((league) => league.name),
+    sharedLeagues: leagues
+      .filter((league) => league.members > 1)
+      .map((league) => ({ name: league.name, members: league.members, canDelete: !league.protected })),
+  };
+}
+
+// Deletes a league and everything in it (picks, standings, payouts, messages: all cascade).
+// Members keep their accounts; anyone who was viewing it moves to another league they're in.
+async function removeLeague(sql: AnySql, leagueId: string) {
+  const members = await sql<{ user_id: string }[]>`select user_id from league_members where league_id = ${leagueId}`;
+  await sql`delete from leagues where id = ${leagueId}`;
+  const ids = members.map((m) => m.user_id);
+  if (ids.length > 0) {
+    await sql`
+      update users u set active_league_id = (
+        select league_id from league_members where user_id = u.id order by joined_at asc limit 1
+      )
+      where u.id = any(${ids}) and u.active_league_id is null
+    `;
+  }
+}
+
+// The commissioner deletes their league for everyone (Leagues panel → Delete league).
+export async function deleteLeague(userId: string, leagueId: string) {
+  await db().begin(async (sql) => {
+    const [league] = await sql<{ name: string; role: LeagueRole; plan: string; is_demo: boolean | null }[]>`
+      select l.name, m.role, l.plan, l.is_demo from leagues l
+      join league_members m on m.league_id = l.id and m.user_id = ${userId}
+      where l.id = ${leagueId}
+      for update of l
+    `;
+    if (!league) {
+      throw new Error("You're not in that league.");
+    }
+    if (league.role !== 'commissioner') {
+      throw new Error('Only the commissioner can delete a league.');
+    }
+    if (league.plan === 'founder' || league.is_demo) {
+      throw new Error(`${league.name} can't be deleted.`);
+    }
+    await removeLeague(sql, leagueId);
   });
 }
 

@@ -119,14 +119,21 @@ the account's own address (§16).
   account, it can't be moved onto this one (they may have signed up twice). **Can't get into the old
   inbox any more** → escalate (Clayton checks who they are first).
 
-**Delete account:** account menu → "Settings" → "Delete account" → type DELETE → "Delete forever".
-This removes the account and its picks in every league. If they're the only commissioner of a league
-that has other members, they must first make someone else commissioner (Member Management → the member
-→ "Make commissioner" → confirm); otherwise they see "You're the commissioner of <league>.
-Make another member commissioner first." A league where they're the only member is deleted with the
-account. If they ask us to do it instead and write from the address they sign in with, the agent sends
+**Delete account:** account menu → "Settings" → "Delete account" → type DELETE → "Delete forever" →
+a "Delete your account?" pop-up → "Delete forever". This removes the account and its picks in every
+league. A league where they're the only member is deleted with the account (the screen names it). If
+they're the only commissioner of a league that has other members, the screen says so and offers a
+checkbox, "Also delete <league> for all N members"; "Delete forever" stays off until they tick it.
+Their other choice is to make someone else commissioner first (Member Management → the member → "Make
+commissioner" → confirm). The founder league and the App Review demo league can't be deleted: there
+they must hand over the role. If they ask us to do it instead and write from the address they sign in with, the agent sends
 a confirmation link (`request-account-deletion`, §16): they open it and tap "Delete my account" within
-24 hours. The same commissioner rule applies (the agent can send a hand-over link first, §12).
+24 hours. The emailed link never deletes a league with other members: the commissioner hands over
+first (the agent can send a hand-over link, §12) or deletes the account in the app, where they can
+choose to delete the league too.
+
+**Signing out:** every "Sign out" button asks first ("Sign out?" → "Sign out"). Signing out always
+lands on the Sign in screen (not Create account).
 
 **Support page:** golfmajorspool.com/support.html (common questions + the support email).
 
@@ -154,6 +161,13 @@ The agent can also send a new code to the account's own address (§16).
 - Leaving: account menu → "Leagues" → "Leave <league>" → "Tap again to leave <league>". Their picks in
   that league are removed; they can rejoin with the code. A commissioner must hand off the role
   first ("You're the commissioner of <league>. Make another member commissioner before leaving.").
+- **Deleting a league (commissioners):** account menu → "Leagues" (or Commish → "Invite & Leagues")
+  → "Delete <league>" at the bottom → a "Delete <league>?" pop-up → "Delete league". It deletes the
+  league for everyone: every pick, standing, payout and message in it. Members keep their accounts and
+  move to another league they're in (or see the join/create screen if they have none). A paid season
+  pass is not refunded. The founder league and the App Review demo league can't be deleted. In Member
+  Management, a commissioner who tries "Delete member" on themselves is told how to delete the league
+  or their account instead.
 - Can't find their league after signing in: they may have used a different email for it, or they
   were removed by the commissioner. Look them up (AGENT.md) before answering.
 

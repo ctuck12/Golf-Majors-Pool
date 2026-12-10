@@ -132,8 +132,12 @@ export const switchActiveLeague = async (userId: string, leagueId: string) =>
   (await postgresOnly()).switchActiveLeague(userId, leagueId);
 export const setMemberRole = async (requestingUserId: string, memberId: string, role: LeagueRole) =>
   (await postgresOnly()).setMemberRole(requestingUserId, memberId, role);
-export const deleteOwnAccount = async (userId: string) =>
-  (await postgresOnly()).deleteOwnAccount(userId);
+export const deleteOwnAccount = async (userId: string, options?: { deleteLeagues?: boolean }) =>
+  (await postgresOnly()).deleteOwnAccount(userId, options);
+export const ownAccountDeletionPreview = async (userId: string) =>
+  (await postgresOnly()).ownAccountDeletionPreview(userId);
+export const deleteLeague = async (userId: string, leagueId: string) =>
+  (await postgresOnly()).deleteLeague(userId, leagueId);
 export const accountDeletionCheck = async (userId: string) =>
   (await postgresOnly()).accountDeletionCheck(userId);
 // Also drops any live password reset code sent to the old address (it would still work otherwise).

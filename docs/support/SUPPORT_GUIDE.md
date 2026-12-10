@@ -188,7 +188,9 @@ The agent can also send a new code to the account's own address (§16).
   any account by email. Every delete asks in a pop-up first. An account that is the only commissioner
   of a league with other members can't be deleted until that league gets a new commissioner ("Make
   commissioner" in the same card) or is deleted. A league only that person is in goes with the account.
-  The admin can also delete a league they've opened from the Leagues panel, like a commissioner.
+  The admin can also delete a league they've opened from the Leagues panel, like a commissioner. In
+  whatever league the admin is viewing, they get every commissioner tool, even in a league they've
+  joined as a regular member (so they also see members' picks before the lock there, as a commissioner does).
 - Can't find their league after signing in: they may have used a different email for it, or they
   were removed by the commissioner. Look them up (AGENT.md) before answering.
 

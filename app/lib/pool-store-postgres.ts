@@ -139,23 +139,26 @@ function toPublicUser(user: UserRow, poolIds: string[], data: RosterData): Publi
 // The app admin can open any league, member or not, and acts as its commissioner there (to
 // diagnose and fix problems for any user). Their active league is simply the one they last opened.
 // In a league they belong to, their real role applies (so handing over the commissioner role works).
-async function findAdminViewedLeague(sql: AnySql, userId: string): Promise<LeagueRow | null> {
+async function findAdminViewedLeague(sql: AnySql, userId: string): Promise<LeagueRow | null | 'admin'> {
   const [user] = await sql<{ email: string; display_name: string; active_league_id: string | null }[]>`
     select email, display_name, active_league_id from users where id = ${userId}
   `;
-  if (!user?.active_league_id || !isAppAdmin({ email: user.email, displayName: user.display_name })) return null;
+  if (!user || !isAppAdmin({ email: user.email, displayName: user.display_name })) return null;
+  if (!user.active_league_id) return 'admin';
   const [league] = await sql<LeagueRow[]>`
     select l.id, l.name, l.join_code, l.plan, l.member_limit, l.paid_season, l.venmo_collector_id, l.venmo_enabled, l.is_demo, l.demo_salaries,
       'commissioner'::text as role
     from leagues l where l.id = ${user.active_league_id}
       and not exists (select 1 from league_members m where m.league_id = l.id and m.user_id = ${userId})
   `;
-  return league ?? null;
+  return league ?? 'admin';
 }
 
+// The league the user is viewing. The app admin has the commissioner's tools in every league,
+// including ones they've joined as a regular member.
 async function findActiveLeague(sql: AnySql, userId: string): Promise<LeagueRow | null> {
   const viewed = await findAdminViewedLeague(sql, userId);
-  if (viewed) return viewed;
+  if (viewed && viewed !== 'admin') return viewed;
   const [league] = await sql<LeagueRow[]>`
     select l.id, l.name, l.join_code, l.plan, l.member_limit, l.paid_season, l.venmo_collector_id, l.venmo_enabled, l.is_demo, l.demo_salaries, m.role
     from league_members m
@@ -165,6 +168,7 @@ async function findActiveLeague(sql: AnySql, userId: string): Promise<LeagueRow 
     order by (l.id = u.active_league_id) desc nulls last, m.joined_at asc, l.id asc
     limit 1
   `;
+  if (league && viewed === 'admin') league.role = 'commissioner';
   return league ?? null;
 }
 

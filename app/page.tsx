@@ -23,7 +23,7 @@ import { currentTournamentMeta, effectiveLockTime } from '@/app/lib/tournament-c
 import { EntryFeesModal, PayWinnersModal, VenmoFallbackNotice, VenmoModal, VenmoPrompt } from './venmo-ui';
 import { formatVenmo } from '@/app/lib/venmo';
 import { AlertCircle, CircleUserRound, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Eye, EyeOff, KeyRound, Layers, LogIn, LogOut, Mail, Settings, Smartphone, Trash2, Trophy, UserPlus, UserRound, Wallet } from 'lucide-react';
-import { FounderLeagueContext, TournamentTabName } from './tournament-wordmark';
+import { FounderLeagueContext } from './tournament-wordmark';
 import { FOUNDER_POOL_ID, REGISTRATION_OPEN, SALARY_CAP, REQUIRED_GOLFERS, TOURNAMENTS, TOURNAMENT_TAB_LOGOS, TOURNAMENT_TAB_WORDMARKS, KNOCKOUT_TAB_LOGOS, TOURNAMENT_TAB_LOGO_HEIGHTS, TOURNAMENT_CARD_WIDTH, TOURNAMENT_CARD_HEIGHT, MAIN_TABS, REPORT_OPTIONS, REPORT_TOURNAMENT_SOLID, fieldStyle, type TournamentId, type ReportType, type PoolInfo, type SessionPayload } from './pool-data';
 import { usePoolPage } from './pool-page-state';
 import { usePopupScrollLock } from './popup-scroll-lock';
@@ -1406,9 +1406,7 @@ export default function Page() {
                       zIndex: active ? 1 : 0,
                     }}
                   >
-                    {pool?.id !== FOUNDER_POOL_ID ? (
-                      <TournamentTabName id={item.id} isMobile={isMobile} style={exclusion ? { opacity: 0.4, filter: 'grayscale(1)' } : undefined} />
-                    ) : TOURNAMENT_TAB_WORDMARKS[item.id] ?? TOURNAMENT_TAB_LOGOS[item.id] ? (
+                    {TOURNAMENT_TAB_WORDMARKS[item.id] ?? TOURNAMENT_TAB_LOGOS[item.id] ? (
                       <img
                         src={TOURNAMENT_TAB_WORDMARKS[item.id] ?? TOURNAMENT_TAB_LOGOS[item.id]}
                         alt={item.name}

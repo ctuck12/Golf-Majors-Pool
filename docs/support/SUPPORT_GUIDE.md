@@ -1,5 +1,5 @@
 # Golf Majors Pool — Support Guide
-<!-- guide-synced-through: 6eb84f1 2026-12-09 -->
+<!-- guide-synced-through: ec2eb6a 2026-12-10 -->
 
 This is the playbook the support agent reads before drafting any reply. It describes what the app
 actually does today. **When the app changes, update this file in the same change.** A nightly sync
@@ -581,8 +581,8 @@ and is made by `scripts/help-shots.mjs`.
 | `switch-league` *(out of date: the Leagues panel was made compact)* | Leagues panel, "Your leagues" list | "How do I switch to my other league?" |
 | `join-league` *(out of date: "Join a league" is now a tile)* | Leagues panel, "Join a league" | "Where do I enter the code?" |
 
-Members reach the Leagues panel from the person icon → Leagues; commissioners from Commish → Invite &
-Leagues. Pair `account-button` with `account-menu`, `member-venmo`, `switch-league` or `join-league`
+Members reach the Leagues panel from the person icon → Leagues; commissioners also from the "Leagues"
+button on the Commish tab's "Viewing league" card (the Invite & Leagues tool is gone). Pair `account-button` with `account-menu`, `member-venmo`, `switch-league` or `join-league`
 for a member who can't find the menu.
 
 **Commissioners only**
@@ -590,7 +590,7 @@ for a member who can't find the menu.
 | Name | Shows | Use for |
 |---|---|---|
 | `commish-tab` | the Commish tab | "Where are the commissioner tools?" |
-| `commish-invite` | Invite & Leagues *(out of date)* | league code and invite link, switching leagues |
+| `commish-invite` *(out of date: the Invite & Leagues tool was removed; it's the "Leagues" button on the "Viewing league" card now)* | Invite & Leagues | league code and invite link, switching leagues |
 | `commish-entry-fees` | Entry Fees & Venmo | setting fees, turning Venmo on/off, changing who gets paid |
 | `commish-fee-tracker` | Entry Fee Tracker | marking who has paid |
 | `commish-payouts` | Payouts | how the pot is split (and the season pass payback) |

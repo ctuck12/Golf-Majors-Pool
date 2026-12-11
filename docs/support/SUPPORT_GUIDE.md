@@ -360,8 +360,9 @@ Golf Majors Pool for every league at once, not by commissioners.
   Commissioner Hub; called "Admin" in the founder league).
 - Tournament names (the tournament tabs, the "[Tournament] Leaderboard" heading in Standings, the name
   above Make/Edit Picks, Commish "Pick Submissions", the entry-fee line in Details, Season Standings,
-  Hall of Champions and the popups) are plain text in each major's colour (THE PLAYERS, USOPEN,
-  THE OPEN; MASTERS and PGA as our own drawn lettering in green and gold) in every league except the founder
+  Hall of Champions and the popups) all use the same lettering as the tournament tabs, in each major's
+  colour (THE PLAYERS, USOPEN, THE OPEN; MASTERS and PGA as our own drawn lettering in green and gold;
+  inside a sentence THE OPEN is on one line) in every league except the founder
   league, which shows the official lettering. Nothing is missing if a member sees text instead of logos.
 - The first time someone opens the app (after confirming their email) they see a "Welcome to GMP!" popup
   offering the video and the tips.

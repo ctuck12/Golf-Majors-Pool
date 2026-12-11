@@ -54,55 +54,33 @@ export function TournamentWordmark({ id, white = false, width, height, scale = 1
 
 const NAME_IMG_ASPECT: Record<string, number> = { masters: 5.822, pga: 3.422 };
 
-// The tournament name as plain bold text in the app font, in each major's own color, for leagues
-// other than the founder league (which keeps the official lettering).
-const NAME_TEXT: Record<string, { parts: { text: string; color: string }[]; weight?: number }> = {
-  players: { parts: [{ text: 'The Players', color: '#1f3a5f' }] },
-  masters: { parts: [{ text: 'The Masters', color: '#006747' }] },
-  pga: { parts: [{ text: 'The PGA', color: '#b09858' }] },
-  'us-open': { parts: [{ text: 'US', color: '#d01828' }, { text: 'Open', color: '#083a5f' }] },
-  open: { parts: [{ text: 'The Open', color: '#181839' }] },
-};
 
-// Masters and PGA use our drawn lettering (public/tab-names) instead of text: an image whose height is
-// the capitals' height at font size `size`, sitting on the text baseline.
-const LETTERING_CAP = 0.74;
-function NameLettering({ id, size, style }: { id: string; size: number; style?: CSSProperties }) {
-  const h = Math.round(size * LETTERING_CAP * 10) / 10;
-  const w = Math.round(h * NAME_IMG_ASPECT[id]);
-  return <img src={`/tab-names/${id}.png`} alt={id === 'pga' ? 'PGA' : 'Masters'} width={w} height={h} style={{ display: 'inline-block', width: w, height: h, verticalAlign: 'baseline', flexShrink: 0, ...style }} />;
-}
-
+// Headings ("Masters Leaderboard", Commish "Pick Submissions") and sentences use the same lettering
+// as the tournament tabs, in the same proportions to each other as on the tabs. `size` is the font
+// size of the text next to it.
+const HEADING_SCALE = 0.0513;
+// The stacked THE / OPEN is two lines tall, so it is drawn a little smaller next to one line of text.
+const HEADING_ADJ: Record<string, number> = { open: 0.8 };
 export function TournamentNameText({ id, size, style }: { id: string; size: number; style?: CSSProperties }) {
-  if (NAME_IMG_ASPECT[id]) return <NameLettering id={id} size={size} style={style} />;
-  const name = NAME_TEXT[id];
-  if (!name) return null;
-  return (
-    <span style={{ fontSize: size, fontWeight: 900, lineHeight: 1, whiteSpace: 'nowrap', ...style }}>
-      {name.parts.map((p) => <span key={p.text} style={{ color: p.color }}>{p.text}</span>)}
-    </span>
-  );
+  const tab = TAB_SIZE[id];
+  if (!tab) return null;
+  return <NameText id={id} f={Math.round(tab[1] * size * HEADING_SCALE * (HEADING_ADJ[id] ?? 1) * 10) / 10} style={{ display: 'inline-block', margin: 0, verticalAlign: 'baseline', flexShrink: 0, ...style }} />;
 }
 
-// The same colored name inside a sentence ("Entry fee for The Masters: $30"): bold at the
-// surrounding text size. The US Open reads "the USOpen", with a plain lowercase "the".
+// The name inside a sentence ("Entry fee for the MASTERS: $30"), sized to the surrounding text.
 export function TournamentNameInline({ id, fallback }: { id: string; fallback: string }) {
-  const name = NAME_TEXT[id];
-  if (!name) return <>{fallback}</>;
-  // Lettering images scale with the surrounding text (1em = its font size).
-  if (NAME_IMG_ASPECT[id]) {
-    return (
-      <span style={{ whiteSpace: 'nowrap' }}>
-        <span style={{ color: '#111', fontWeight: 400 }}>the </span>
-        <img src={`/tab-names/${id}.png`} alt={id === 'pga' ? 'PGA' : 'Masters'} style={{ height: `${LETTERING_CAP}em`, width: 'auto', verticalAlign: 'baseline' }} />
-      </span>
-    );
-  }
+  const tab = TAB_SIZE[id];
+  if (!tab) return <>{fallback}</>;
+  const the = id === 'masters' || id === 'pga' || id === 'us-open';
+  // In a line of text, THE OPEN sits on one line (same serif and colour as its tab), and THE PLAYERS
+  // is drawn a bit larger than its tab proportion so it is readable at body-text size.
+  if (id === 'open') return <span style={{ whiteSpace: 'nowrap', fontFamily: SERIF, color: '#181839', fontSize: '1.05em' }}>THE OPEN</span>;
+  const f = id === 'players' ? 0.9 : Math.round(tab[1] * HEADING_SCALE * 1000) / 1000;
   return (
-    <strong style={{ whiteSpace: 'nowrap' }}>
-      {id === 'us-open' ? <span style={{ color: '#111', fontWeight: 400 }}>the </span> : null}
-      {name.parts.map((p) => <span key={p.text} style={{ color: p.color, fontWeight: 800 }}>{p.text}</span>)}
-    </strong>
+    <span style={{ whiteSpace: 'nowrap' }}>
+      {the ? 'the ' : null}
+      <NameText id={id} f={f} em style={{ display: 'inline-block', margin: 0, verticalAlign: 'baseline' }} />
+    </span>
   );
 }
 
@@ -120,29 +98,33 @@ const NAME_EM_HEIGHT: Record<string, number> = { players: 0.75, masters: 0.85, p
 // Evens out their weight: PGA's three letters fill a box far more than THE PLAYERS does.
 const NAME_SCALE: Record<string, number> = { players: 1, masters: 0.95, pga: 0.68, 'us-open': 0.9, open: 0.9 };
 
-function NameText({ id, f, style }: { id: string; f: number; style?: CSSProperties }) {
+// `em`: f is in ems of the surrounding text instead of pixels (for names inside a sentence).
+function NameText({ id, f, style, em = false }: { id: string; f: number; style?: CSSProperties; em?: boolean }) {
+  const u = (n: number) => (em ? `${Math.round(n * 1000) / 1000}em` : n);
   const base: CSSProperties = { display: 'block', lineHeight: 1, whiteSpace: 'nowrap', margin: '0 auto', ...style };
-  const sp = f < 11 ? '0.06em' : '0.12em';
+  const sp = !em && f < 11 ? '0.06em' : '0.12em';
   switch (id) {
     case 'players':
-      return <span style={{ ...base, fontFamily: SERIF, fontWeight: 600, fontSize: f, letterSpacing: sp, color: '#1f3a68' }}>THE PLAYERS</span>;
+      return <span style={{ ...base, fontFamily: SERIF, fontWeight: 600, fontSize: u(f), letterSpacing: sp, color: '#1f3a68' }}>THE PLAYERS</span>;
     case 'masters':
     case 'pga': {
       // Drawn lettering (public/tab-names), sized like text: height = cap height at font size f.
-      const h = Math.round(f * NAME_EM_HEIGHT[id] * 10) / 10;
-      return <img src={`/tab-names/${id}.png`} alt="" width={Math.round(h * NAME_IMG_ASPECT[id])} height={h} style={{ ...base, width: 'auto', height: h }} />;
+      const h = Math.round(f * NAME_EM_HEIGHT[id] * 1000) / 1000;
+      const alt = id === 'pga' ? 'PGA' : 'Masters';
+      if (em) return <img src={`/tab-names/${id}.png`} alt={alt} style={{ ...base, width: 'auto', height: u(h) }} />;
+      return <img src={`/tab-names/${id}.png`} alt={alt} width={Math.round(h * NAME_IMG_ASPECT[id])} height={h} style={{ ...base, width: 'auto', height: h }} />;
     }
     case 'us-open':
       return (
-        <span style={{ ...base, fontWeight: 900, fontSize: f, letterSpacing: '-0.06em' }}>
+        <span style={{ ...base, fontWeight: 900, fontSize: u(f), letterSpacing: '-0.06em' }}>
           <span style={{ color: '#d01828' }}>US</span><span style={{ color: '#083a5f' }}>OPEN</span>
         </span>
       );
     case 'open':
       return (
         <span style={{ ...base, fontFamily: SERIF, fontWeight: 400, color: '#181839', textAlign: 'center' }}>
-          <span style={{ display: 'block', fontSize: f / 2, lineHeight: 0.95 }}>THE</span>
-          <span style={{ display: 'block', fontSize: f, lineHeight: 0.9 }}>OPEN</span>
+          <span style={{ display: 'block', fontSize: u(f / 2), lineHeight: 0.95 }}>THE</span>
+          <span style={{ display: 'block', fontSize: u(f), lineHeight: 0.9 }}>OPEN</span>
         </span>
       );
     default:

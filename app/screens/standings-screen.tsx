@@ -5,7 +5,7 @@ import { Fragment, useLayoutEffect, useState, type CSSProperties } from 'react';
 import { CheckCircle2, Lock, Pencil, RefreshCw, Trophy } from 'lucide-react';
 import { FOUNDER_POOL_ID, REQUIRED_GOLFERS, TOURNAMENT_LEADERBOARD_HEADER, TOURNAMENT_CARD_LOGOS, TOURNAMENT_HEADING_LOGOS, FitOneLineText, formatRefresh, readJson, formatLeaderboardPosition, formatTeeTime, teeTimeIsPast, type FeedResponse } from '../pool-data';
 import type { PoolPage } from '../pool-page-state';
-import { TournamentWordmark } from '../tournament-wordmark';
+import { TournamentNameText, TournamentWordmark } from '../tournament-wordmark';
 import { PoweredBy } from '../powered-by';
 import { ExcludedEventCard } from '../excluded-event-card';
 
@@ -588,7 +588,7 @@ export function StandingsScreen({ p }: { p: PoolPage }) {
                           // Founder league only: the PGA seal left of "PGA".
                           <img src="/pga-tab-logo.png" alt="PGA" style={{ height: isMobile ? 50 : 58, objectFit: 'contain', flexShrink: 0, margin: isMobile ? '-11px 0' : '-14px 0' }} />
                         ) : (
-                          <span style={{ fontSize: isMobile ? 21 : 25, fontWeight: 900, color: '#b09858', lineHeight: 1, whiteSpace: 'nowrap', marginRight: 4 }}>PGA</span>
+                          <TournamentNameText id="pga" size={isMobile ? 21 : 25} style={{ marginRight: 4 }} />
                         )}
                         <span style={{ fontSize: isMobile ? 21 : 25, fontWeight: 900, color: '#173b63', lineHeight: 1, position: 'relative' }}>
                           Leaderboard
@@ -606,7 +606,7 @@ export function StandingsScreen({ p }: { p: PoolPage }) {
                           // margins keep the heading from getting taller.
                           <img src="/azalea.png" alt="" width={isMobile ? 48 : 52} height={isMobile ? 41 : 44} style={{ width: isMobile ? 48 : 52, height: isMobile ? 41 : 44, alignSelf: 'center', margin: isMobile ? '-11px -4px -11px 0' : '-12px -8px -12px 0', flexShrink: 0 }} />
                         ) : null}
-                        {founderLb ? <TournamentWordmark id="masters" alt="Masters" width={isMobile ? 120 : 136} height={isMobile ? 26 : 30} onBaseline /> : <span style={{ fontSize: isMobile ? 21 : 25, fontWeight: 900, color: '#006747', lineHeight: 1, whiteSpace: 'nowrap' }}>Masters</span>}
+                        {founderLb ? <TournamentWordmark id="masters" alt="Masters" width={isMobile ? 120 : 136} height={isMobile ? 26 : 30} onBaseline /> : <TournamentNameText id="masters" size={isMobile ? 21 : 25} />}
                         <span style={{ fontSize: isMobile ? 21 : 25, fontWeight: 900, color: '#2c6449', lineHeight: 1, position: 'relative' }}>
                           Leaderboard
                           <span style={{ position: 'absolute', left: '100%', top: '50%', transform: 'translateY(-50%)', display: 'inline-flex', alignItems: 'center', paddingLeft: 3 }}>

@@ -52,6 +52,8 @@ export function TournamentWordmark({ id, white = false, width, height, scale = 1
   return <img src={src} alt={alt} width={size.width} height={size.height} style={{ display: 'block', flexShrink: 0, width: size.width, height: size.height, transform: nudge, ...style }} />;
 }
 
+const NAME_IMG_ASPECT: Record<string, number> = { masters: 5.822, pga: 3.422 };
+
 // The tournament name as plain bold text in the app font, in each major's own color, for leagues
 // other than the founder league (which keeps the official lettering).
 const NAME_TEXT: Record<string, { parts: { text: string; color: string }[]; weight?: number }> = {
@@ -62,7 +64,17 @@ const NAME_TEXT: Record<string, { parts: { text: string; color: string }[]; weig
   open: { parts: [{ text: 'The Open', color: '#181839' }] },
 };
 
+// Masters and PGA use our drawn lettering (public/tab-names) instead of text: an image whose height is
+// the capitals' height at font size `size`, sitting on the text baseline.
+const LETTERING_CAP = 0.74;
+function NameLettering({ id, size, style }: { id: string; size: number; style?: CSSProperties }) {
+  const h = Math.round(size * LETTERING_CAP * 10) / 10;
+  const w = Math.round(h * NAME_IMG_ASPECT[id]);
+  return <img src={`/tab-names/${id}.png`} alt={id === 'pga' ? 'PGA' : 'Masters'} width={w} height={h} style={{ display: 'inline-block', width: w, height: h, verticalAlign: 'baseline', flexShrink: 0, ...style }} />;
+}
+
 export function TournamentNameText({ id, size, style }: { id: string; size: number; style?: CSSProperties }) {
+  if (NAME_IMG_ASPECT[id]) return <NameLettering id={id} size={size} style={style} />;
   const name = NAME_TEXT[id];
   if (!name) return null;
   return (
@@ -77,6 +89,15 @@ export function TournamentNameText({ id, size, style }: { id: string; size: numb
 export function TournamentNameInline({ id, fallback }: { id: string; fallback: string }) {
   const name = NAME_TEXT[id];
   if (!name) return <>{fallback}</>;
+  // Lettering images scale with the surrounding text (1em = its font size).
+  if (NAME_IMG_ASPECT[id]) {
+    return (
+      <span style={{ whiteSpace: 'nowrap' }}>
+        <span style={{ color: '#111', fontWeight: 400 }}>the </span>
+        <img src={`/tab-names/${id}.png`} alt={id === 'pga' ? 'PGA' : 'Masters'} style={{ height: `${LETTERING_CAP}em`, width: 'auto', verticalAlign: 'baseline' }} />
+      </span>
+    );
+  }
   return (
     <strong style={{ whiteSpace: 'nowrap' }}>
       {id === 'us-open' ? <span style={{ color: '#111', fontWeight: 400 }}>the </span> : null}
@@ -94,7 +115,6 @@ export const FounderLeagueContext = createContext(false);
 const SERIF = "Georgia, 'Times New Roman', serif";
 // Width of each name per unit of font size, and the height its capitals take, to fit a box.
 // Masters and PGA are images (width = cap height × image aspect).
-const NAME_IMG_ASPECT: Record<string, number> = { masters: 5.822, pga: 3.422 };
 const NAME_EM_WIDTH: Record<string, number> = { players: 8.3, masters: 0.85 * 5.822, pga: 0.75 * 3.422, 'us-open': 3.8, open: 2.65 };
 const NAME_EM_HEIGHT: Record<string, number> = { players: 0.75, masters: 0.85, pga: 0.75, 'us-open': 0.78, open: 1.25 };
 // Evens out their weight: PGA's three letters fill a box far more than THE PLAYERS does.

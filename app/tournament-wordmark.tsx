@@ -60,11 +60,13 @@ const NAME_IMG_ASPECT: Record<string, number> = { masters: 5.822, pga: 3.422 };
 // size of the text next to it.
 const HEADING_SCALE = 0.0513;
 // The stacked THE / OPEN is two lines tall, so it is drawn a little smaller next to one line of text.
-const HEADING_ADJ: Record<string, number> = { open: 0.8 };
+// THE PLAYERS is drawn as tall as the heading's own capitals (its tab draws it smaller), with tighter
+// letter spacing so the heading still fits on one line.
+const HEADING_ADJ: Record<string, number> = { open: 0.8, players: 1.6 };
 export function TournamentNameText({ id, size, style }: { id: string; size: number; style?: CSSProperties }) {
   const tab = TAB_SIZE[id];
   if (!tab) return null;
-  return <NameText id={id} f={Math.round(tab[1] * size * HEADING_SCALE * (HEADING_ADJ[id] ?? 1) * 10) / 10} style={{ display: 'inline-block', margin: 0, verticalAlign: 'baseline', flexShrink: 0, ...style }} />;
+  return <NameText id={id} f={Math.round(tab[1] * size * HEADING_SCALE * (HEADING_ADJ[id] ?? 1) * 10) / 10} style={{ display: 'inline-block', margin: 0, verticalAlign: 'baseline', flexShrink: 0, ...(id === 'players' ? { letterSpacing: '0.03em' } : null), ...style }} />;
 }
 
 // The name inside a sentence ("Entry fee for the MASTERS: $30"), sized to the surrounding text.
@@ -102,7 +104,7 @@ const NAME_SCALE: Record<string, number> = { players: 1, masters: 0.95, pga: 0.6
 function NameText({ id, f, style, em = false }: { id: string; f: number; style?: CSSProperties; em?: boolean }) {
   const u = (n: number) => (em ? `${Math.round(n * 1000) / 1000}em` : n);
   const base: CSSProperties = { display: 'block', lineHeight: 1, whiteSpace: 'nowrap', margin: '0 auto', ...style };
-  const sp = !em && f < 11 ? '0.06em' : '0.12em';
+  const sp = style?.letterSpacing ?? (!em && f < 11 ? '0.06em' : '0.12em');
   switch (id) {
     case 'players':
       return <span style={{ ...base, fontFamily: SERIF, fontWeight: 600, fontSize: u(f), letterSpacing: sp, color: '#1f3a68' }}>THE PLAYERS</span>;

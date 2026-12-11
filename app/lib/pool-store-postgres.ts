@@ -2540,16 +2540,18 @@ export async function markOutreachOpened(userId: string) {
 
 // Tips: mark some seen, turn them on or off, or start over ("Show tips again").
 export async function updateUserTips(userId: string, input: { seen?: unknown; off?: unknown; reset?: unknown }) {
-  const sql = db();
-  const [user] = await sql<UserRow[]>`select id, created_at, tips from users where id = ${userId}`;
-  if (!user) throw new Error('User account was not found.');
-  const current = tipsFor(user);
-  const add = Array.isArray(input.seen) ? input.seen.filter((id): id is string => typeof id === 'string' && /^[a-z0-9-]{1,40}$/.test(id)) : [];
-  const next = input.reset === true
-    ? { off: false, seen: [] as string[] }
-    : { off: typeof input.off === 'boolean' ? input.off : current.off, seen: [...new Set([...current.seen, ...add])].slice(0, 100) };
-  await sql`update users set tips = ${sql.json(next as never)} where id = ${userId}`;
-  return next;
+  // One at a time per account (row lock), so two quick taps (e.g. "Next" then "Skip tour") both stick.
+  return db().begin(async (sql) => {
+    const [user] = await sql<UserRow[]>`select id, created_at, tips from users where id = ${userId} for update`;
+    if (!user) throw new Error('User account was not found.');
+    const current = tipsFor(user);
+    const add = Array.isArray(input.seen) ? input.seen.filter((id): id is string => typeof id === 'string' && /^[a-z0-9-]{1,40}$/.test(id)) : [];
+    const next = input.reset === true
+      ? { off: false, seen: [] as string[] }
+      : { off: typeof input.off === 'boolean' ? input.off : current.off, seen: [...new Set([...current.seen, ...add])].slice(0, 100) };
+    await sql`update users set tips = ${sql.json(next as never)} where id = ${userId}`;
+    return next;
+  });
 }
 
 // ── Pool announcements ───────────────────────────────────────────────────────

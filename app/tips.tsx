@@ -69,9 +69,10 @@ const TIPS: { id: TipId; text: ReactNode }[] = [
   { id: 'commish-payouts', text: <>Choose how the pot is split. Members see the <b>payouts</b> live on the leaderboard.</> },
   { id: 'commish-guide', text: <>New to running a pool? The <b>Commissioner Guide</b> walks through a season, start to finish.</> },
 ];
-// Commissioner tips are a short guided tour: once one is on screen the rest follow, one after
-// another, each scrolled into view with the rest of the screen dimmed and locked until "Next" or
-// "Skip tour". They show even if member tips were turned off, and "Skip tour" stops just these.
+// Commissioner tips are a short tour: one at a time, each with "x of N", "Next" and "Skip tour";
+// "Next" scrolls to the next one. Like every tip, they never dim, cover or lock the screen: the
+// app works normally around them. "Skip tour" ends them for good, and so does turning tips off
+// (or "No thanks" on the welcome card).
 const isCommish = (id: string) => id.startsWith('commish-');
 const COMMISH_OFF = 'commish-off';
 const ORDER = new Map(TIPS.map((t, i) => [t.id, i]));
@@ -126,17 +127,12 @@ export function TipsProvider({
   // After "Got it", what was already on screen stays quiet; something new can show a tip.
   const [quiet, setQuiet] = useState<Set<TipId>>(() => new Set());
   const [, setTick] = useState(0);
-  // The tip on screen stays until "Got it" or its spot leaves the screen; a new one only appears
-  // once scrolling has stopped, so tips don't flash up and vanish while scrolling past.
+  // The tip on screen stays until "Got it" or its spot leaves the screen.
   const [shownId, setShownId] = useState<TipId | null>(null);
+  // Something inside a pop-up or panel is scrolling: tips there step aside until it stops. (The
+  // page itself scrolling never hides or redraws a tip: it sits on the page and moves with it.)
   const [settled, setSettled] = useState(true);
-  // Tour steps that couldn't be shown (their spot never came into view, or something covered it):
-  // passed over for this visit so the tour never leaves the screen locked with no tip showing.
-  const [stuck, setStuck] = useState<Set<TipId>>(() => new Set());
   const settleTimer = useRef<number | undefined>(undefined);
-  // The commissioner tour, once started, keeps going (scrolling to each step) until it runs out.
-  const [tourRunning, setTourRunning] = useState(false);
-  const tourRunningRef = useRef(false);
 
   // The account's copy, merged with this device's (whichever has seen more).
   const loadedFor = useRef<string | null>(null);
@@ -149,7 +145,8 @@ export function TipsProvider({
     loadedFor.current = userId;
     const local = readLocal(userId);
     const merged: TipsState = {
-      off: local?.off ?? serverTips.off,
+      // Off anywhere means off (never pop back on because one copy lagged behind).
+      off: serverTips.off || local?.off === true,
       seen: [...new Set([...(serverTips.seen ?? []), ...(local?.seen ?? [])])],
     };
     setState(merged);
@@ -187,43 +184,47 @@ export function TipsProvider({
 
   const seen = useMemo(() => new Set(state?.seen ?? []), [state]);
   const enabled = !!userId && !!state && !state.off;
-  const commishEnabled = !!userId && !!state && !seen.has(COMMISH_OFF);
-  const welcomeOpen = enabled && !seen.has(WELCOME);
+  // The commissioner tour stops for good on "Skip tour", and also whenever tips are turned off.
+  const commishEnabled = enabled && !seen.has(COMMISH_OFF);
+  const welcomeOpen = !!userId && !!state && !state.off && !seen.has(WELCOME);
 
-  // Re-check positions while a tip could show (scrolling, pop-ups opening, live updates).
+  // Re-check which tip fits now and then (pop-ups opening, live updates) and once scrolling stops.
+  // Nothing re-renders while the page scrolls, so scrolling stays smooth.
   useEffect(() => {
-    if ((!enabled && !commishEnabled) || anchors.size === 0) return;
+    if (!enabled || anchors.size === 0) return;
     const bump = () => setTick((t) => t + 1);
-    const onScroll = () => {
+    let pageTimer: number | undefined;
+    const onScroll = (e: Event) => {
+      const target = e.target;
+      const isPage = target === document || target === document.documentElement || target === document.body || target === window;
+      if (isPage) {
+        window.clearTimeout(pageTimer);
+        pageTimer = window.setTimeout(bump, 200);
+        return;
+      }
       setSettled(false);
       window.clearTimeout(settleTimer.current);
-      settleTimer.current = window.setTimeout(() => setSettled(true), tourRunningRef.current ? 300 : 800);
-      bump();
+      settleTimer.current = window.setTimeout(() => setSettled(true), 250);
     };
     const timer = window.setInterval(bump, 700);
-    window.addEventListener('scroll', onScroll, true);
+    window.addEventListener('scroll', onScroll, { capture: true, passive: true });
     window.addEventListener('resize', bump);
     return () => {
       window.clearInterval(timer);
+      window.clearTimeout(pageTimer);
       window.clearTimeout(settleTimer.current);
-      window.removeEventListener('scroll', onScroll, true);
+      window.removeEventListener('scroll', onScroll, { capture: true });
       window.removeEventListener('resize', bump);
     };
-  }, [enabled, commishEnabled, anchors.size]);
+  }, [enabled, anchors.size]);
 
   let active: { id: TipId; el: HTMLElement; rect: DOMRect } | null = null;
-  // The tour step that's off screen and needs scrolling to.
-  let scrollTo: TipId | null = null;
-  // Whether the commissioner tour has steps left right now (keeps the screen dimmed between steps).
-  let tourOn = false;
-  // The tour step that's next, shown or not.
-  let tourHead: TipId | null = null;
-  if ((enabled || commishEnabled) && !welcomeOpen && typeof window !== 'undefined') {
+  if (enabled && !welcomeOpen && settled && typeof window !== 'undefined') {
     const candidates = [...anchors.entries()]
-      .filter(([id]) => !seen.has(id) && !quiet.has(id) && !stuck.has(id) && (isCommish(id) ? commishEnabled : enabled))
+      .filter(([id]) => !seen.has(id) && !quiet.has(id) && (isCommish(id) ? commishEnabled : true))
       .sort((a, b) => (ORDER.get(a[0]) ?? 99) - (ORDER.get(b[0]) ?? 99))
       .filter(([, el]) => el.isConnected);
-    // What's at a point, skipping the tip's own bubble, ring and backdrop: under a pop-up, it isn't on screen.
+    // What's at a point, skipping the tip's own bubble and ring: under a pop-up, it isn't on screen.
     const uncovered = (el: HTMLElement, rect: DOMRect) => {
       const x = Math.min(Math.max(rect.left + Math.min(rect.width / 2, 20), 1), window.innerWidth - 1);
       const y = Math.min(Math.max(rect.top + Math.min(rect.height / 2, 14), 1), window.innerHeight - 1);
@@ -235,81 +236,15 @@ export function TipsProvider({
       const ok = rect.width > 0 && rect.height > 0 && rect.top >= 8 && rect.top < window.innerHeight - 60 && rect.left < window.innerWidth && rect.right > 0;
       return ok && uncovered(el, rect) ? rect : null;
     };
-
-    // The commissioner tour: starts once one of its spots is on screen, then goes in order.
-    const tour = candidates.filter(([id]) => isCommish(id));
-    if (tour.length > 0 && (tourRunning || tour.some(([, el]) => inView(el)))) {
-      tourOn = true;
-      const [id, el] = tour[0];
-      tourHead = id;
-      const rect = settled ? inView(el) : null;
-      if (rect) active = { id, el, rect };
-      else if (settled) scrollTo = id;
-    } else {
-      // Member tips. While the screen is scrolling the tip steps aside (rather than sliding along
-      // with it), and comes back once scrolling stops: the same one if its spot is still in view.
-      const members = candidates.filter(([id]) => !isCommish(id));
-      if (settled) {
-        const current = shownId ? members.find(([id]) => id === shownId) : undefined;
-        const pick = current && inView(current[1]) ? current : members.find(([, el]) => inView(el));
-        if (pick) active = { id: pick[0], el: pick[1], rect: pick[1].getBoundingClientRect() };
-      }
-    }
+    // The tip already up stays while its spot is on screen; otherwise the first one (in order) that is.
+    const current = shownId ? candidates.find(([id]) => id === shownId) : undefined;
+    const pick = current && inView(current[1]) ? current : candidates.find(([, el]) => inView(el));
+    if (pick) active = { id: pick[0], el: pick[1], rect: pick[1].getBoundingClientRect() };
   }
   // Remember which tip is up (adjusting state while rendering, as React allows, without a loop).
-  // While scrolling nothing shows, but the tip that was up is kept so it can come back.
   const activeId: TipId | null = active ? (active as { id: TipId }).id : null;
   if (settled && activeId !== shownId) setShownId(activeId);
   const tourStep = activeId && isCommish(activeId) ? activeId : null;
-  if (tourOn !== tourRunning) setTourRunning(tourOn);
-
-  useEffect(() => {
-    tourRunningRef.current = tourOn;
-  }, [tourOn]);
-
-  // Safety net: the screen is dimmed and locked for the tour but no tip is showing. Give it a
-  // moment (scrolling to the step), then pass over that step; with none left, the tour ends.
-  useEffect(() => {
-    if (!tourOn || activeId || !tourHead) return;
-    const head = tourHead;
-    const timer = window.setTimeout(() => setStuck((current) => new Set([...current, head])), 2500);
-    return () => window.clearTimeout(timer);
-  }, [tourOn, activeId, tourHead]);
-  const skipStuckStep = () => {
-    if (!activeId && tourHead) {
-      const head = tourHead;
-      setStuck((current) => new Set([...current, head]));
-    }
-  };
-
-  // Bring the next tour step into view.
-  useEffect(() => {
-    if (!scrollTo) return;
-    const el = anchors.get(scrollTo);
-    el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-    // A smooth scroll can be cut short (or skipped, e.g. while the phone is screen recording): jump there.
-    const retry = window.setTimeout(() => el?.scrollIntoView({ block: 'center' }), 1200);
-    return () => window.clearTimeout(retry);
-  }, [scrollTo, anchors]);
-
-  // While the tour is up, the screen behind it doesn't scroll.
-  useEffect(() => {
-    if (!tourOn) return;
-    const block = (e: Event) => {
-      if (e.cancelable) e.preventDefault();
-    };
-    const keys = (e: KeyboardEvent) => {
-      if ([' ', 'PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'ArrowDown'].includes(e.key) && !(e.target as HTMLElement)?.closest?.('button')) e.preventDefault();
-    };
-    window.addEventListener('wheel', block, { passive: false });
-    window.addEventListener('touchmove', block, { passive: false });
-    window.addEventListener('keydown', keys);
-    return () => {
-      window.removeEventListener('wheel', block);
-      window.removeEventListener('touchmove', block);
-      window.removeEventListener('keydown', keys);
-    };
-  }, [tourOn]);
 
   // "2 of 6": the tour's spots on this screen, counting the ones already seen.
   const tourIds = TIPS.map((t) => t.id).filter((id) => isCommish(id) && anchors.has(id));
@@ -320,11 +255,20 @@ export function TipsProvider({
     if (!state) return;
     setQuiet(new Set([...anchors.keys()].filter((other) => !(isCommish(id) && isCommish(other)))));
     update({ ...state, seen: [...new Set([...state.seen, id])] }, { seen: [id] });
+    if (isCommish(id)) {
+      // "Next": scroll the next tour stop into view (only ever on their tap).
+      const next = TIPS.map((t) => t.id).find((other) => isCommish(other) && other !== id && !seen.has(other) && anchors.has(other));
+      const el = next ? anchors.get(next) : null;
+      if (el) {
+        const r = el.getBoundingClientRect();
+        if (r.top < 70 || r.bottom > window.innerHeight - 120) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      }
+    }
   };
   const turnOff = (id: TipId) => {
     if (!state) return;
     if (isCommish(id)) update({ ...state, seen: [...new Set([...state.seen, COMMISH_OFF])] }, { seen: [COMMISH_OFF] });
-    else update({ ...state, off: true }, { off: true });
+    else update({ off: true, seen: [...new Set([...state.seen, COMMISH_OFF])] }, { off: true, seen: [COMMISH_OFF] });
   };
 
   // Tapping the thing a member tip points at counts as "Got it": they've just done what it says.
@@ -347,7 +291,10 @@ export function TipsProvider({
     register,
     welcomeOpen,
     tipsOff: !!state?.off,
-    setTipsOff: (off) => state && update({ ...state, off }, { off }),
+    // Turning tips off also ends the commissioner tour.
+    setTipsOff: (off) => state && (off
+      ? update({ off: true, seen: [...new Set([...state.seen, COMMISH_OFF])] }, { off: true, seen: [COMMISH_OFF] })
+      : update({ ...state, off: false }, { off: false })),
     showTipsAgain: () => {
       setQuiet(new Set());
       update({ off: false, seen: [WELCOME] }, { reset: true, seen: [WELCOME] });
@@ -357,24 +304,11 @@ export function TipsProvider({
   return (
     <TipsContext.Provider value={ctx}>
       {children}
-      {tourOn && typeof document !== 'undefined'
-        ? createPortal(
-            // Blocks taps on the screen behind the tour; dims it between steps (the spotlight
-            // ring does the dimming while a step is up, leaving its spot lit).
-            // A tap on it while no tip is showing moves the tour along (never a dead, locked screen).
-            <div
-              aria-hidden="true"
-              data-gmp-tip=""
-              onClick={skipStuckStep}
-              style={{ position: 'fixed', inset: 0, zIndex: 2999, background: tourStep ? 'transparent' : 'rgba(9,20,34,0.6)', touchAction: 'none' }}
-            />,
-            document.body,
-          )
-        : null}
       {active && typeof document !== 'undefined'
         ? createPortal(
             <TipBubble
               key={active.id}
+              el={active.el}
               rect={active.rect}
               text={TIPS[ORDER.get(active.id)!].text}
               tour={tourStep ? { step: Math.min(tourIndex, tourCount), count: tourCount } : null}
@@ -392,7 +326,7 @@ export function TipsProvider({
                 onWatchVideo();
               }}
               onTips={() => state && update({ ...state, seen: [...new Set([...state.seen, WELCOME])] }, { seen: [WELCOME] })}
-              onNoThanks={() => state && update({ off: true, seen: [...new Set([...state.seen, WELCOME])] }, { off: true, seen: [WELCOME] })}
+              onNoThanks={() => state && update({ off: true, seen: [...new Set([...state.seen, WELCOME, COMMISH_OFF])] }, { off: true, seen: [WELCOME, COMMISH_OFF] })}
             />,
             document.body,
           )
@@ -428,16 +362,30 @@ export function useTipsSettings() {
 
 const BUBBLE_W = 290;
 
+// Whether a spot is on a pop-up or bar that stays put (fixed / sticky) or on the page itself.
+function pinnedToScreen(el: HTMLElement) {
+  for (let node = el.parentElement; node && node !== document.body; node = node.parentElement) {
+    const position = window.getComputedStyle(node).position;
+    if (position === 'fixed' || position === 'sticky') return true;
+  }
+  return false;
+}
+
+// The tip: a small bubble next to its spot, with a thin ring around the spot. It never covers,
+// dims or locks anything else, and it's placed on the page itself (or on the pop-up the spot is
+// on), so it moves with the page like any other content: no lag or trail while scrolling.
 function TipBubble({
+  el,
   rect,
   text,
   tour,
   onGotIt,
   onTurnOff,
 }: {
+  el: HTMLElement;
   rect: DOMRect;
   text: ReactNode;
-  // A commissioner tour step: spotlight (the rest of the screen dimmed), step count, Next / Skip tour.
+  // A commissioner tour step: step count, Next / Done, Skip tour.
   tour: { step: number; count: number } | null;
   onGotIt: () => void;
   onTurnOff: () => void;
@@ -447,36 +395,35 @@ function TipBubble({
   useEffect(() => {
     if (ref.current) setHeight(ref.current.offsetHeight);
   }, [text]);
+  const pinned = pinnedToScreen(el);
+  // Page spots: page coordinates (position: absolute), so the browser scrolls the tip with them.
+  const dx = pinned ? 0 : window.scrollX;
+  const dy = pinned ? 0 : window.scrollY;
+  const position = pinned ? 'fixed' : 'absolute';
   const vw = window.innerWidth;
   const vh = window.innerHeight;
   const width = Math.min(BUBBLE_W, vw - 24);
   const anchorX = Math.min(Math.max(rect.left + Math.min(rect.width / 2, 120), 16), vw - 16);
   const left = Math.min(Math.max(anchorX - width / 2, 12), vw - width - 12);
   const below = rect.bottom + 12 + height < vh - 8 || rect.top - 12 - height < 8;
-  const anchorBottom = Math.min(rect.bottom, vh - 20);
-  // Always on screen, whatever the spot's position.
-  const top = Math.min(Math.max(below ? anchorBottom + 12 : rect.top - 12 - height, 8), Math.max(8, vh - height - 8));
+  const top = below ? rect.bottom + 12 : rect.top - 12 - height;
   const arrowLeft = Math.min(Math.max(anchorX - left - 8, 14), width - 30);
-  const ring = tour ? 6 : 4;
   const last = !!tour && tour.step >= tour.count;
 
   return (
     <>
-      {/* A soft ring around what the tip is about. On a tour step its shadow also dims everything
-          else, leaving the spot lit. */}
       <div
         aria-hidden="true"
-        className={tour ? undefined : 'gmp-tip-ring'}
         data-gmp-tip=""
         style={{
-          position: 'fixed',
-          left: rect.left - ring,
-          top: rect.top - ring,
-          width: rect.width + ring * 2,
-          height: Math.min(rect.height, vh - rect.top) + ring * 2,
-          borderRadius: tour ? 16 : 12,
-          border: '2.5px solid #4cb4f5',
-          boxShadow: tour ? '0 0 0 4px rgba(76,180,245,0.3), 0 0 0 200vmax rgba(9,20,34,0.6)' : '0 0 0 4px rgba(76,180,245,0.25)',
+          position,
+          left: rect.left + dx - 4,
+          top: rect.top + dy - 4,
+          width: rect.width + 8,
+          height: rect.height + 8,
+          borderRadius: 12,
+          border: '2px solid #4cb4f5',
+          boxShadow: '0 0 0 3px rgba(76,180,245,0.22)',
           pointerEvents: 'none',
           zIndex: 3000,
         }}
@@ -487,7 +434,7 @@ function TipBubble({
         aria-label="Tip"
         className="gmp-tip-bubble"
         data-gmp-tip=""
-        style={{ position: 'fixed', left, top, width, boxSizing: 'border-box', background: '#173b63', color: '#fff', borderRadius: 14, padding: '12px 14px 10px', boxShadow: '0 14px 34px rgba(9,34,51,0.35)', zIndex: 3001, fontFamily: 'inherit' }}
+        style={{ position, left: left + dx, top: top + dy, width, boxSizing: 'border-box', background: '#173b63', color: '#fff', borderRadius: 14, padding: '12px 14px 10px', boxShadow: '0 10px 26px rgba(9,34,51,0.28)', zIndex: 3001, fontFamily: 'inherit' }}
       >
         <span
           aria-hidden="true"
@@ -517,7 +464,7 @@ function TipBubble({
           </div>
         </div>
       </div>
-      <style>{'@keyframes gmpTipIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}.gmp-tip-bubble{animation:gmpTipIn .25s ease-out}.gmp-tip-ring{animation:gmpTipIn .25s ease-out}'}</style>
+      <style>{'@keyframes gmpTipIn{from{opacity:0}to{opacity:1}}.gmp-tip-bubble{animation:gmpTipIn .18s ease-out}'}</style>
     </>
   );
 }

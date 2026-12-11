@@ -361,16 +361,17 @@ Golf Majors Pool for every league at once, not by commissioners.
   offering the video and the tips.
 - **Tips** are small pop-ups pointing at a feature the first time it's on screen, one at a time ("Got
   it" or "Turn off tips"; tapping the button the tip points at also counts as "Got it", so it won't
-  come back). A tip steps out of the way while the screen is scrolling and comes back once
-  it stops. On the Details tab, "Turn off app tips" / "Show app tips again" (shown once tips are off)
+  come back). A tip sits next to its button and scrolls with the page; it never dims, covers or
+  locks the screen, so the app works normally while it's up (inside a pop-up that's scrolling, it
+  steps aside until the scrolling stops). On the Details tab, "Turn off app tips" / "Show app tips again" (shown once tips are off)
   switches them; "Show app tips again" starts every tip over.
-- **Commissioner tour:** the first time a commissioner opens the Commish tab, a short guided tour (6
-  steps: Message Your Pool, the Leagues button, Entry Fees, Entry Fee Tracker, Payouts, Commissioner Guide)
-  scrolls to each tool and dims the rest of the screen. The screen can't be scrolled or tapped until they
-  tap "Next" / "Done" or "Skip tour". If a step's tip can't be shown (its spot won't come into view), the
-  tour skips that step after a couple of seconds, or straight away if they tap the dimmed screen, so the
-  screen never stays locked with no tip. It runs even if member tips were turned off; "Show app tips
-  again" brings it back.
+- **Commissioner tour:** the first time a commissioner opens the Commish tab, tips for their main
+  tools (Message Your Pool, the Leagues button, Entry Fees, Entry Fee Tracker, Payouts, Commissioner
+  Guide) show one at a time with "x of N", "Next" (scrolls to the next one) and "Skip tour". Like all
+  tips, they never dim or lock the screen. "Skip tour" ends the tour for good, and so do "Turn off
+  tips", "No thanks" on the welcome card, and "Turn off app tips" (Details). "Show app tips again"
+  brings everything back. If a commissioner says their screen froze or went dark with a tip, they're
+  on an old version: fully close and reopen the app.
 - Updates to the app arrive automatically in the background and apply the next time it's opened. If
   something looks out of date, fully close the app and reopen it.
 - **Notifications (iPhone):** turned on from the "Turn on notifications" card in the app ("Turn on").

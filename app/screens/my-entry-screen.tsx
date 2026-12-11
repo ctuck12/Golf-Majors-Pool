@@ -6,7 +6,7 @@ import { ArrowLeft, CircleUserRound, CheckCircle2, History, MoreVertical, Pencil
 import { SALARY_CAP, REQUIRED_GOLFERS, totalParFor, TOURNAMENTS, TOURNAMENT_PICKS_HEADER, PICKS_HEADER_LOGO_H, TOURNAMENT_ENTRIES_INTRO, TOURNAMENT_TAB_LOGOS, TOURNAMENT_EVENT_LOGOS, eventLogoStyle, PICK_HISTORY_NAMES, pgaPhoto, playerPhotoSrc, photoOnError, MOBILE_TWO_LINE_NAMES, MOBILE_CUSTOM_SPLITS, rosterInSeason, fieldStyle, FOUNDER_POOL_ID } from '../pool-data';
 import { EntryFeeStatus } from '../entry-fee-status';
 import type { PoolPage } from '../pool-page-state';
-import { TournamentNameText } from '../tournament-wordmark';
+import { TournamentTabName } from '../tournament-wordmark';
 import { ExcludedEventCard } from '../excluded-event-card';
 
 // Moved out of app/page.tsx unchanged. `p` is the page's state (usePoolPage()).
@@ -155,9 +155,13 @@ export function MyEntryScreen({ p }: { p: PoolPage }) {
                           // Founder league only: the full tournament logo (golfer, seal, trophy, jug).
                           return <img src={TOURNAMENT_TAB_LOGOS[entriesTournamentId]} alt={TOURNAMENT_PICKS_HEADER[entriesTournamentId] ?? `${entriesTournament.name} Picks`} style={{ height: hgt, margin: `${-(hgt - lh) / 2}px auto`, width: 'auto', maxWidth: 120, objectFit: 'contain', display: 'block' }} />;
                         }
-                        // Other leagues: the name as colored text, matching the Standings "Leaderboard" heading.
-                        const size = isMobile ? 14 : 17;
-                        return <TournamentNameText id={entriesTournamentId} size={size} style={{ display: 'block', margin: `${-(size - lh) / 2}px auto` }} />;
+                        // Other leagues: the name exactly as on its Standings tournament tab, held to the
+                        // text line's height (it can overhang a little without growing the row).
+                        return (
+                          <div style={{ height: lh, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'visible' }}>
+                            <TournamentTabName id={entriesTournamentId} isMobile={isMobile} />
+                          </div>
+                        );
                       })()
                     ) : (
                       TOURNAMENT_PICKS_HEADER[entriesTournamentId] ?? `${entriesTournament.name} Picks`

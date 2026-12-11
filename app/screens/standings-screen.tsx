@@ -590,7 +590,7 @@ export function StandingsScreen({ p }: { p: PoolPage }) {
                         ) : (
                           <TournamentNameText id="pga" size={isMobile ? 21 : 25} style={{ marginRight: 4 }} />
                         )}
-                        <span style={{ fontSize: founderLb ? (isMobile ? 21 : 25) : (isMobile ? 24 : 29), fontWeight: 900, color: '#173b63', lineHeight: 1, position: 'relative' }}>
+                        <span style={{ fontSize: isMobile ? 21 : 25, fontWeight: 900, color: '#173b63', lineHeight: 1, position: 'relative' }}>
                           Leaderboard
                           <span style={{ position: 'absolute', left: '100%', top: '50%', transform: 'translateY(-50%)', display: 'inline-flex', alignItems: 'center', paddingLeft: 3 }}>
                             <button onClick={() => setShowHeaderCutInfo((v) => !v)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontSize: isMobile ? 14 : 15, color: '#607282', lineHeight: 1, touchAction: 'manipulation' }} aria-label="Cut line info" data-lb-info="true">ⓘ</button>

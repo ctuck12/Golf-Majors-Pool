@@ -1,4 +1,4 @@
-import { createContext, useContext, type CSSProperties } from 'react';
+import { createContext, useContext, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 
 // Each major's name-only lettering (the official wordmark with the golfer, map, seal, trophy and
 // jug taken out), as on the tournament tabs. `white` is the all-white copy for colored headers.
@@ -55,18 +55,65 @@ export function TournamentWordmark({ id, white = false, width, height, scale = 1
 const NAME_IMG_ASPECT: Record<string, number> = { masters: 5.822, pga: 3.422 };
 
 
-// Headings ("Masters Leaderboard", Commish "Pick Submissions") and sentences use the same lettering
-// as the tournament tabs, in the same proportions to each other as on the tabs. `size` is the font
-// size of the text next to it.
+// Headings ("Masters Leaderboard", Commish "Pick Submissions") use the tournament-tab lettering,
+// drawn so its capitals are exactly as tall as the heading's own capitals and stand on the same
+// baseline. `size` is the font size of the heading text next to it (weight 900). The heights are
+// measured on the device, so they hold with whatever system font the phone or browser uses.
 const HEADING_SCALE = 0.0513;
-// The stacked THE / OPEN is two lines tall, so it is drawn a little smaller next to one line of text.
-// THE PLAYERS is drawn as tall as the heading's own capitals (its tab draws it smaller), with tighter
-// letter spacing so the heading still fits on one line.
-const HEADING_ADJ: Record<string, number> = { open: 0.8, players: 1.6 };
+// The stacked THE / OPEN is two lines tall, so it keeps its tab proportions, a little smaller.
+const OPEN_HEADING_ADJ = 0.8;
+// Rows of the lettering images that hold letters (top, bottom), as a share of the image height.
+const IMG_INK: Record<string, [number, number]> = { masters: [3 / 180, 176 / 180], pga: [2 / 180, 178 / 180] };
+const capCache = new Map<string, number>();
+function capRatio(font: string, ch: string): number | null {
+  const key = `${font}|${ch}`;
+  const hit = capCache.get(key);
+  if (hit) return hit;
+  const ctx = document.createElement('canvas').getContext('2d');
+  if (!ctx) return null;
+  ctx.font = font;
+  const r = ctx.measureText(ch).actualBoundingBoxAscent / 100;
+  if (!(r > 0.4 && r < 1)) return null;
+  capCache.set(key, r);
+  return r;
+}
 export function TournamentNameText({ id, size, style }: { id: string; size: number; style?: CSSProperties }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  // Cap height per unit of font size: the heading font (weight 900) and the serif THE PLAYERS uses.
+  const [caps, setCaps] = useState<{ text: number; serif: number }>({ text: 0.72, serif: 0.69 });
+  useLayoutEffect(() => {
+    let alive = true;
+    const measure = () => {
+      const el = ref.current;
+      if (!alive || !el) return;
+      const family = getComputedStyle(el).fontFamily;
+      const text = capRatio(`900 100px ${family}`, 'L');
+      const serif = capRatio(`600 100px ${SERIF}`, 'H');
+      if (text && serif) setCaps((c) => (c.text === text && c.serif === serif ? c : { text, serif }));
+    };
+    measure();
+    document.fonts?.ready.then(measure).catch(() => {});
+    return () => { alive = false; };
+  }, []);
   const tab = TAB_SIZE[id];
   if (!tab) return null;
-  return <NameText id={id} f={Math.round(tab[1] * size * HEADING_SCALE * (HEADING_ADJ[id] ?? 1) * 10) / 10} style={{ display: 'inline-block', margin: 0, verticalAlign: 'baseline', flexShrink: 0, ...(id === 'players' ? { letterSpacing: '0.03em' } : null), ...style }} />;
+  const cap = size * caps.text;
+  const wrap: CSSProperties = { display: 'inline-block', lineHeight: 1, verticalAlign: 'baseline', flexShrink: 0, whiteSpace: 'nowrap', ...style };
+  const inner: CSSProperties = { display: 'inline-block', margin: 0, verticalAlign: 'baseline' };
+  let name;
+  if (IMG_INK[id]) {
+    const [top, bottom] = IMG_INK[id];
+    const h = Math.round((cap / (bottom - top)) * 100) / 100;
+    name = <img src={`/tab-names/${id}.png`} alt={id === 'pga' ? 'PGA' : 'Masters'} width={Math.round(h * NAME_IMG_ASPECT[id])} height={h} style={{ display: 'inline-block', verticalAlign: 'baseline', width: 'auto', height: h, marginBottom: -Math.round((1 - bottom) * h * 100) / 100 }} />;
+  } else if (id === 'players') {
+    name = <NameText id={id} f={Math.round((cap / caps.serif) * 100) / 100} style={{ ...inner, letterSpacing: '0.02em' }} />;
+  } else if (id === 'us-open') {
+    // Same font and weight as the heading, so the same font size gives the same capitals.
+    name = <NameText id={id} f={size} style={inner} />;
+  } else {
+    name = <NameText id={id} f={Math.round(tab[1] * size * HEADING_SCALE * OPEN_HEADING_ADJ * 10) / 10} style={inner} />;
+  }
+  return <span ref={ref} style={wrap}>{name}</span>;
 }
 
 // The name inside a sentence ("Entry fee for the MASTERS: $30"), sized to the surrounding text.

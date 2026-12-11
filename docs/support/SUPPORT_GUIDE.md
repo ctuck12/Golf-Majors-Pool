@@ -284,6 +284,10 @@ Golf Majors Pool for every league at once, not by commissioners.
   and the commissioner. We can't refund or chase entry fees — that's between members and the commissioner.
 - Each league chooses Venmo or "Another way" to collect fees (commissioners can change it in the
   Commish tab → "Entry Fees", the "Use Venmo in this league" switch).
+- In "Entry Fees", the switch flips right away. With Venmo on, the "How members pay you" box is
+  cleared and grayed out (turn Venmo off to type in it). The "Entry fees & how members pay" setup step
+  counts as done only when: Venmo on → the commissioner has added their Venmo; Venmo off → they've
+  typed how members pay and tapped Save. The popup shows a yellow reminder until then.
 - With Venmo on, "Submit & Pay" opens Venmo with the fee filled in. The commissioner confirms it came
   through in the "Entry Fee Tracker".
 - No Venmo? Tap "I don't use Venmo" — they won't be asked again, and can tap "I already paid" once
@@ -389,7 +393,7 @@ Golf Majors Pool for every league at once, not by commissioners.
     to come. Nothing is sent in the fall.
   - *Set up your pool:* a league that is active for the season (renewed, or free founder league) but
     whose "Get ready" checklist in Admin isn't done: season-long pool yes/no for this season, entry
-    fees plus how members pay (Venmo or a payment note), and a payout plan. A league with no entry
+    fees plus how members pay (Venmo on with their Venmo added, or Venmo off with a payment note), and a payout plan. A league with no entry
     fees counts as a free league: only the season-long pool question is needed. Sent about 4 weeks before
     The Players, again in the last 10 days before it, and once in the week before the next major for a
     league still not set up after The Players. At most three a season, never more than one reminder
@@ -591,7 +595,7 @@ for a member who can't find the menu.
 |---|---|---|
 | `commish-tab` | the Commish tab | "Where are the commissioner tools?" |
 | `commish-invite` *(out of date: the Invite & Leagues tool was removed; it's the "Leagues" button on the "Viewing league" card now)* | Invite & Leagues | league code and invite link, switching leagues |
-| `commish-entry-fees` | Entry Fees & Venmo | setting fees, turning Venmo on/off, changing who gets paid |
+| `commish-entry-fees` | Entry Fees & Venmo *(out of date)* | setting fees, turning Venmo on/off, changing who gets paid |
 | `commish-fee-tracker` | Entry Fee Tracker | marking who has paid |
 | `commish-payouts` | Payouts | how the pot is split (and the season pass payback) |
 | `commish-pay-winners` | Pay Winners | paying winners once results are final |

@@ -53,7 +53,8 @@ export function AdminSetupCard({
   const seasonPool = pool.seasonPools?.[season];
   const fees = Object.values(pool.entryFees ?? {}).filter((n): n is number => !!n && n > 0);
   const venmoOn = pool.venmoEnabled !== false;
-  const hasPayment = venmoOn ? !!pool.venmo || !!pool.paymentNote : !!pool.paymentNote;
+  // Venmo on: done once the commissioner's Venmo is added. Venmo off: done once they say how members pay.
+  const hasPayment = venmoOn ? !!pool.venmo : !!pool.paymentNote?.trim();
 
   const steps: Step[] = [];
   if (pool.seasonExpired) {
@@ -102,7 +103,7 @@ export function AdminSetupCard({
       ? 'No entry fees: a free league. Set fees any time.'
       : hasPayment
       ? `${formatMoney(Math.min(...fees))}${Math.max(...fees) !== Math.min(...fees) ? `–${formatMoney(Math.max(...fees))}` : ''} per tournament · ${venmoOn && pool.venmo ? 'paid on Venmo' : 'your payment note'}`
-      : venmoOn ? 'Add your Venmo, or say how members pay you.' : 'Say how members pay you.',
+      : venmoOn ? 'Add your Venmo (or turn Venmo off and say how members pay you).' : 'Type how members pay you (cash, Zelle, etc.).',
     done: !fees.length || hasPayment,
     action: !fees.length || hasPayment ? 'Change' : 'Set up',
     onClick: onEntryFees,

@@ -484,31 +484,43 @@ export function EntryFeesModal<P>({
   const [fees, setFees] = useState<Record<string, string>>(() =>
     Object.fromEntries(tournaments.map((t) => [t.id, entryFees[t.id] ? String(entryFees[t.id]) : firstTime ? String(RECOMMENDED_ENTRY_FEE) : ''])),
   );
-  const [note, setNote] = useState(paymentNote ?? '');
+  const [note, setNote] = useState(venmoEnabled ? '' : paymentNote ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
-  const [toggling, setToggling] = useState(false);
+  // The switch flips the moment it's tapped; the save runs behind it and flips back if it fails.
+  const [venmoOn, setVenmoOn] = useState(venmoEnabled);
+  // With Venmo on, members pay through Venmo, so the "how members pay you" note is cleared.
+  const [noteCleared, setNoteCleared] = useState(false);
 
   if (!open) return null;
+
+  const noteMissing = !note.trim();
 
   const toggleVenmo = async (enabled: boolean) => {
     if (!onVenmoEnabled) return;
     setError('');
-    setToggling(true);
+    setSaved(false);
+    setVenmoOn(enabled);
+    const hadNote = !!paymentNote?.trim() && !noteCleared;
+    if (enabled) setNote('');
     try {
       await onVenmoEnabled(enabled);
+      if (enabled && hadNote) {
+        const payload = await sendJson<{ pool: P }>('/api/commissioner/entry-fees', { paymentNote: '' }, 'PATCH');
+        onPool(payload.pool);
+        setNoteCleared(true);
+      }
     } catch (err) {
+      setVenmoOn((current) => (current === enabled ? !enabled : current));
       setError(err instanceof Error ? err.message : 'Unable to change that setting.');
-    } finally {
-      setToggling(false);
     }
   };
 
   const save = async () => {
     setError('');
     setSaved(false);
-    const body: { fees: Record<string, number | null>; paymentNote: string } = { fees: {}, paymentNote: note };
+    const body: { fees: Record<string, number | null>; paymentNote: string } = { fees: {}, paymentNote: venmoOn ? '' : note };
     for (const t of tournaments) {
       const raw = fees[t.id]?.replace(/[$,\s]/g, '') ?? '';
       if (raw === '') {
@@ -535,13 +547,13 @@ export function EntryFeesModal<P>({
   };
 
   return (
-    <Modal compact title={venmoEnabled ? <>Entry Fees &amp; <VenmoMark /></> : 'Entry Fees'} onClose={onClose}>
+    <Modal compact title={venmoOn ? <>Entry Fees &amp; <VenmoMark /></> : 'Entry Fees'} onClose={onClose}>
       {onVenmoEnabled ? (
         <div style={{ border: '1px solid #dce5ee', borderRadius: 12, padding: '9px 12px', display: 'flex', alignItems: 'center', gap: 12 }}>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 14.5, fontWeight: 900, color: '#0f1720' }}>Use <VenmoMark tone="blue" /> in this league</div>
             <div style={{ fontSize: 12.5, color: '#5b6b79', marginTop: 2, lineHeight: 1.4 }}>
-              {venmoEnabled
+              {venmoOn
                 ? 'On: one-tap entry fees and winner payouts.'
                 : 'Off: members pay you the way you describe below.'}
             </div>
@@ -549,17 +561,16 @@ export function EntryFeesModal<P>({
           <button
             type="button"
             role="switch"
-            aria-checked={venmoEnabled}
+            aria-checked={venmoOn}
             aria-label="Use Venmo in this league"
-            disabled={toggling}
-            onClick={() => void toggleVenmo(!venmoEnabled)}
-            style={{ width: 52, height: 30, borderRadius: 999, border: 'none', padding: 3, cursor: toggling ? 'wait' : 'pointer', background: venmoEnabled ? venmoBlue : '#c9d3dd', flexShrink: 0, display: 'flex', justifyContent: venmoEnabled ? 'flex-end' : 'flex-start', transition: 'background 0.15s ease' }}
+            onClick={() => void toggleVenmo(!venmoOn)}
+            style={{ width: 52, height: 30, borderRadius: 999, border: 'none', padding: 3, cursor: 'pointer', background: venmoOn ? venmoBlue : '#c9d3dd', flexShrink: 0, display: 'flex', justifyContent: venmoOn ? 'flex-end' : 'flex-start', transition: 'background 0.15s ease' }}
           >
             <span style={{ width: 24, height: 24, borderRadius: '50%', background: '#fff', boxShadow: '0 1px 3px rgba(0,0,0,0.25)' }} />
           </button>
         </div>
       ) : null}
-      {venmoEnabled ? (
+      {venmoOn ? (
       <div style={{ fontSize: 13.5, color: '#3d4b58', lineHeight: 1.45 }}>
         When members submit, <VenmoMark tone="blue" />{' '}opens with the fee filled in
         {commissionerVenmo ? <>, paying you at <b>{formatVenmo(commissionerVenmo)}</b></> : null}.
@@ -574,31 +585,44 @@ export function EntryFeesModal<P>({
       </div>
       ) : null}
 
-      {venmoEnabled && !commissionerVenmo ? (
+      {venmoOn && !commissionerVenmo ? (
         <div style={{ background: '#fff7e6', border: '1px solid #f3d38b', borderRadius: 12, padding: '9px 12px', fontSize: 13, color: '#5c4310', lineHeight: 1.4, display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span style={{ flex: 1, minWidth: 0 }}>Add your <VenmoMark tone="blue" /> so members can pay you in the app.</span>
+          <span style={{ flex: 1, minWidth: 0 }}>
+            Add your <VenmoMark tone="blue" /> so members can pay you in the app. <b>This step isn&apos;t done until you do.</b>
+          </span>
           <button type="button" onClick={onAddVenmo} style={{ ...primaryButton(false, venmoBlue), padding: '7px 12px', fontSize: 13.5, flexShrink: 0 }}>
             <span>Add <VenmoMark /></span>
           </button>
         </div>
       ) : null}
 
-      {!venmoEnabled || !commissionerVenmo ? (
-        <div>
-          <label htmlFor="payment-note" style={{ ...sectionLabel, display: 'block' }}>{venmoEnabled ? <>Don&apos;t use Venmo? How members pay you</> : 'How members pay you'}</label>
-          <input
-            id="payment-note"
-            value={note}
-            maxLength={200}
-            onChange={(event) => { setSaved(false); setNote(event.target.value); }}
-            placeholder="e.g. Cash, or Zelle to 555-123-4567"
-            style={{ ...inputStyle, padding: '9px 12px' }}
-          />
+      <div>
+        <label htmlFor="payment-note" style={{ ...sectionLabel, display: 'block', color: venmoOn ? '#9aa7b3' : undefined }}>
+          {venmoOn ? <>How members pay you (not needed with Venmo on)</> : 'How members pay you'}
+        </label>
+        <input
+          id="payment-note"
+          value={venmoOn ? '' : note}
+          maxLength={200}
+          disabled={venmoOn}
+          onChange={(event) => { setSaved(false); setNote(event.target.value); }}
+          placeholder={venmoOn ? 'Members pay you on Venmo' : 'e.g. Cash, or Zelle to 555-123-4567'}
+          style={{ ...inputStyle, padding: '9px 12px', ...(venmoOn ? { background: '#eef2f5', color: '#9aa7b3', border: '1px solid #e1e7ed', cursor: 'not-allowed' } : null) }}
+        />
+        {venmoOn ? (
+          <div style={{ fontSize: 12, color: '#9aa7b3', marginTop: 4, lineHeight: 1.35 }}>
+            Turn Venmo off above to type another way to pay.
+          </div>
+        ) : noteMissing ? (
+          <div style={{ background: '#fff7e6', border: '1px solid #f3d38b', borderRadius: 10, padding: '7px 10px', fontSize: 12.5, color: '#5c4310', lineHeight: 1.4, marginTop: 6 }}>
+            Type how members pay you (cash, Zelle, etc.), then Save. <b>This step isn&apos;t done until you do.</b>
+          </div>
+        ) : (
           <div style={{ fontSize: 12, color: '#6b7b88', marginTop: 4, lineHeight: 1.35 }}>
             Shown when members submit and in your tournament-week text.
           </div>
-        </div>
-      ) : null}
+        )}
+      </div>
 
       <div>
         <div style={sectionLabel}>Entry fee per tournament</div>

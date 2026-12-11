@@ -358,9 +358,8 @@ Golf Majors Pool for every league at once, not by commissioners.
 - **No Android app yet** — Android users should use golfmajorspool.com in their browser.
 - Tabs: "Standings", "My Entry", "Details", "Reports", and for commissioners "Commish" (the
   Commissioner Hub; called "Admin" in the founder league).
-- Tournament names (the tournament tabs, Season Standings, Hall of Champions and the popups) are text
-  in each major's colour and a similar (not official) style (THE PLAYERS, Masters in script, PGA,
-  U.S. OPEN, THE OPEN) in every league except the founder
+- Tournament names (the tournament tabs, Season Standings, Hall of Champions and the popups) are plain
+  text in each major's colour (MASTERS, PGA, USOPEN, THE OPEN) in every league except the founder
   league, which shows the official lettering. Nothing is missing if a member sees text instead of logos.
 - The first time someone opens the app (after confirming their email) they see a "Welcome to GMP!" popup
   offering the video and the tips.

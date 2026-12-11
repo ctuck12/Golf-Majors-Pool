@@ -1,5 +1,4 @@
 import { createContext, useContext, type CSSProperties } from 'react';
-import { bookSerif, condensed, romanCaps, script } from './tournament-fonts';
 
 // Each major's name-only lettering (the official wordmark with the golfer, map, seal, trophy and
 // jug taken out), as on the tournament tabs. `white` is the all-white copy for colored headers.
@@ -90,35 +89,36 @@ export function TournamentNameInline({ id, fallback }: { id: string; fallback: s
 // lettering. The page sets this from the league being viewed; anything outside it gets the text.
 export const FounderLeagueContext = createContext(false);
 
-// The text names: drawn at font size f, in each major's color and lettering (tournament-fonts.ts).
-// The Open stacks THE over OPEN; the US Open reads U.S. OPEN in red and navy.
+// The text names: drawn at font size f, in each major's color. The Open stacks THE over OPEN, like
+// its tab always has; the US Open reads USOPEN in red and navy.
+const SERIF = "Georgia, 'Times New Roman', serif";
 // Width of each name per unit of font size, and the height its capitals take, to fit a box.
-const NAME_EM_WIDTH: Record<string, number> = { players: 8.5, masters: 4.1, pga: 2.45, 'us-open': 4.5, open: 2.75 };
-const NAME_EM_HEIGHT: Record<string, number> = { players: 0.75, masters: 1, pga: 0.75, 'us-open': 0.9, open: 1.25 };
+const NAME_EM_WIDTH: Record<string, number> = { players: 8.3, masters: 5.7, pga: 2.4, 'us-open': 3.8, open: 2.65 };
+const NAME_EM_HEIGHT: Record<string, number> = { players: 0.75, masters: 0.75, pga: 0.75, 'us-open': 0.78, open: 1.25 };
 // Evens out their weight: PGA's three letters fill a box far more than THE PLAYERS does.
-const NAME_SCALE: Record<string, number> = { players: 1, masters: 0.8, pga: 0.68, 'us-open': 0.9, open: 0.9 };
+const NAME_SCALE: Record<string, number> = { players: 1, masters: 0.95, pga: 0.68, 'us-open': 0.9, open: 0.9 };
 
 function NameText({ id, f, style }: { id: string; f: number; style?: CSSProperties }) {
   const base: CSSProperties = { display: 'block', lineHeight: 1, whiteSpace: 'nowrap', margin: '0 auto', ...style };
   const sp = f < 11 ? '0.06em' : '0.12em';
   switch (id) {
     case 'players':
-      return <span style={{ ...base, fontFamily: romanCaps.style.fontFamily, fontWeight: 800, fontSize: f, letterSpacing: sp, color: '#1f3a68' }}>THE PLAYERS</span>;
+      return <span style={{ ...base, fontFamily: SERIF, fontWeight: 600, fontSize: f, letterSpacing: sp, color: '#1f3a68' }}>THE PLAYERS</span>;
     case 'masters':
-      return <span style={{ ...base, fontFamily: script.style.fontFamily, fontWeight: 400, fontSize: f * 1.45, lineHeight: 0.8, color: '#006747' }}>Masters</span>;
+      return <span style={{ ...base, fontFamily: SERIF, fontWeight: 600, fontSize: f, letterSpacing: sp, color: '#006747' }}>MASTERS</span>;
     case 'pga':
-      return <span style={{ ...base, fontFamily: romanCaps.style.fontFamily, fontWeight: 800, fontSize: f, letterSpacing: '0.06em', color: '#b09858' }}>PGA</span>;
+      return <span style={{ ...base, fontFamily: SERIF, fontWeight: 700, fontSize: f, letterSpacing: '0.08em', color: '#b09858' }}>PGA</span>;
     case 'us-open':
       return (
-        <span style={{ ...base, fontFamily: condensed.style.fontFamily, fontWeight: 700, fontSize: f * 1.1, letterSpacing: '0.01em' }}>
-          <span style={{ color: '#d01828' }}>U.S.</span><span style={{ color: '#083a5f' }}> OPEN</span>
+        <span style={{ ...base, fontWeight: 900, fontSize: f, letterSpacing: '-0.06em' }}>
+          <span style={{ color: '#d01828' }}>US</span><span style={{ color: '#083a5f' }}>OPEN</span>
         </span>
       );
     case 'open':
       return (
-        <span style={{ ...base, fontFamily: bookSerif.style.fontFamily, fontWeight: 600, color: '#181839', textAlign: 'center' }}>
-          <span style={{ display: 'block', fontSize: f / 2, lineHeight: 0.95, letterSpacing: '0.08em' }}>THE</span>
-          <span style={{ display: 'block', fontSize: f * 1.05, lineHeight: 0.9 }}>OPEN</span>
+        <span style={{ ...base, fontFamily: SERIF, fontWeight: 400, color: '#181839', textAlign: 'center' }}>
+          <span style={{ display: 'block', fontSize: f / 2, lineHeight: 0.95 }}>THE</span>
+          <span style={{ display: 'block', fontSize: f, lineHeight: 0.9 }}>OPEN</span>
         </span>
       );
     default:

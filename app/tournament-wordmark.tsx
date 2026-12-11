@@ -89,12 +89,14 @@ export function TournamentNameInline({ id, fallback }: { id: string; fallback: s
 // lettering. The page sets this from the league being viewed; anything outside it gets the text.
 export const FounderLeagueContext = createContext(false);
 
-// The text names: drawn at font size f, in each major's color. The Open stacks THE over OPEN, like
-// its tab always has; the US Open reads USOPEN in red and navy.
+// The names: drawn at font size f, in each major's color. The Open stacks THE over OPEN, like its
+// tab always has; the US Open reads USOPEN in red and navy; Masters and PGA use drawn lettering.
 const SERIF = "Georgia, 'Times New Roman', serif";
 // Width of each name per unit of font size, and the height its capitals take, to fit a box.
-const NAME_EM_WIDTH: Record<string, number> = { players: 8.3, masters: 5.7, pga: 2.4, 'us-open': 3.8, open: 2.65 };
-const NAME_EM_HEIGHT: Record<string, number> = { players: 0.75, masters: 0.75, pga: 0.75, 'us-open': 0.78, open: 1.25 };
+// Masters and PGA are images (width = cap height × image aspect).
+const NAME_IMG_ASPECT: Record<string, number> = { masters: 5.822, pga: 3.422 };
+const NAME_EM_WIDTH: Record<string, number> = { players: 8.3, masters: 0.85 * 5.822, pga: 0.75 * 3.422, 'us-open': 3.8, open: 2.65 };
+const NAME_EM_HEIGHT: Record<string, number> = { players: 0.75, masters: 0.85, pga: 0.75, 'us-open': 0.78, open: 1.25 };
 // Evens out their weight: PGA's three letters fill a box far more than THE PLAYERS does.
 const NAME_SCALE: Record<string, number> = { players: 1, masters: 0.95, pga: 0.68, 'us-open': 0.9, open: 0.9 };
 
@@ -105,9 +107,11 @@ function NameText({ id, f, style }: { id: string; f: number; style?: CSSProperti
     case 'players':
       return <span style={{ ...base, fontFamily: SERIF, fontWeight: 600, fontSize: f, letterSpacing: sp, color: '#1f3a68' }}>THE PLAYERS</span>;
     case 'masters':
-      return <span style={{ ...base, fontFamily: SERIF, fontWeight: 600, fontSize: f, letterSpacing: sp, color: '#006747' }}>MASTERS</span>;
-    case 'pga':
-      return <span style={{ ...base, fontFamily: SERIF, fontWeight: 700, fontSize: f, letterSpacing: '0.08em', color: '#b09858' }}>PGA</span>;
+    case 'pga': {
+      // Drawn lettering (public/tab-names), sized like text: height = cap height at font size f.
+      const h = Math.round(f * NAME_EM_HEIGHT[id] * 10) / 10;
+      return <img src={`/tab-names/${id}.png`} alt="" width={Math.round(h * NAME_IMG_ASPECT[id])} height={h} style={{ ...base, width: 'auto', height: h }} />;
+    }
     case 'us-open':
       return (
         <span style={{ ...base, fontWeight: 900, fontSize: f, letterSpacing: '-0.06em' }}>

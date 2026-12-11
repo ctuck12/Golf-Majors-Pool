@@ -16,7 +16,7 @@ import { AnnouncementPopup, PoolAnnouncementModal } from './pool-announcement';
 import { FounderPopupLogo } from './founder-popup-logo';
 import { PayoutPlanModal } from './payout-plan-ui';
 import { CommissionerGuide } from './commissioner-guide';
-import { PushPrompt } from './push-client';
+import { PushAskSheet, PushPrompt, usePushAskPending } from './push-client';
 import { EntryFeeTracker } from './entry-fee-tracker';
 import { SeasonSettingsModal } from './season-settings';
 import { currentTournamentMeta, effectiveLockTime } from '@/app/lib/tournament-config';
@@ -227,6 +227,8 @@ export default function Page() {
     entriesTournamentBg,
     headerTabActiveColor,
   } = p;
+  // First time in the app (email confirmed): Apple's notification prompt comes before the welcome card.
+  const pushAskPending = usePushAskPending(sessionUser && !needsEmailCode ? sessionUser.id : null);
 
   // The pre-tournament card fits the screen (the art shrinks to keep "Powered by" in view), so the
   // page doesn't need to scroll: lock it while that card is up, as long as everything really fits
@@ -358,14 +360,16 @@ export default function Page() {
   return (
     <FounderLeagueContext.Provider value={pool?.id === FOUNDER_POOL_ID}>
     <TipsProvider
-      // No welcome or tips until the email is confirmed, so nothing covers the code screen.
-      userId={sessionUser && !needsEmailCode ? sessionUser.id : null}
+      // No welcome or tips until the email is confirmed (so nothing covers the code screen) and the
+      // notification question is answered.
+      userId={sessionUser && !needsEmailCode && !pushAskPending ? sessionUser.id : null}
       serverTips={sessionUser?.tips}
       onWatchVideo={() => {
         handleMainTabChange('Details');
         setTimeout(() => window.dispatchEvent(new Event(OPEN_HOW_TO_EVENT)), 300);
       }}
     >
+    <PushAskSheet onOpenTab={p.openTabFromPush} />
     <div
       style={{
         minHeight: '100svh',

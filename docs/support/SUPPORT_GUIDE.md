@@ -378,8 +378,11 @@ Golf Majors Pool for every league at once, not by commissioners.
   on an old version: fully close and reopen the app.
 - Updates to the app arrive automatically in the background and apply the next time it's opened. If
   something looks out of date, fully close the app and reopen it.
-- **Notifications (iPhone):** turned on from the "Turn on notifications" card in the app ("Turn on").
-  If they dismissed the card or said no to iOS's prompt, turn them on in iPhone Settings →
+- **Notifications (iPhone):** the first time someone is in the app after confirming their email, a
+  "Stay in the loop" pop-up asks: "Turn on notifications" shows iPhone's Allow prompt, "Not now"
+  skips it (the welcome pop-up comes after). Anyone who skipped sees a "Turn on notifications" card
+  on the main screen ("Turn on"). Apple shows its Allow prompt only once, so if they tapped "Don't
+  Allow" or dismissed the card, turn them on in iPhone Settings →
   Notifications → Golf Majors Pool. To turn them off, same place. Notifications we send: picks open
   (Monday), a reminder the evening before lock if you haven't picked, picks lock soon, your golfer takes
   the lead, you're in / out of the money, tournament final, you've been paid, messages from your

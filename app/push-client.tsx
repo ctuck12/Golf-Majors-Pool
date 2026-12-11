@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Bell, X } from 'lucide-react';
 import { PushNotifications } from '@capacitor/push-notifications';
 import { isNativeApp } from './native-bridge';
@@ -10,6 +10,8 @@ import { isNativeApp } from './native-bridge';
 
 const TOKEN_KEY = 'gmp-push-token';
 const DISMISSED_KEY = 'gmp-push-prompt-dismissed';
+// Set once this device has shown the automatic "Stay in the loop" sheet (whatever the answer).
+const ASKED_KEY = 'gmp-push-asked';
 let listenersAdded = false;
 let lastOpenedPing = 0;
 
@@ -78,12 +80,97 @@ export async function unregisterPushToken() {
   await fetch('/api/push/register', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }) }).catch(() => {});
 }
 
+// The automatic ask: the first time a confirmed member is in the app and Apple hasn't asked yet,
+// a sheet explains notifications and its button shows Apple's prompt. While it's undecided the
+// welcome card and tips wait (page.tsx), so only one thing pops up at a time.
+type AskState = 'checking' | 'pending' | 'done';
+let askState: AskState = 'checking';
+let askUser: string | null = null;
+const askListeners = new Set<() => void>();
+function setAsk(next: AskState) {
+  askState = next;
+  askListeners.forEach((l) => l());
+}
+function subscribeAsk(l: () => void) {
+  askListeners.add(l);
+  return () => askListeners.delete(l);
+}
+
+export function usePushAskPending(confirmedUserId: string | null) {
+  useEffect(() => {
+    if (!isNativeApp) return;
+    if (!confirmedUserId) {
+      askUser = null;
+      setAsk('checking');
+      return;
+    }
+    if (askUser === confirmedUserId && askState !== 'checking') return;
+    askUser = confirmedUserId;
+    if (storage()?.getItem(ASKED_KEY)) {
+      setAsk('done');
+      return;
+    }
+    setAsk('checking');
+    void PushNotifications.checkPermissions()
+      .then((status) => setAsk(status.receive === 'prompt' || status.receive === 'prompt-with-rationale' ? 'pending' : 'done'))
+      .catch(() => setAsk('done'));
+  }, [confirmedUserId]);
+  const state = useSyncExternalStore(subscribeAsk, () => askState, () => 'done' as AskState);
+  return isNativeApp && !!confirmedUserId && state !== 'done';
+}
+
+function finishAsk() {
+  storage()?.setItem(ASKED_KEY, '1');
+  setAsk('done');
+}
+
+// The "Stay in the loop" sheet (see usePushAskPending). Rendered once at the top of the page so
+// it shows whichever screen the member lands on.
+export function PushAskSheet({ onOpenTab }: { onOpenTab: (tab: string, open?: string) => void }) {
+  const ask = useSyncExternalStore(subscribeAsk, () => askState, () => 'done' as AskState);
+  if (!isNativeApp || ask !== 'pending') return null;
+    const allow = async () => {
+      addListeners(onOpenTab);
+      try {
+        const status = await PushNotifications.requestPermissions();
+        if (status.receive === 'granted') await PushNotifications.register();
+      } catch {
+        // Not available on this build.
+      }
+      finishAsk();
+    };
+    return (
+      <div style={{ position: 'fixed', inset: 0, background: 'rgba(9,20,34,0.55)', backdropFilter: 'blur(5px)', WebkitBackdropFilter: 'blur(5px)', zIndex: 3002, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', padding: '16px 16px calc(16px + env(safe-area-inset-bottom))' }}>
+        <div role="dialog" aria-label="Notifications" style={{ width: 'min(420px, 100%)', background: '#fff', borderRadius: 22, boxShadow: '0 24px 60px rgba(9,34,51,0.35)', overflow: 'hidden' }}>
+          <div style={{ background: 'linear-gradient(135deg, #173b63 0%, #2f5f96 100%)', color: '#fff', padding: '16px 20px', display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div style={{ width: 40, height: 40, borderRadius: 12, background: 'rgba(255,255,255,0.16)', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
+              <Bell size={21} />
+            </div>
+            <div style={{ fontSize: 21, fontWeight: 900, lineHeight: 1.2 }}>Stay in the loop</div>
+          </div>
+          <div style={{ padding: 16, display: 'grid', gap: 12 }}>
+            <div style={{ fontSize: 14.5, color: '#3d4d5b', lineHeight: 1.45 }}>
+              Get an alert when picks open and lock, when your golfer takes the lead, and when you get paid.
+            </div>
+            <button type="button" onClick={() => void allow()} style={{ border: 'none', borderRadius: 14, padding: '13px 16px', background: '#173b63', color: '#fff', fontWeight: 800, fontSize: 15.5, cursor: 'pointer' }}>
+              Turn on notifications
+            </button>
+            <button type="button" onClick={finishAsk} style={{ background: 'none', border: 'none', padding: 2, color: '#2f5f96', fontWeight: 800, fontSize: 13.5, cursor: 'pointer' }}>
+              Not now
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
 // A small card asking to turn notifications on (Apple's permission prompt shows only after a tap
 // here, so the member knows what it's for). Hidden once answered or dismissed.
 export function PushPrompt({ compact, marginTop, onOpenTab }: { compact: boolean; marginTop: number; onOpenTab: (tab: string, open?: string) => void }) {
   const [show, setShow] = useState(false);
+  const ask = useSyncExternalStore(subscribeAsk, () => askState, () => 'done' as AskState);
   useEffect(() => {
-    if (!isNativeApp || storage()?.getItem(DISMISSED_KEY)) return;
+    if (!isNativeApp || ask !== 'done' || storage()?.getItem(DISMISSED_KEY)) return;
     let cancelled = false;
     void PushNotifications.checkPermissions()
       .then((status) => {
@@ -93,7 +180,8 @@ export function PushPrompt({ compact, marginTop, onOpenTab }: { compact: boolean
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [ask]);
+
   if (!show) return null;
 
   const dismiss = () => {

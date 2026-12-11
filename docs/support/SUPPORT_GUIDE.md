@@ -364,6 +364,9 @@ Golf Majors Pool for every league at once, not by commissioners.
   colour (THE PLAYERS, USOPEN, THE OPEN; MASTERS and PGA as our own drawn lettering in green and gold;
   inside a sentence THE OPEN is on one line) in every league except the founder
   league, which shows the official lettering. Nothing is missing if a member sees text instead of logos.
+- The Standings card for each tournament shows that major's trophy (from the Golf Majors Pool logo; the
+  Masters' is the silver clubhouse, The Players' is the gold golfer) in every league except the founder
+  league, which shows the original tournament emblems.
 - The first time someone opens the app (after confirming their email) they see a "Welcome to GMP!" popup
   offering the video and the tips.
 - **Tips** are small pop-ups pointing at a feature the first time it's on screen, one at a time ("Got

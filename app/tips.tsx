@@ -62,7 +62,7 @@ const TIPS: { id: TipId; text: ReactNode }[] = [
   { id: 'details-intro', text: <>Everything about your pool lives here: the entry fee, payouts and how scoring works.</> },
   { id: 'reports-menu', text: <><b>Reports</b> has season standings, everyone&apos;s pick history and the Hall of Champions.</> },
   // Commissioners, the first time they open their hub: their most important tools, one after another.
-  { id: 'commish-message', text: <>Tournament week: <b>Message Your Pool</b> sends your members a ready-made text or app notification with the lock time, fee, payouts and link.</> },
+  { id: 'commish-message', text: <>Tournament week: <b>Message Your Pool</b> gives you a ready-made <b>text</b> for your members, with the lock time, fee, payouts, download link and league code.</> },
   { id: 'commish-invite', text: <>Add members here: tap <b>Leagues</b> to share your <b>invite</b> and league code.</> },
   { id: 'commish-fees', text: <>Set your <b>entry fee</b> and how members pay you.</> },
   { id: 'commish-tracker', text: <>See <b>who has paid</b> their entry fee, and mark people paid.</> },

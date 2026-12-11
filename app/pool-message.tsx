@@ -10,8 +10,7 @@ import { GroupTextView, OneByOneView, OutreachCards, useOutreach, type OutreachK
 
 // Commissioner tool: a ready-to-send message for tournament week (lock time, entry fee, Venmo,
 // payouts, the link and the league code), filled in from the league's settings. The commissioner
-// can tweak it, then send it as an app notification, a text (group or one by one), or both, and
-// see who has it. See pool-outreach.tsx.
+// can tweak it, then text it (group or one by one) and see who has it. See pool-outreach.tsx.
 
 export type PoolMessageTournament = {
   id: TournamentId;

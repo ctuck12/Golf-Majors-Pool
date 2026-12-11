@@ -420,7 +420,7 @@ Point commissioners to the "Commissioner Guide" tile at the top of the Commish t
   lines: "Golf Majors Pool", the download link (golfmajorspool.com/download), "League Code: <code>" and
   "League Name: <league>".
 - "Message Your Pool" — the tournament-week text ("Picks are open" / "Last call ⏰"), as a group text,
-  one by one, or an app notification; shows who opened the app. Both messages start "⛳ Golf Majors
+  or one by one (texts only: no app notification from here; that's Pool Announcement). Both messages start "⛳ Golf Majors
   Pool" and end with "New? Create an account & join league", then "League Code: <code>" and "League
   Name: <league>" on their own lines. A one-by-one text also has "User: <their sign-in email>" on its
   own line (blank lines above and below) between the download link and "New?…"; the group text doesn't.
@@ -596,7 +596,7 @@ for a member who can't find the menu.
 | `commish-payouts` | Payouts | how the pot is split (and the season pass payback) |
 | `commish-pay-winners` | Pay Winners | paying winners once results are final |
 | `commish-members` | Member Management | removing a member, making someone else commissioner |
-| `commish-message` | Message Your Pool | texting or emailing the league |
+| `commish-message` | Message Your Pool | texting the league |
 | `commish-tournaments` | Tournaments This Season | skipping a tournament, or playing it after all |
 | `commish-season-pool` | Season Pool | setting up the season-long prize |
 

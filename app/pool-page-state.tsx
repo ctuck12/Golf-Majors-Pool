@@ -13,6 +13,7 @@ import { History, Lock, Save } from 'lucide-react';
 import { buildPlaceholderScoreBreakdown } from './lib/scoring';
 import { unregisterPushToken, usePushRegistration } from './push-client';
 import { savePendingOpen, takePendingOpen, useAppLinks, type PendingOpen } from './app-links';
+import { scrollTopAfterPopups } from './popup-scroll-lock';
 import { MAIN_TABS, SALARY_CAP, REQUIRED_GOLFERS, espnEventIdFor, COMMISSIONER_DISPLAY_NAME, FOUNDER_POOL_ID, TOURNAMENTS, PLAYER_FLAGS, canonicalName, cutShowAt, cutHideAt, pgaPhoto, playerPhotoSrc, photoOnError, PLAYER_POOL, ORIGINAL_WORLD_RANK_BY_ID, DEFAULT_ROSTERS, REPORT_TOURNAMENTS, POOL_SEASONS, rosterInSeason, tieBreakInSeason, withSeasonPicks, STATIC_ENTRIES, NO_SESSION_FLAGS, buildPricedPlayers, normalizeName, formatRosterField, parseRosterField, clearStoredMainTab, readStoredSession, writeStoredSession, clearStoredSession, purgeStoredAccounts, readRoster, saveGuestRoster, readFeedCache, writeFeedCache, getCurrentRoundLabel, centralInputToUtc, getTournamentEventWindow, getDisplayTournamentWindow, getTournamentCardStatuses, getDefaultTournamentId, formatTournamentStartDate, readJson, resetViewAfterMainTabChange, formatTeeTime, teeTimeIsPast, type TournamentId, type MainTab, type ReportType, type FeedRow, type FullFieldPlayer, type ScorecardData, type ArchivedStandingRow, type ArchivedStandingsData, type FeedResponse, type AuthUser, type PoolInfo, type PoolEntry, type CommissionerMember, type AuthMode, type StandingEntry, type SessionPayload, type SessionFlags, setCommissionerPreTournamentView, setLockTimeOverrides, registerLearnedFlags } from './pool-data';
 
 export type SalaryMaps = { salaries: Record<number, number>; worldRanks: Record<number, number> };
@@ -717,6 +718,7 @@ export function usePoolPage() {
           setSessionFlags(NO_SESSION_FLAGS);
           clearStoredSession();
           setAuthMode('login');
+          scrollTopAfterPopups();
         }
       } catch {
         // silent — don't disrupt the UI on background refresh
@@ -1147,7 +1149,7 @@ export function usePoolPage() {
     clearStoredMainTab();
     setMainTab('Standings');
     setAuthMode('login');
-    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    scrollTopAfterPopups();
   };
 
   // "<league> was deleted" (shown once after signing in): OK clears it on the server.
@@ -1187,8 +1189,7 @@ export function usePoolPage() {
       // Signing out always lands on Sign in (not Create account, even right after signing up).
       setAuthMode('login');
       // Start the sign-in screen at the top (signing out from the bottom of a long page kept that scroll).
-      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
-      requestAnimationFrame(() => window.scrollTo({ top: 0, left: 0, behavior: 'auto' }));
+      scrollTopAfterPopups();
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : 'Unable to sign out.');
     } finally {

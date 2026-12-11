@@ -23,6 +23,17 @@ function popupOpen() {
   return false;
 }
 
+// Signing out from inside a pop-up (deleting a league or account) must land at the top of the
+// sign-in screen, not wherever the page was when the pop-up opened. This tells the lock to put
+// the page at the top when the pop-up closes, instead of back where it was.
+let topOnUnlock = 0;
+export function scrollTopAfterPopups() {
+  topOnUnlock = Date.now() + 1500;
+  window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  requestAnimationFrame(() => window.scrollTo({ top: 0, left: 0, behavior: 'auto' }));
+}
+const restoreY = (savedY: number) => (Date.now() < topOnUnlock ? 0 : savedY);
+
 export function usePopupScrollLock() {
   useEffect(() => {
     let locked = false;
@@ -49,7 +60,7 @@ export function usePopupScrollLock() {
         body.style.right = '';
         body.style.width = '';
         body.style.overflow = '';
-        window.scrollTo(0, savedY);
+        window.scrollTo(0, restoreY(savedY));
       }
     };
     const schedule = () => {
@@ -64,7 +75,7 @@ export function usePopupScrollLock() {
       if (locked) {
         locked = false;
         body.style.position = body.style.top = body.style.left = body.style.right = body.style.width = body.style.overflow = '';
-        window.scrollTo(0, savedY);
+        window.scrollTo(0, restoreY(savedY));
       }
     };
   }, []);

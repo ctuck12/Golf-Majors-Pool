@@ -3,7 +3,7 @@
 import { useTip } from '../tips';
 import { Fragment, useLayoutEffect, useState, type CSSProperties } from 'react';
 import { CheckCircle2, Lock, Pencil, RefreshCw, Trophy } from 'lucide-react';
-import { FOUNDER_POOL_ID, REQUIRED_GOLFERS, TOURNAMENT_LEADERBOARD_HEADER, TOURNAMENT_CARD_LOGOS, TOURNAMENT_HEADING_LOGOS, FitOneLineText, formatRefresh, readJson, formatLeaderboardPosition, formatTeeTime, teeTimeIsPast, type FeedResponse } from '../pool-data';
+import { FOUNDER_POOL_ID, REQUIRED_GOLFERS, TOURNAMENT_LEADERBOARD_HEADER, TOURNAMENT_CARD_LOGOS, cardArtSrc, TOURNAMENT_HEADING_LOGOS, FitOneLineText, formatRefresh, readJson, formatLeaderboardPosition, formatTeeTime, teeTimeIsPast, type FeedResponse } from '../pool-data';
 import type { PoolPage } from '../pool-page-state';
 import { TournamentNameText, TournamentWordmark } from '../tournament-wordmark';
 import { PoweredBy } from '../powered-by';
@@ -344,10 +344,8 @@ export function StandingsScreen({ p }: { p: PoolPage }) {
                   >
                     {TOURNAMENT_CARD_LOGOS[selectedTournament] ? (
                       <img
-                        // Official event art (the green jacket, the Players trophy) shows only in the founder league;
-                        // other leagues get the gold Players trophy from the Golf Majors Pool logo, an azalea for
-                        // the Masters and The Open's lettering without the jug or ® mark.
-                        src={pool?.id !== FOUNDER_POOL_ID && selectedTournament === 'players' ? '/gmp-players-trophy.png' : pool?.id !== FOUNDER_POOL_ID && selectedTournament === 'masters' ? '/azalea-card.png' : pool?.id !== FOUNDER_POOL_ID && selectedTournament === 'open' ? '/open-card-plain.png' : TOURNAMENT_CARD_LOGOS[selectedTournament]}
+                        // Official event art only in the founder league (see cardArtSrc).
+                        src={cardArtSrc(selectedTournament, pool?.id === FOUNDER_POOL_ID)}
                         alt={tournament.name}
                         style={{
                           maxWidth: '100%',

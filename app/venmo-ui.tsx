@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { Check, ChevronLeft, ExternalLink, X } from 'lucide-react';
 import { isNativeApp } from './native-bridge';
 import { VenmoMark } from './venmo-mark';
@@ -9,6 +9,7 @@ import { FitTitle } from './fit-title';
 import { FounderPopupLogo } from './founder-popup-logo';
 import type { PassPayback, PayoutSent, TournamentId } from './lib/pool-store-shared';
 import { PassPaybackNote } from './pass-payback-note';
+import { FounderLeagueContext, TournamentNameInline, TournamentTabName } from './tournament-wordmark';
 import {
   formatMoney,
   formatVenmo,
@@ -192,6 +193,10 @@ export function VenmoFallbackNotice({ url, onClose, linkText = 'Pay on venmo.com
 
 // ── Shared modal frame ───────────────────────────────────────────────────────
 
+// Header color for the commissioner pop-ups. Outside the founder league the page sets it to the
+// upcoming tournament's color (the same as the main header); a Modal's own headerBg still wins.
+export const ModalHeaderContext = createContext<string | null>(null);
+
 // `compact`: tighter padding and spacing, for popups that must fit on a phone screen without scrolling.
 export function Modal({
   title,
@@ -202,7 +207,7 @@ export function Modal({
   subtitle,
   onBack,
   showLogo = true,
-  headerBg = navy,
+  headerBg: headerBgProp,
   logo,
   logoHeight = 34,
 }: {
@@ -219,6 +224,8 @@ export function Modal({
   onBack?: () => void;
   showLogo?: boolean;
 }) {
+  const themedBg = useContext(ModalHeaderContext);
+  const headerBg = headerBgProp ?? themedBg ?? navy;
   return (
     <div
       onClick={onClose}
@@ -481,6 +488,7 @@ export function EntryFeesModal<P>({
 }) {
   // No fees set yet: start every tournament at the recommended $30 (they can change or clear any).
   const firstTime = !tournaments.some((t) => entryFees[t.id]);
+  const founderLeague = useContext(FounderLeagueContext);
   const [fees, setFees] = useState<Record<string, string>>(() =>
     Object.fromEntries(tournaments.map((t) => [t.id, entryFees[t.id] ? String(entryFees[t.id]) : firstTime ? String(RECOMMENDED_ENTRY_FEE) : ''])),
   );
@@ -629,7 +637,14 @@ export function EntryFeesModal<P>({
         <div style={{ display: 'grid', gap: 6 }}>
           {tournaments.map((t) => (
             <label key={t.id} htmlFor={`entry-fee-${t.id}`} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <span style={{ flex: 1, minWidth: 0, fontSize: 14.5, fontWeight: 700, color: '#0f1720' }}>{t.label}</span>
+              {founderLeague ? (
+                <span style={{ flex: 1, minWidth: 0, fontSize: 14.5, fontWeight: 700, color: '#0f1720' }}>{t.label}</span>
+              ) : (
+                // Outside the founder league, each name is in its tournament-tab lettering and color.
+                <span role="img" aria-label={t.label} style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center' }}>
+                  <TournamentTabName id={t.id} isMobile={false} scale={t.id === 'players' ? 1.3 : 1} style={{ margin: 0 }} />
+                </span>
+              )}
               <span style={{ position: 'relative', width: 112, flexShrink: 0 }}>
                 <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: '#6b7b88', fontWeight: 700 }}>$</span>
                 <input
@@ -737,9 +752,8 @@ export function PayWinnersModal<P>({
       headerBg={headerBg}
       {...(founder
         ? { title: 'Pay Winners', logo: <FounderPopupLogo id={tournamentId} isMobile={isMobile} /> }
-        : tournamentId === 'open'
-          ? { title: `Pay Winners · ${tournamentLabel}` }
-          : { title: 'Pay Winners', subtitle: <FitTitle size={15} min={11}>{tournamentId === 'pga' ? 'PGA Championship' : tournamentId === 'us-open' ? 'U.S. Open Championship' : tournamentLabel}</FitTitle>, logoHeight: 44 })}
+        // Other leagues: no tournament name in the header (each winner's line names it instead).
+        : { title: 'Pay Winners' })}
     >
       {!isFinal ? (
         <div style={{ fontSize: 14, color: '#3d4b58', lineHeight: 1.5 }}>
@@ -775,7 +789,15 @@ export function PayWinnersModal<P>({
                   </div>
                 </div>
                 <div style={{ fontSize: 12.5, color: '#6b7b88' }}>
-                  For: <span style={{ color: '#0f1720', fontWeight: 700 }}>{payoutNote(tournamentId, row.place)}</span>
+                  For:{' '}
+                  {founder ? (
+                    <span style={{ color: '#0f1720', fontWeight: 700 }}>{payoutNote(tournamentId, row.place)}</span>
+                  ) : (
+                    // Outside the founder league the tournament is in its tab lettering; the Venmo note stays plain text.
+                    <span style={{ color: '#0f1720', fontWeight: 700 }}>
+                      <TournamentNameInline id={tournamentId} fallback={payoutNote(tournamentId, row.place).replace(/ GMP .*/, '')} noThe /> GMP {placeLabel(row.place)} Place
+                    </span>
+                  )}
                 </div>
                 {row.sent ? (
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>

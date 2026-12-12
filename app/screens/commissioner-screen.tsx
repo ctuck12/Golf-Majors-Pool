@@ -5,7 +5,7 @@ import { VenmoMark } from '../venmo-mark';
 import { formatVenmo } from '@/app/lib/venmo';
 import { currentTournamentMeta, effectiveLockTime } from '@/app/lib/tournament-config';
 import { AlertCircle, ArrowLeft, ArrowUpDown, Award, Layers, BookOpen, ChevronDown, ChevronRight, Calendar, CircleUserRound, CheckCircle2, DollarSign, Lock, LogOut, Mail, Megaphone, MessageSquareText, Pencil, RefreshCw, Save, Search, Send, ShieldCheck, Trophy, Users, Flag } from 'lucide-react';
-import { SALARY_CAP, REQUIRED_GOLFERS, totalParFor, TOURNAMENTS, getFlagSrc, getCountryLabel, TOURNAMENT_TAB_LOGOS, TOURNAMENT_EVENT_LOGOS, eventLogoStyle, pgaPhoto, playerPhotoSrc, photoOnError, MOBILE_TWO_LINE_NAMES, MOBILE_CUSTOM_SPLITS, utcToCentralInput, shouldShowPreTournamentView, fieldStyle, FOUNDER_POOL_ID } from '../pool-data';
+import { SALARY_CAP, REQUIRED_GOLFERS, totalParFor, TOURNAMENTS, getFlagSrc, getCountryLabel, TOURNAMENT_TAB_LOGOS, TOURNAMENT_EVENT_LOGOS, eventLogoStyle, pickSheetTrophyStyle, cardArtSrc, pgaPhoto, playerPhotoSrc, photoOnError, MOBILE_TWO_LINE_NAMES, MOBILE_CUSTOM_SPLITS, utcToCentralInput, shouldShowPreTournamentView, fieldStyle, FOUNDER_POOL_ID } from '../pool-data';
 import type { PoolPage } from '../pool-page-state';
 import { TournamentNameText, TournamentWordmark } from '../tournament-wordmark';
 import { GmpBadge } from '../gmp-badge';
@@ -1250,7 +1250,7 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
                       <div style={{ flexBasis: isLandscapePhone ? '100%' : undefined }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? 12 : 18 }}>
                           <div>
-                            <div style={{ fontSize: isMobile ? 20 : 28, fontWeight: 900, color: '#0f1720' }}>{entriesTournamentDisplayName}</div>
+                            <div style={{ fontSize: isMobile ? 20 : 28, fontWeight: 900, color: '#0f1720' }}>{pool?.id === FOUNDER_POOL_ID ? entriesTournamentDisplayName : entriesTournamentDisplayName.replace(/^The /, '')}</div>
                             <div style={{ fontSize: isMobile ? 20 : 28, fontWeight: 900, color: '#0f1720' }}>Tournament Field</div>
                           </div>
                         </div>
@@ -1270,6 +1270,9 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
                       </div>
                       {pool?.id === FOUNDER_POOL_ID && TOURNAMENT_EVENT_LOGOS[entriesTournamentId] && (
                         <img src={TOURNAMENT_EVENT_LOGOS[entriesTournamentId]} alt={entriesTournament.name} style={eventLogoStyle(entriesTournamentId, isMobile, isLandscapePhone)} />
+                      )}
+                      {pool?.id !== FOUNDER_POOL_ID && cardArtSrc(entriesTournamentId, false) && (
+                        <img src={cardArtSrc(entriesTournamentId, false)} alt="" style={pickSheetTrophyStyle(entriesTournamentId, isMobile, isLandscapePhone)} />
                       )}
                       <label
                         style={{

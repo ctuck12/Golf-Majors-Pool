@@ -117,18 +117,18 @@ export function TournamentNameText({ id, size, style }: { id: string; size: numb
 }
 
 // The name inside a sentence ("Entry fee for the MASTERS: $30"), sized to the surrounding text.
-export function TournamentNameInline({ id, fallback }: { id: string; fallback: string }) {
+export function TournamentNameInline({ id, fallback, white = false, noThe = false }: { id: string; fallback: string; white?: boolean; noThe?: boolean }) {
   const tab = TAB_SIZE[id];
   if (!tab) return <>{fallback}</>;
   const the = id === 'masters' || id === 'pga' || id === 'us-open';
   // In a line of text, THE OPEN sits on one line (same serif and colour as its tab), and THE PLAYERS
   // is drawn a bit larger than its tab proportion so it is readable at body-text size.
-  if (id === 'open') return <span style={{ whiteSpace: 'nowrap', fontFamily: SERIF, color: '#181839', fontSize: '1.05em' }}>THE OPEN</span>;
+  if (id === 'open') return <span style={{ whiteSpace: 'nowrap', fontFamily: SERIF, color: white ? '#fff' : '#181839', fontSize: '1.05em' }}>THE OPEN</span>;
   const f = id === 'players' ? 0.9 : Math.round(tab[1] * HEADING_SCALE * 1000) / 1000;
   return (
     <span style={{ whiteSpace: 'nowrap' }}>
-      {the ? 'the ' : null}
-      <NameText id={id} f={f} em style={{ display: 'inline-block', margin: 0, verticalAlign: 'baseline' }} />
+      {the && !noThe ? 'the ' : null}
+      <NameText id={id} f={f} em white={white} style={{ display: 'inline-block', margin: 0, verticalAlign: 'baseline' }} />
     </span>
   );
 }
@@ -148,30 +148,33 @@ const NAME_EM_HEIGHT: Record<string, number> = { players: 0.75, masters: 0.85, p
 const NAME_SCALE: Record<string, number> = { players: 1, masters: 0.95, pga: 0.68, 'us-open': 0.9, open: 0.9 };
 
 // `em`: f is in ems of the surrounding text instead of pixels (for names inside a sentence).
-function NameText({ id, f, style, em = false }: { id: string; f: number; style?: CSSProperties; em?: boolean }) {
+// `white`: the all-white version, for names drawn on a colored pop-up header.
+function NameText({ id, f, style, em = false, white = false }: { id: string; f: number; style?: CSSProperties; em?: boolean; white?: boolean }) {
   const u = (n: number) => (em ? `${Math.round(n * 1000) / 1000}em` : n);
+  const c = (color: string) => (white ? '#fff' : color);
+  const imgWhite: CSSProperties = white ? { filter: 'brightness(0) invert(1)' } : {};
   const base: CSSProperties = { display: 'block', lineHeight: 1, whiteSpace: 'nowrap', margin: '0 auto', ...style };
   const sp = style?.letterSpacing ?? (!em && f < 11 ? '0.06em' : '0.12em');
   switch (id) {
     case 'players':
-      return <span style={{ ...base, fontFamily: SERIF, fontWeight: 600, fontSize: u(f), letterSpacing: sp, color: '#1f3a68' }}>THE PLAYERS</span>;
+      return <span style={{ ...base, fontFamily: SERIF, fontWeight: 600, fontSize: u(f), letterSpacing: sp, color: c('#1f3a68') }}>THE PLAYERS</span>;
     case 'masters':
     case 'pga': {
       // Drawn lettering (public/tab-names), sized like text: height = cap height at font size f.
       const h = Math.round(f * NAME_EM_HEIGHT[id] * 1000) / 1000;
       const alt = id === 'pga' ? 'PGA' : 'Masters';
-      if (em) return <img src={`/tab-names/${id}.png`} alt={alt} style={{ ...base, width: 'auto', height: u(h) }} />;
-      return <img src={`/tab-names/${id}.png`} alt={alt} width={Math.round(h * NAME_IMG_ASPECT[id])} height={h} style={{ ...base, width: 'auto', height: h }} />;
+      if (em) return <img src={`/tab-names/${id}.png`} alt={alt} style={{ ...base, ...imgWhite, width: 'auto', height: u(h) }} />;
+      return <img src={`/tab-names/${id}.png`} alt={alt} width={Math.round(h * NAME_IMG_ASPECT[id])} height={h} style={{ ...base, ...imgWhite, width: 'auto', height: h }} />;
     }
     case 'us-open':
       return (
         <span style={{ ...base, fontWeight: 900, fontSize: u(f), letterSpacing: '-0.06em' }}>
-          <span style={{ color: '#d01828' }}>US</span><span style={{ color: '#083a5f' }}>OPEN</span>
+          <span style={{ color: c('#d01828') }}>US</span><span style={{ color: c('#083a5f') }}>OPEN</span>
         </span>
       );
     case 'open':
       return (
-        <span style={{ ...base, fontFamily: SERIF, fontWeight: 400, color: '#181839', textAlign: 'center' }}>
+        <span style={{ ...base, fontFamily: SERIF, fontWeight: 400, color: c('#181839'), textAlign: 'center' }}>
           <span style={{ display: 'block', fontSize: u(f / 2), lineHeight: 0.95 }}>THE</span>
           <span style={{ display: 'block', fontSize: u(f), lineHeight: 0.9 }}>OPEN</span>
         </span>
@@ -195,8 +198,8 @@ export function TournamentNameFit({ id, width, height, scale = 1, label, style }
 // The tournament tab strip's names (fixed sizes tuned for the tabs).
 const TAB_SIZE: Record<string, [number, number]> = { players: [8.5, 12.5], masters: [12, 17], pga: [16, 23], 'us-open': [14, 20], open: [18, 26] };
 // `scale` enlarges or shrinks one name from its tab size (the reports draw THE PLAYERS a bit larger).
-export function TournamentTabName({ id, isMobile, scale = 1, style }: { id: string; isMobile: boolean; scale?: number; style?: CSSProperties }) {
+export function TournamentTabName({ id, isMobile, scale = 1, white = false, style }: { id: string; isMobile: boolean; scale?: number; white?: boolean; style?: CSSProperties }) {
   const size = TAB_SIZE[id];
   if (!size) return null;
-  return <NameText id={id} f={Math.round(size[isMobile ? 0 : 1] * scale * 10) / 10} style={style} />;
+  return <NameText id={id} f={Math.round(size[isMobile ? 0 : 1] * scale * 10) / 10} white={white} style={style} />;
 }

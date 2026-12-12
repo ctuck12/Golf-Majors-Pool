@@ -1,11 +1,12 @@
 'use client';
 
-import { useState, type CSSProperties } from 'react';
+import { useContext, useState, type CSSProperties } from 'react';
 import { Check } from 'lucide-react';
 import { formatMoney } from './lib/venmo';
 import { ErrorText, Modal, openVenmoAccount, VenmoFallbackNotice } from './venmo-ui';
 import { VenmoMark } from './venmo-mark';
 import type { TournamentId } from './lib/pool-store-shared';
+import { FounderLeagueContext, TournamentNameInline } from './tournament-wordmark';
 
 // Commissioner tool: who has paid this tournament's entry fee. Only members who've submitted picks
 // are listed. In a Venmo league, Venmo opens for members when they submit (and they show as "Sent
@@ -58,6 +59,7 @@ export function EntryFeeTracker<P>({
   usesVenmo?: boolean;
   onClose: () => void;
 }) {
+  const founderLeague = useContext(FounderLeagueContext);
   const [venmoFallback, setVenmoFallback] = useState<string | null>(null);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
@@ -113,7 +115,11 @@ export function EntryFeeTracker<P>({
   };
 
   return (
-    <Modal title="Entry Fees" subtitle={`${tournamentLabel} · ${formatMoney(fee)} entry`} onClose={onClose}>
+    <Modal
+      title="Entry Fees"
+      subtitle={founderLeague ? `${tournamentLabel} · ${formatMoney(fee)} entry` : <><span style={{ fontSize: 15 }}><TournamentNameInline id={tournamentId} fallback={tournamentLabel} white noThe /></span> · {formatMoney(fee)} entry</>}
+      onClose={onClose}
+    >
       {usesVenmo ? (
         <>
           <button

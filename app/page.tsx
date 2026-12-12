@@ -20,7 +20,7 @@ import { PushAskSheet, PushPrompt, usePushAskPending } from './push-client';
 import { EntryFeeTracker } from './entry-fee-tracker';
 import { SeasonSettingsModal } from './season-settings';
 import { currentTournamentMeta, effectiveLockTime } from '@/app/lib/tournament-config';
-import { EntryFeesModal, PayWinnersModal, VenmoFallbackNotice, VenmoModal, VenmoPrompt } from './venmo-ui';
+import { EntryFeesModal, ModalHeaderContext, PayWinnersModal, VenmoFallbackNotice, VenmoModal, VenmoPrompt } from './venmo-ui';
 import { formatVenmo } from '@/app/lib/venmo';
 import { AlertCircle, CircleUserRound, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Eye, EyeOff, KeyRound, Layers, LogIn, LogOut, Mail, Settings, Smartphone, Trash2, Trophy, UserPlus, UserRound, Wallet } from 'lucide-react';
 import { FounderLeagueContext, TournamentTabName } from './tournament-wordmark';
@@ -258,6 +258,8 @@ export default function Page() {
   // Header tabs: commissioners see "Commish" (the founder league keeps "Admin"). On phones the tab
   // text steps down until the whole row fits on one line with no sideways scrolling.
   const hubTabLabel = isFounderPool ? 'Admin' : 'Commish';
+  // Commissioner pop-ups take the upcoming tournament's header color, except in the founder league.
+  const commishBg = isFounderPool ? null : entriesTournamentBg;
   const tabRowRef = useRef<HTMLDivElement>(null);
   const [tabFont, setTabFont] = useState(13);
   useLayoutEffect(() => {
@@ -1127,6 +1129,7 @@ export default function Page() {
         ) : null}
 
         {entryFeesOpen && sessionUser && pool ? (
+          <ModalHeaderContext.Provider value={commishBg}>
           <EntryFeesModal<PoolInfo>
             open
             tournaments={TOURNAMENTS.map((t) => ({ id: t.id as TournamentId, label: t.name }))}
@@ -1146,6 +1149,7 @@ export default function Page() {
               applySession(payload);
             }}
           />
+                  </ModalHeaderContext.Provider>
         ) : null}
 
         <FinalResultsPopup p={p} />
@@ -1180,6 +1184,7 @@ export default function Page() {
         ) : null}
 
         {seasonSettingsOpen && pool && pool.role === 'commissioner' ? (
+          <ModalHeaderContext.Provider value={commishBg}>
           <SeasonSettingsModal<PoolInfo>
             season={pool.poolSeason ?? new Date().getFullYear()}
             enabled={pool.seasonPools?.[pool.poolSeason ?? 0]?.enabled ?? null}
@@ -1189,9 +1194,11 @@ export default function Page() {
             onPool={(next) => setPool((current) => (current ? { ...current, ...next } : next))}
             onClose={() => setSeasonSettingsOpen(false)}
           />
+                  </ModalHeaderContext.Provider>
         ) : null}
 
         {feeTrackerOpen && pool && pool.role === 'commissioner' && sessionUser ? (
+          <ModalHeaderContext.Provider value={commishBg}>
           <EntryFeeTracker<PoolInfo>
             tournamentId={entriesTournamentId}
             tournamentLabel={TOURNAMENTS.find((t) => t.id === entriesTournamentId)?.name ?? 'This tournament'}
@@ -1206,9 +1213,11 @@ export default function Page() {
             usesVenmo={pool.venmoEnabled !== false && Boolean(pool.venmo)}
             onClose={() => setFeeTrackerOpen(false)}
           />
+                  </ModalHeaderContext.Provider>
         ) : null}
 
         {guideOpen && pool && pool.role === 'commissioner' ? (
+          <ModalHeaderContext.Provider value={commishBg}>
           <CommissionerGuide<PoolInfo>
             status={{
               venmoEnabled: pool.venmoEnabled !== false,
@@ -1225,9 +1234,11 @@ export default function Page() {
             openMessage={() => { setGuideOpen(false); setPoolMessageOpen(true); }}
             openSeasonPool={() => { setGuideOpen(false); setSeasonSettingsOpen(true); }}
           />
+                  </ModalHeaderContext.Provider>
         ) : null}
 
         {payoutPlanOpen && pool && pool.role === 'commissioner' ? (
+          <ModalHeaderContext.Provider value={commishBg}>
           <PayoutPlanModal<PoolInfo>
             plan={pool.payoutPlan ?? null}
             tournamentId={entriesTournamentId}
@@ -1243,6 +1254,7 @@ export default function Page() {
             leagueName={pool.name}
             tournaments={TOURNAMENTS.map((t) => ({ id: t.id as TournamentId, label: t.name }))}
           />
+                  </ModalHeaderContext.Provider>
         ) : null}
 
         {poolMessageOpen && pool && pool.role === 'commissioner' ? (
@@ -1460,7 +1472,7 @@ export default function Page() {
 
         {mainTab === 'Reports' && <ReportsScreen p={p} />}
 
-        {mainTab === 'Commissioner Hub' && <CommissionerScreen p={p} />}
+        {mainTab === 'Commissioner Hub' && <ModalHeaderContext.Provider value={commishBg}><CommissionerScreen p={p} /></ModalHeaderContext.Provider>}
 
         {showFooter ? (
           // Extra room underneath on phones so the line clears the home bar at the end of every page.

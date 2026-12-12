@@ -367,6 +367,18 @@ export const TOURNAMENT_CARD_LOGOS: Partial<Record<TournamentId, string>> = {
   open: '/the-open-card-logo.png',
 };
 
+// The art on a tournament's pre-tournament Standings card. Official event art (the green jacket, the
+// Players trophy) shows only in the founder league; other leagues get the gold Players trophy from the
+// Golf Majors Pool logo, an azalea for the Masters and The Open's lettering without the jug or ® mark.
+export function cardArtSrc(tid: string, founder: boolean): string | undefined {
+  if (!founder) {
+    if (tid === 'players') return '/gmp-players-trophy.png';
+    if (tid === 'masters') return '/azalea-card.png';
+    if (tid === 'open') return '/open-card-plain.png';
+  }
+  return TOURNAMENT_CARD_LOGOS[tid as TournamentId];
+}
+
 export const TOURNAMENT_TAB_LOGOS: Partial<Record<TournamentId, string>> = {
   players: '/players-tab-logo.webp',
   masters: '/masters-tab-logo.png',
@@ -421,6 +433,28 @@ export const TOURNAMENT_EVENT_LOGO_LAYOUTS: Partial<Record<string, EventLogoLayo
   pga: { mTop: 12, mRight: 18, mH: 102, lTop: 20, lRight: 100, lH: 148, dH: 140, dCentered: true },
   players: { mTop: 12, mRight: 28, mH: 132, lTop: 2, lRight: 150, lH: 180, dH: 140, dCentered: true },
 };
+
+// Leagues other than the founder league: the tournament's art (as on its pre-tournament card) to the
+// right of the pick sheet's "<name> Tournament Field" heading, no taller than the heading block.
+export function pickSheetTrophyStyle(tid: string, isMobile: boolean, isLandscapePhone: boolean): CSSProperties {
+  const phone = isMobile || isLandscapePhone;
+  return {
+    // The Open's art has a wide transparent margin; enlarge it so the lettering reads at this size.
+    transform: tid === 'open' ? 'scale(1.6)' : undefined,
+    transformOrigin: 'right center',
+    position: phone ? 'absolute' : 'static',
+    top: phone ? 12 : undefined,
+    right: phone ? 14 : undefined,
+    height: isMobile ? 70 : isLandscapePhone ? 64 : 92,
+    width: 'auto',
+    maxWidth: isMobile ? 110 : 150,
+    objectFit: 'contain',
+    objectPosition: 'center bottom',
+    pointerEvents: 'none',
+    flexShrink: 0,
+    marginLeft: phone ? undefined : 'auto',
+  };
+}
 
 export function eventLogoStyle(tid: string, isMobile: boolean, isLandscapePhone: boolean): CSSProperties {
   const L = TOURNAMENT_EVENT_LOGO_LAYOUTS[tid] ?? DEFAULT_EVENT_LOGO_LAYOUT;

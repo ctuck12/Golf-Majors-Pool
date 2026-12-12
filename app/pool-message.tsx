@@ -1,11 +1,12 @@
 'use client';
 
-import { useRef, useState, type ReactNode } from 'react';
+import { useContext, useRef, useState, type ReactNode } from 'react';
 import { Check, Copy, Share2, X } from 'lucide-react';
 import { buildLastCallMessage, buildPoolMessage } from './lib/pool-message';
 import type { PayoutPlan } from './lib/payout-plan';
 import { Modal } from './venmo-ui';
 import type { TournamentId } from './lib/pool-store-shared';
+import { FounderLeagueContext, TournamentNameInline } from './tournament-wordmark';
 import { GroupTextView, OneByOneView, OutreachCards, useOutreach, type OutreachKind, type OutreachView, type TextMode } from './pool-outreach';
 
 // Commissioner tool: a ready-to-send message for tournament week (lock time, entry fee, Venmo,
@@ -64,6 +65,7 @@ export function PoolMessageModal<S = unknown>({
   startOnLastCall?: boolean;
   onClose: () => void;
 }) {
+  const founderLeague = useContext(FounderLeagueContext);
   const timeZone = typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone : undefined;
   // Which message: "Picks are open" or, as the lock gets close (it starts there in the last 2 days),
   // "Last call" for members who still haven't picked. Each one's texts are tracked on their own.
@@ -222,7 +224,7 @@ export function PoolMessageModal<S = unknown>({
 
   if (view !== 'main') {
     return (
-      <Modal title={subTitles[view]} subtitle={kind === 'last-call' ? `${tournament.fullName} · Last call` : tournament.fullName} onBack={() => setView('main')} showLogo={showLogo} headerBg={headerBg} logo={logo} onClose={onClose} compact>
+      <Modal title={subTitles[view]} subtitle={founderLeague ? (kind === 'last-call' ? `${tournament.fullName} · Last call` : tournament.fullName) : <><span style={{ fontSize: 15 }}><TournamentNameInline id={tournament.id} fallback={tournament.fullName} white noThe /></span>{kind === 'last-call' ? ' · Last call' : null}</>} onBack={() => setView('main')} showLogo={showLogo} headerBg={headerBg} logo={logo} onClose={onClose} compact>
         {outreach.error && outreach.status ? <div style={{ fontSize: 13, color: '#a61b1b' }}>{outreach.error}</div> : null}
         {view === 'group' ? <GroupTextView<S> outreach={outreach} message={text} onSession={onSession} onOneByOne={() => { setMode('one'); setView('one'); }} /> : null}
         {view === 'one' ? <OneByOneView<S> outreach={outreach} message={text} onSession={onSession} /> : null}

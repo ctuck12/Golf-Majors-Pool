@@ -934,7 +934,7 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
                 type="button"
                 onClick={() => void handleLogout()}
                 disabled={authBusy}
-                style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 10, border: '1px solid #cfdbe7', borderRadius: 999, padding: '7px 22px 7px 7px', background: 'linear-gradient(180deg, #ffffff 0%, #f1f6fb 100%)', color: footerInk, fontWeight: 900, fontSize: 15, cursor: authBusy ? 'wait' : 'pointer', opacity: authBusy ? 0.6 : 1, boxShadow: footerShadow }}
+                style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 10, border: '1px solid #cfdbe7', borderRadius: 999, padding: '7px 22px 7px 7px', background: 'linear-gradient(180deg, #ffffff 0%, #f1f6fb 100%)', color: footerInk, fontFamily: 'inherit', fontWeight: 900, fontSize: 15, cursor: authBusy ? 'wait' : 'pointer', opacity: authBusy ? 0.6 : 1, boxShadow: footerShadow }}
               >
                 <span style={{ width: 32, height: 32, borderRadius: 999, background: footerChip, color: '#fff', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
                   <LogOut size={15} />

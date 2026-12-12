@@ -139,6 +139,8 @@ lands on the Sign in screen (not Create account).
 
 **Support page:** golfmajorspool.com/support.html (common questions + the support email).
 
+**Commissioner Hub footer buttons:** the "Contact us" and "Sign out" buttons at the bottom of the Commissioner Hub are Masters green while the Masters is the upcoming/current tournament, and navy for every other tournament. The founder league always shows navy.
+
 **Emails from the app:** the "Contact us" button (account menu, and the bottom of the Commissioner Hub)
 opens an email with the subject "Golf Majors Pool Help" ending in one line, `Support Reference: GMP-XXXXXX`.
 That code is the person's account; AGENT.md explains how to look it up.

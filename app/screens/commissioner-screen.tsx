@@ -132,6 +132,11 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
     setPaywallMode,
   } = p;
   const supportRef = useSupportRef(p.sessionUser?.id);
+  // Contact us / Sign out: Masters green during Masters week (not in the founder league); navy otherwise.
+  const footerGreen = pool?.id !== FOUNDER_POOL_ID && entriesTournamentId === 'masters';
+  const footerInk = footerGreen ? '#2c6449' : '#173b63';
+  const footerChip = footerGreen ? 'linear-gradient(135deg, #2c6449 0%, #1a3d2b 100%)' : 'linear-gradient(135deg, #173b63 0%, #2f5f96 100%)';
+  const footerShadow = footerGreen ? '0 8px 20px rgba(44, 100, 73, 0.16), inset 0 1px 0 #fff' : '0 8px 20px rgba(23, 59, 99, 0.14), inset 0 1px 0 #fff';
   // Pick Submissions: both columns start collapsed (just the counts); one tap opens both.
   const [submissionsOpen, setSubmissionsOpen] = useState(false);
   const [seasonEventsOpen, setSeasonEventsOpen] = useState(false);
@@ -918,9 +923,9 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
               <a
                 href={supportMailto(supportRef)}
                 onClick={() => reportSupportTap('Commish Hub')}
-                style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 10, border: '1px solid #cfdbe7', borderRadius: 999, padding: '7px 22px 7px 7px', background: 'linear-gradient(180deg, #ffffff 0%, #f1f6fb 100%)', color: '#173b63', fontWeight: 900, fontSize: 15, textDecoration: 'none', boxShadow: '0 8px 20px rgba(23, 59, 99, 0.14), inset 0 1px 0 #fff' }}
+                style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 10, border: '1px solid #cfdbe7', borderRadius: 999, padding: '7px 22px 7px 7px', background: 'linear-gradient(180deg, #ffffff 0%, #f1f6fb 100%)', color: footerInk, fontWeight: 900, fontSize: 15, textDecoration: 'none', boxShadow: footerShadow }}
               >
-                <span style={{ width: 32, height: 32, borderRadius: 999, background: 'linear-gradient(135deg, #173b63 0%, #2f5f96 100%)', color: '#fff', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
+                <span style={{ width: 32, height: 32, borderRadius: 999, background: footerChip, color: '#fff', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
                   <Mail size={15} />
                 </span>
                 Contact us
@@ -929,9 +934,9 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
                 type="button"
                 onClick={() => void handleLogout()}
                 disabled={authBusy}
-                style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 10, border: '1px solid #cfdbe7', borderRadius: 999, padding: '7px 22px 7px 7px', background: 'linear-gradient(180deg, #ffffff 0%, #f1f6fb 100%)', color: '#173b63', fontWeight: 900, fontSize: 15, cursor: authBusy ? 'wait' : 'pointer', opacity: authBusy ? 0.6 : 1, boxShadow: '0 8px 20px rgba(23, 59, 99, 0.14), inset 0 1px 0 #fff' }}
+                style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 10, border: '1px solid #cfdbe7', borderRadius: 999, padding: '7px 22px 7px 7px', background: 'linear-gradient(180deg, #ffffff 0%, #f1f6fb 100%)', color: footerInk, fontWeight: 900, fontSize: 15, cursor: authBusy ? 'wait' : 'pointer', opacity: authBusy ? 0.6 : 1, boxShadow: footerShadow }}
               >
-                <span style={{ width: 32, height: 32, borderRadius: 999, background: 'linear-gradient(135deg, #173b63 0%, #2f5f96 100%)', color: '#fff', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
+                <span style={{ width: 32, height: 32, borderRadius: 999, background: footerChip, color: '#fff', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
                   <LogOut size={15} />
                 </span>
                 Sign out

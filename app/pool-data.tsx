@@ -434,25 +434,43 @@ export const TOURNAMENT_EVENT_LOGO_LAYOUTS: Partial<Record<string, EventLogoLayo
   players: { mTop: 12, mRight: 28, mH: 132, lTop: 2, lRight: 150, lH: 180, dH: 140, dCentered: true },
 };
 
-// Leagues other than the founder league: the tournament's art (as on its pre-tournament card) to the
-// right of the pick sheet's "<name> Tournament Field" heading, no taller than the heading block.
-export function pickSheetTrophyStyle(tid: string, isMobile: boolean, isLandscapePhone: boolean): CSSProperties {
-  const phone = isMobile || isLandscapePhone;
+// Leagues other than the founder league: the tournament's art (as on its pre-tournament card) beside the
+// pick sheet's "<name> / Tournament Field" heading. On a phone it sits centered between the end of the
+// heading's longer line and the box's right edge, drawn over the padding so the header doesn't grow.
+const PICK_ART: Record<string, { h: number; top: number; scale?: number }> = {
+  players: { h: 92, top: -12 },
+  masters: { h: 70, top: 0 },
+  pga: { h: 86, top: -10 },
+  'us-open': { h: 86, top: -10 },
+  // The Open's art has a wide transparent margin; enlarge it so the lettering reads at this size.
+  open: { h: 70, top: 0, scale: 1.5 },
+};
+export function PickSheetArt({ tid, isLandscapePhone, gap, padRight }: { tid: string; isLandscapePhone: boolean; gap: number; padRight: number }) {
+  const src = cardArtSrc(tid, false);
+  const a = PICK_ART[tid];
+  if (!src || !a) return null;
+  const k = isLandscapePhone ? 0.9 : 1;
+  return (
+    <div style={{ flex: 1, alignSelf: 'stretch', position: 'relative', minWidth: 0, marginLeft: -gap, marginRight: -padRight }}>
+      <img
+        src={src}
+        alt=""
+        style={{ position: 'absolute', left: '50%', top: a.top * k, height: a.h * k, width: 'auto', maxWidth: 'none', transform: `translateX(-50%)${a.scale ? ` scale(${a.scale})` : ''}`, pointerEvents: 'none' }}
+      />
+    </div>
+  );
+}
+// On a computer the art sits in the header row, to the left of the search box.
+export function pickSheetTrophyStyle(tid: string): CSSProperties {
   return {
-    // The Open's art has a wide transparent margin; enlarge it so the lettering reads at this size.
-    transform: tid === 'open' ? 'scale(1.6)' : undefined,
-    transformOrigin: 'right center',
-    position: phone ? 'absolute' : 'static',
-    top: phone ? 12 : undefined,
-    right: phone ? 14 : undefined,
-    height: isMobile ? 70 : isLandscapePhone ? 64 : 92,
+    transform: tid === 'open' ? 'scale(1.5)' : undefined,
+    height: 92,
     width: 'auto',
-    maxWidth: isMobile ? 110 : 150,
+    maxWidth: 150,
     objectFit: 'contain',
-    objectPosition: 'center bottom',
     pointerEvents: 'none',
     flexShrink: 0,
-    marginLeft: phone ? undefined : 'auto',
+    marginLeft: 'auto',
   };
 }
 

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import type { PayoutPlan } from './lib/payout-plan';
 import { PlanEditor } from './payout-plan-ui';
-import { Modal, primaryButton } from './venmo-ui';
+import { Modal, primaryButton, useModalAccent } from './venmo-ui';
 
 // Commissioner tool: this season's season-long pool. Asked once a season. Season Standings always
 // show in Reports either way; saying yes adds a buy-in and payouts for the places that get paid.
@@ -25,6 +25,7 @@ export function SeasonSettingsModal<P>({
   onPool: (pool: P) => void;
   onClose: () => void;
 }) {
+  const accent = useModalAccent();
   const [choice, setChoice] = useState<boolean | null>(enabled);
   const [feeInput, setFeeInput] = useState(fee ? String(fee) : '');
   const [note, setNote] = useState('');
@@ -119,7 +120,7 @@ export function SeasonSettingsModal<P>({
       </div>
 
       {choice === true ? (
-        <button type="button" onClick={() => setSetupOpen(true)} style={{ ...primaryButton(false), padding: '11px 16px' }}>
+        <button type="button" onClick={() => setSetupOpen(true)} style={{ ...primaryButton(false, accent), padding: '11px 16px' }}>
           {enabled && fee ? `Buy-in ${'$'}${fee} · change buy-in or payouts` : 'Set the buy-in and payouts'}
         </button>
       ) : null}

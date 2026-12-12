@@ -800,7 +800,7 @@ export function PayWinnersModal<P>({
                   ) : (
                     // Outside the founder league the tournament is in its tab lettering; the Venmo note stays plain text.
                     <span style={{ color: '#0f1720', fontWeight: 700 }}>
-                      <TournamentNameInline id={tournamentId} fallback={payoutNote(tournamentId, row.place).replace(/ GMP .*/, '')} noThe /> GMP {placeLabel(row.place)} Place
+                      <span style={{ fontSize: '1.1em' }}><TournamentNameInline id={tournamentId} fallback={payoutNote(tournamentId, row.place).replace(/ GMP .*/, '')} noThe /></span> {placeLabel(row.place)} Place
                     </span>
                   )}
                 </div>
@@ -833,7 +833,7 @@ export function PayWinnersModal<P>({
                     type="button"
                     disabled={busyPlace === row.place}
                     onClick={() => void record(row.place, row.userId, row.amount, true)}
-                    style={{ ...primaryButton(busyPlace === row.place, navy), display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
+                    style={{ ...primaryButton(busyPlace === row.place, founder ? navy : headerBg ?? navy), display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
                   >
                     <Check size={16} /> Mark {formatMoney(row.amount)} as paid
                   </button>

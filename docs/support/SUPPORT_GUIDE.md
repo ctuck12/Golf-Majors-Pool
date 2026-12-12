@@ -201,8 +201,9 @@ The agent can also send a new code to the account's own address (§16).
   can pick the same golfer in more than one tournament.
 - **Where:** the "My Entry" tab → "Manage Entry" → "Make Picks" (or "Edit Picks" once submitted).
   The pick sheet is headed "<tournament> Tournament Field" without a leading "The" outside the founder
-  league (e.g. "Players Championship Tournament Field", "Masters Tournament Tournament Field"), with
-  the same art as that tournament's pre-tournament Standings card on the right.
+  league (e.g. "Players Championship Tournament Field"; the U.S. Open says "The U.S. Open"), with the
+  same art as that tournament's pre-tournament Standings card on the right. The PGA's course shows as
+  "PGA Frisco" there.
   Tap the plus sign to add a golfer and the minus sign to remove one; "Remaining Salary" shows what's
   left. Enter the tiebreaker (a 3-digit number: the winner's 4-round total strokes, e.g. 278; the box
   shows the course par as a hint), then "Submit Roster" → "Confirm Your Roster" → "Submit" (or
@@ -463,11 +464,12 @@ Point commissioners to the "Commissioner Guide" tile at the top of the Commish t
   commissioner sees it).
 - Look of these pop-ups (every league except the founder league): the header takes the upcoming
   tournament's color, the same as the main header (navy for THE PLAYERS and The Open, green for the
-  Masters, gold for the PGA, red for the U.S. Open), and their Save buttons match it. A tournament name in a pop-up header (e.g. the
+  Masters, gold for the PGA, red for the U.S. Open), and their main buttons (Save, Mark as paid,
+  Send, Open group text) match it; Venmo buttons stay Venmo blue. A tournament name in a pop-up header (e.g. the
   Entry Fee Tracker's "THE PLAYERS · $30 entry") is in that tournament's tab lettering, in white. The
   Entry Fees pop-up lists each tournament in its tab lettering and color. Pay Winners no longer names
-  the tournament in its header; each winner's "For:" line shows it in tab lettering (the Venmo note
-  itself is still plain text, e.g. "Players Champ GMP 1st Place").
+  the tournament in its header; each winner's "For:" line shows it in tab lettering, e.g.
+  "THE PLAYERS 1st Place" (the Venmo note itself is still plain text, "Players Champ GMP 1st Place").
 
 Key points:
 - Before the season: the "Get ready" checklist at the top of the Commish tab (season pass, entry fees,

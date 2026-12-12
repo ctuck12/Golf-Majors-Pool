@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 import { Check, Megaphone } from 'lucide-react';
-import { Modal, primaryButton } from './venmo-ui';
+import { Modal, primaryButton, useModalAccent } from './venmo-ui';
 import type { PoolAnnouncement } from './lib/pool-store-shared';
 
 // Pool Announcement: a commissioner's short update to everyone in the league, any time (a weather
@@ -26,6 +26,7 @@ function when(iso: string) {
 }
 
 export function PoolAnnouncementModal({ showLogo, headerBg, logo, onClose }: { leagueName?: string; showLogo: boolean; headerBg?: string; logo?: ReactNode; onClose: () => void }) {
+  const accent = useModalAccent();
   const [status, setStatus] = useState<Status | null>(null);
   const [title, setTitle] = useState("Commissioner Announcement");
   const [body, setBody] = useState('');
@@ -98,7 +99,7 @@ export function PoolAnnouncementModal({ showLogo, headerBg, logo, onClose }: { l
         type="button"
         disabled={!canSend}
         onClick={() => (confirming ? void send() : setConfirming(true))}
-        style={{ ...primaryButton(!canSend), ...(confirming ? { background: '#1f7a4a' } : {}), display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
+        style={{ ...primaryButton(!canSend, accent), ...(confirming ? { background: '#1f7a4a' } : {}), display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
       >
         <Megaphone size={17} />
         {busy ? 'Sending…' : confirming ? `Tap again to send to ${n}` : `Send to ${n} ${n === 1 ? 'member' : 'members'}`}

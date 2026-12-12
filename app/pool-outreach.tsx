@@ -352,6 +352,7 @@ export function OutreachCards({
   onMode: (mode: TextMode) => void;
   onView: (view: OutreachView) => void;
 }) {
+  const accent = useModalAccent();
   const { status } = outreach;
   if (!status) {
     return <div style={{ fontSize: 13, color: '#6b7b88', padding: '8px 0' }}>{outreach.error || 'Loading…'}</div>;
@@ -400,7 +401,7 @@ export function OutreachCards({
             </button>
           ))}
         </div>
-        <button type="button" disabled={allPicked} onClick={() => onView(needNumbers ? 'one' : mode)} style={{ ...primaryButton(allPicked), display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
+        <button type="button" disabled={allPicked} onClick={() => onView(needNumbers ? 'one' : mode)} style={{ ...primaryButton(allPicked, accent), display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
           {needNumbers ? <BookUser size={17} /> : <MessageCircle size={17} />}
           {allPicked
             ? 'No one left to text'
@@ -431,6 +432,7 @@ export function OutreachCards({
 // ── Group text screen ────────────────────────────────────────────────────────
 
 export function GroupTextView<S>({ outreach, message, onSession, onOneByOne }: { outreach: Outreach; message: string; onSession: (payload: S) => void; onOneByOne: () => void }) {
+  const accent = useModalAccent();
   const status = outreach.status;
   if (!status) return <div style={{ fontSize: 13, color: '#6b7b88' }}>{outreach.error || 'Loading…'}</div>;
   const { need, picked } = split(status.members);
@@ -461,7 +463,7 @@ export function GroupTextView<S>({ outreach, message, onSession, onOneByOne }: {
             key={i}
             href={smsLink(group.map((m) => m.phone!), message)}
             onClick={() => outreach.logText([null, ...group.map((m) => m.id)])}
-            style={{ ...primaryButton(), padding: '14px 16px', fontSize: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, textDecoration: 'none', boxSizing: 'border-box' }}
+            style={{ ...primaryButton(false, accent), padding: '14px 16px', fontSize: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, textDecoration: 'none', boxSizing: 'border-box' }}
           >
             <MessageCircle size={19} />
             {groups.length === 1 ? `Open group text (${group.length})` : `Open group ${i + 1} of ${groups.length} (${group.length})`}

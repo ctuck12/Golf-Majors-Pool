@@ -463,7 +463,7 @@ Key points:
 - Before the season: the "Get ready" checklist at the top of the Commish tab (season pass, entry fees,
   payment method, payouts, invites). Suggested setup: $30 per tournament, top 3 paid (3rd doubles their
   money, 1st 70% of the rest, 2nd the remainder). The Commissioner Guide only describes it; the
-  "Use this plan" button is in the Payouts pop-up, and the fee is set in Entry Fees.
+  "Use this plan" button is in the Payouts pop-up, under "Payout plan (every tournament)", and the fee is set in Entry Fees.
 - Tournament week: "Message Your Pool" on Monday; the Entry Fee Tracker shows who's in and paid;
   late picks via Member Management. Reminder emails (to members without picks, or with picks but
   unpaid) can go out once per kind every 6 hours ("A reminder went out in the last 6 hours. Try

@@ -534,8 +534,9 @@ export default function Page() {
                   width: isMobile ? 30 : 34,
                   height: isMobile ? 30 : 34,
                   borderRadius: 999,
-                  border: '1px solid rgba(255,255,255,0.2)',
-                  background: '#173b63',
+                  // Outside the founder league the chip takes the header's tournament color.
+                  border: isFounderPool ? '1px solid rgba(255,255,255,0.2)' : '1px solid rgba(255,255,255,0.35)',
+                  background: isFounderPool ? '#173b63' : headerBg,
                   color: '#fff',
                   display: 'inline-flex',
                   alignItems: 'center',

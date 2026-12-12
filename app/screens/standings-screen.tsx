@@ -627,9 +627,9 @@ export function StandingsScreen({ p }: { p: PoolPage }) {
                           // Founder league only: the claret jug inside the "O".
                           <img src="/open-tab-logo.png" alt="The Open" style={{ height: isMobile ? 44 : 46, objectFit: 'contain', flexShrink: 0 }} />
                         ) : (
-                          <TournamentNameText id="open" size={isMobile ? 21 : 25} />
+                          <TournamentNameText id="open" size={isMobile ? 23 : 28} />
                         )}
-                        <span style={{ fontSize: isMobile ? 21 : 25, fontWeight: 900, color: '#0c1f3a', lineHeight: 1, position: 'relative' }}>
+                        <span style={{ fontSize: founderLb ? (isMobile ? 21 : 25) : (isMobile ? 23 : 28), fontWeight: 900, color: '#0c1f3a', lineHeight: 1, position: 'relative' }}>
                           Leaderboard
                           <span style={{ position: 'absolute', left: '100%', top: '50%', transform: 'translateY(-50%)', display: 'inline-flex', alignItems: 'center', paddingLeft: 3 }}>
                             <button onClick={() => setShowHeaderCutInfo((v) => !v)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontSize: isMobile ? 14 : 15, color: '#000000', lineHeight: 1, touchAction: 'manipulation' }} aria-label="Cut line info" data-lb-info="true">ⓘ</button>
@@ -644,9 +644,9 @@ export function StandingsScreen({ p }: { p: PoolPage }) {
                           // empty space above and below, so negative margins keep the heading its normal height.
                           <img src="/tpc.webp" alt="The Players" style={{ height: isMobile ? 106 : 116, objectFit: 'contain', flexShrink: 0, margin: isMobile ? '-38px 0' : '-42px 0' }} />
                         ) : (
-                          <TournamentNameText id="players" size={isMobile ? 21 : 25} />
+                          <TournamentNameText id="players" size={isMobile ? 19 : 23} />
                         )}
-                        <span style={{ fontSize: isMobile ? 21 : 25, fontWeight: 900, color: '#173b63', lineHeight: 1, position: 'relative' }}>
+                        <span style={{ fontSize: founderLb ? (isMobile ? 21 : 25) : (isMobile ? 19 : 23), fontWeight: 900, color: '#173b63', lineHeight: 1, position: 'relative' }}>
                           Leaderboard
                           <span style={{ position: 'absolute', left: '100%', top: '50%', transform: 'translateY(-50%)', display: 'inline-flex', alignItems: 'center', paddingLeft: 3 }}>
                             <button onClick={() => setShowHeaderCutInfo((v) => !v)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontSize: isMobile ? 14 : 15, color: '#607282', lineHeight: 1, touchAction: 'manipulation' }} aria-label="Cut line info" data-lb-info="true">ⓘ</button>

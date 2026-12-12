@@ -194,8 +194,9 @@ export function TournamentNameFit({ id, width, height, scale = 1, label, style }
 
 // The tournament tab strip's names (fixed sizes tuned for the tabs).
 const TAB_SIZE: Record<string, [number, number]> = { players: [8.5, 12.5], masters: [12, 17], pga: [16, 23], 'us-open': [14, 20], open: [18, 26] };
-export function TournamentTabName({ id, isMobile, style }: { id: string; isMobile: boolean; style?: CSSProperties }) {
+// `scale` enlarges or shrinks one name from its tab size (the reports draw THE PLAYERS a bit larger).
+export function TournamentTabName({ id, isMobile, scale = 1, style }: { id: string; isMobile: boolean; scale?: number; style?: CSSProperties }) {
   const size = TAB_SIZE[id];
   if (!size) return null;
-  return <NameText id={id} f={size[isMobile ? 0 : 1]} style={style} />;
+  return <NameText id={id} f={Math.round(size[isMobile ? 0 : 1] * scale * 10) / 10} style={style} />;
 }

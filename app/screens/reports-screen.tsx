@@ -19,7 +19,7 @@ export function ReportsScreen({ p }: { p: PoolPage }) {
   const selectText = (v: string, placeholder: boolean) => (lettered(v) ? 'transparent' : placeholder ? '#94a3b8' : '#0f1720');
   const nameOverlay = (v: string, left: number) => lettered(v) ? (
     <span aria-hidden style={{ position: 'absolute', left, top: 0, bottom: 0, display: 'flex', alignItems: 'center', pointerEvents: 'none' }}>
-      <TournamentTabName id={v} isMobile={p.isMobile} style={{ margin: 0 }} />
+      <TournamentTabName id={v} isMobile={p.isMobile} scale={v === 'players' ? 1.3 : 1} style={{ margin: 0 }} />
     </span>
   ) : null;
   const {
@@ -252,7 +252,7 @@ export function ReportsScreen({ p }: { p: PoolPage }) {
                                 {(() => {
                                   return (
                                     <div style={{ minHeight: 22, display: 'flex', alignItems: 'center', gap: 10 }}>
-                                      {lettered(event.id) ? <TournamentTabName id={event.id} isMobile={false} style={{ margin: 0 }} /> : <div style={{ fontSize: 16, fontWeight: 900, color: '#0f1720' }}>{PICK_HISTORY_NAMES[event.id] ?? event.name}</div>}
+                                      {lettered(event.id) ? <TournamentTabName id={event.id} isMobile={false} scale={event.id === 'players' ? 1.3 : 1} style={{ margin: 0 }} /> : <div style={{ fontSize: 16, fontWeight: 900, color: '#0f1720' }}>{PICK_HISTORY_NAMES[event.id] ?? event.name}</div>}
                                     </div>
                                   );
                                 })()}

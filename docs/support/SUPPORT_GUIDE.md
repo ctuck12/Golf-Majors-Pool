@@ -359,7 +359,8 @@ Golf Majors Pool for every league at once, not by commissioners.
 - Tabs: "Standings", "My Entry", "Details", "Reports", and for commissioners "Commish" (the
   Commissioner Hub; called "Admin" in the founder league).
 - Tournament names (the tournament tabs, the "[Tournament] Leaderboard" heading in Standings, the name
-  above Make/Edit Picks, Commish "Pick Submissions", the entry-fee line in Details, Season Standings,
+  above Make/Edit Picks, Commish "Pick Submissions", the entry-fee line in Details, the tournament
+  picked in a report's Tournament box and the event titles in Pool Member Pick History, Season Standings,
   Hall of Champions and the popups) all use the same lettering as the tournament tabs, in each major's
   colour (THE PLAYERS, USOPEN, THE OPEN; MASTERS and PGA as our own drawn lettering in green and gold;
   inside a sentence THE OPEN is on one line) in every league except the founder

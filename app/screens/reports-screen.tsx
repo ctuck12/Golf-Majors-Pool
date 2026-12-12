@@ -1,15 +1,27 @@
 'use client';
 
 import { eventStatus, joinedAfterEvent } from '@/app/lib/season-events';
-import { Fragment, type CSSProperties } from 'react';
+import { Fragment, useContext, type CSSProperties } from 'react';
 import { Search } from 'lucide-react';
 import { TOURNAMENTS, getPlayerFlag, getFlagSrc, getCountryLabel, PICK_HISTORY_NAMES, pgaPhoto, playerPhotoSrc, photoOnError, REPORT_OPTIONS, REPORT_TOURNAMENTS, POOL_SEASONS, REPORT_TOURNAMENT_SOLID, PPS_ALL_BAR_GRADIENT, REPORT_TOURNAMENT_CHIP, formatLeaderboardPosition, type TournamentId } from '../pool-data';
 import type { PoolPage } from '../pool-page-state';
 import { SeasonStandingsReport } from '../reports/season-standings';
 import { HallOfChampionsReport } from '../reports/hall-of-champions';
+import { FounderLeagueContext, TournamentTabName } from '../tournament-wordmark';
 
 // Moved out of app/page.tsx unchanged. `p` is the page's state (usePoolPage()).
 export function ReportsScreen({ p }: { p: PoolPage }) {
+  // Outside the founder league, a chosen tournament in a report's dropdown shows in the same lettering
+  // and colour as its tournament tab: the lettering is drawn over the dropdown and the dropdown's own
+  // text is hidden (tapping still opens the normal list).
+  const founderLeague = useContext(FounderLeagueContext);
+  const lettered = (v: string) => !founderLeague && REPORT_TOURNAMENTS.some((t) => t.id === v);
+  const selectText = (v: string, placeholder: boolean) => (lettered(v) ? 'transparent' : placeholder ? '#94a3b8' : '#0f1720');
+  const nameOverlay = (v: string, left: number) => lettered(v) ? (
+    <span aria-hidden style={{ position: 'absolute', left, top: 0, bottom: 0, display: 'flex', alignItems: 'center', pointerEvents: 'none' }}>
+      <TournamentTabName id={v} isMobile={p.isMobile} style={{ margin: 0 }} />
+    </span>
+  ) : null;
   const {
     historyPopup,
     setHistoryPopup,
@@ -80,7 +92,7 @@ export function ReportsScreen({ p }: { p: PoolPage }) {
                           <select
                             value={ppsTournament}
                             onChange={(e) => { const v = e.target.value as TournamentId | 'all' | ''; setPpsTournament(v); if (v === 'all') setPpsSortBy('Picked'); }}
-                            style={{ width: '100%', appearance: 'none', WebkitAppearance: 'none', background: '#fff', border: '1px solid #cdd9e5', borderRadius: 10, padding: isMobile ? '10px 24px 10px 8px' : '10px 34px 10px 12px', fontSize: isMobile ? 12 : 14, fontWeight: 700, color: ppsTournament ? '#0f1720' : '#94a3b8', WebkitTextFillColor: ppsTournament ? '#0f1720' : '#94a3b8', cursor: 'pointer', backgroundImage: 'url("data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'16\' height=\'16\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'%235b6b79\' stroke-width=\'2.5\' stroke-linecap=\'round\' stroke-linejoin=\'round\'><polyline points=\'6 9 12 15 18 9\'/></svg>")', backgroundRepeat: 'no-repeat', backgroundPosition: isMobile ? 'right 8px center' : 'right 10px center' }}
+                            style={{ width: '100%', appearance: 'none', WebkitAppearance: 'none', background: '#fff', border: '1px solid #cdd9e5', borderRadius: 10, padding: isMobile ? '10px 24px 10px 8px' : '10px 34px 10px 12px', fontSize: isMobile ? 12 : 14, fontWeight: 700, color: selectText(ppsTournament, !ppsTournament), WebkitTextFillColor: selectText(ppsTournament, !ppsTournament), cursor: 'pointer', backgroundImage: 'url("data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'16\' height=\'16\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'%235b6b79\' stroke-width=\'2.5\' stroke-linecap=\'round\' stroke-linejoin=\'round\'><polyline points=\'6 9 12 15 18 9\'/></svg>")', backgroundRepeat: 'no-repeat', backgroundPosition: isMobile ? 'right 8px center' : 'right 10px center' }}
                           >
                             <option value="" disabled style={{ color: '#94a3b8', WebkitTextFillColor: '#94a3b8' }}>Select tournament</option>
                             {REPORT_TOURNAMENTS.map((t) => (
@@ -88,6 +100,7 @@ export function ReportsScreen({ p }: { p: PoolPage }) {
                             ))}
                             <option value="all" style={{ color: '#0f1720', WebkitTextFillColor: '#0f1720' }}>All</option>
                           </select>
+{nameOverlay(ppsTournament, (p.isMobile ? 8 : 12))}
                         </div>
                       </div>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 5, minWidth: 0, flex: isMobile ? '1.15 1 84px' : '0 0 200px' }}>
@@ -238,8 +251,8 @@ export function ReportsScreen({ p }: { p: PoolPage }) {
                               >
                                 {(() => {
                                   return (
-                                    <div style={{ height: 22, display: 'flex', alignItems: 'center', gap: 10 }}>
-                                      <div style={{ fontSize: 16, fontWeight: 900, color: '#0f1720' }}>{PICK_HISTORY_NAMES[event.id] ?? event.name}</div>
+                                    <div style={{ minHeight: 22, display: 'flex', alignItems: 'center', gap: 10 }}>
+                                      {lettered(event.id) ? <TournamentTabName id={event.id} isMobile={false} style={{ margin: 0 }} /> : <div style={{ fontSize: 16, fontWeight: 900, color: '#0f1720' }}>{PICK_HISTORY_NAMES[event.id] ?? event.name}</div>}
                                     </div>
                                   );
                                 })()}
@@ -437,13 +450,14 @@ export function ReportsScreen({ p }: { p: PoolPage }) {
                         <select
                           value={ppfTournament}
                           onChange={(e) => { setPpfTournament(e.target.value as TournamentId | ''); setPpfSearch(''); setPpfSortKey('finish'); setPpfSortDir('asc'); setPpfSelectedRow(null); }}
-                          style={{ width: '100%', appearance: 'none', WebkitAppearance: 'none', background: '#fff', border: '1px solid #cdd9e5', borderRadius: 10, padding: '10px 34px 10px 12px', fontSize: 14, fontWeight: 700, color: ppfTournament ? '#0f1720' : '#94a3b8', WebkitTextFillColor: ppfTournament ? '#0f1720' : '#94a3b8', cursor: 'pointer', backgroundImage: 'url("data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'16\' height=\'16\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'%235b6b79\' stroke-width=\'2.5\' stroke-linecap=\'round\' stroke-linejoin=\'round\'><polyline points=\'6 9 12 15 18 9\'/></svg>")', backgroundRepeat: 'no-repeat', backgroundPosition: 'right 10px center' }}
+                          style={{ width: '100%', appearance: 'none', WebkitAppearance: 'none', background: '#fff', border: '1px solid #cdd9e5', borderRadius: 10, padding: '10px 34px 10px 12px', fontSize: 14, fontWeight: 700, color: selectText(ppfTournament, !ppfTournament), WebkitTextFillColor: selectText(ppfTournament, !ppfTournament), cursor: 'pointer', backgroundImage: 'url("data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'16\' height=\'16\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'%235b6b79\' stroke-width=\'2.5\' stroke-linecap=\'round\' stroke-linejoin=\'round\'><polyline points=\'6 9 12 15 18 9\'/></svg>")', backgroundRepeat: 'no-repeat', backgroundPosition: 'right 10px center' }}
                         >
                           <option value="" disabled style={{ color: '#94a3b8', WebkitTextFillColor: '#94a3b8' }}>Select tournament</option>
                           {REPORT_TOURNAMENTS.map((t) => (
                             <option key={t.id} value={t.id} style={{ color: '#0f1720', WebkitTextFillColor: '#0f1720' }}>{t.label}</option>
                           ))}
                         </select>
+{nameOverlay(ppfTournament, 12)}
                       </div>
                     </div>
                   );
@@ -565,13 +579,14 @@ export function ReportsScreen({ p }: { p: PoolPage }) {
                         <select
                           value={pshTournament}
                           onChange={(e) => { const t = e.target.value as TournamentId | ''; setPshTournament(t); if (t) openTournamentHistory(t, pshYear); else setHistoryPopup(null); }}
-                          style={{ width: '100%', appearance: 'none', WebkitAppearance: 'none', background: '#fff', border: '1px solid #cdd9e5', borderRadius: 10, padding: '10px 34px 10px 12px', fontSize: 14, fontWeight: 700, color: pshTournament ? '#0f1720' : '#94a3b8', WebkitTextFillColor: pshTournament ? '#0f1720' : '#94a3b8', cursor: 'pointer', backgroundImage: 'url("data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'16\' height=\'16\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'%235b6b79\' stroke-width=\'2.5\' stroke-linecap=\'round\' stroke-linejoin=\'round\'><polyline points=\'6 9 12 15 18 9\'/></svg>")', backgroundRepeat: 'no-repeat', backgroundPosition: 'right 10px center' }}
+                          style={{ width: '100%', appearance: 'none', WebkitAppearance: 'none', background: '#fff', border: '1px solid #cdd9e5', borderRadius: 10, padding: '10px 34px 10px 12px', fontSize: 14, fontWeight: 700, color: selectText(pshTournament, !pshTournament), WebkitTextFillColor: selectText(pshTournament, !pshTournament), cursor: 'pointer', backgroundImage: 'url("data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'16\' height=\'16\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'%235b6b79\' stroke-width=\'2.5\' stroke-linecap=\'round\' stroke-linejoin=\'round\'><polyline points=\'6 9 12 15 18 9\'/></svg>")', backgroundRepeat: 'no-repeat', backgroundPosition: 'right 10px center' }}
                         >
                           <option value="" disabled style={{ color: '#94a3b8', WebkitTextFillColor: '#94a3b8' }}>Select tournament</option>
                           {REPORT_TOURNAMENTS.map((t) => (
                             <option key={t.id} value={t.id} style={{ color: '#0f1720', WebkitTextFillColor: '#0f1720' }}>{t.label}</option>
                           ))}
                         </select>
+{nameOverlay(pshTournament, 12)}
                       </div>
                     </div>
                   );

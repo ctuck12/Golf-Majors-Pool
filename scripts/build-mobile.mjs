@@ -4,10 +4,13 @@
 import { execSync } from 'node:child_process';
 import { readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
+import { applyTournamentArt } from './tournament-art.mjs';
 
 const run = (command, env = {}) =>
   execSync(command, { stdio: 'inherit', env: { ...process.env, ...env } });
 
+// TOURNAMENT_ART=alternate swaps in the backup tournament logos (see scripts/tournament-art.mjs).
+applyTournamentArt();
 run('npx next build', { BUILD_TARGET: 'mobile' });
 
 // Leave out of the app bundle any image in public/ that no screen uses (old logo versions and the

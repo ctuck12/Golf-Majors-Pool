@@ -94,7 +94,19 @@ if (isNativeApp) {
   // Room for the notch and home bar (see .native-app in globals.css).
   document.documentElement.classList.add('native-app');
   // Tell Capgo this build started fine, so a live update that breaks the app gets rolled back.
+  // Updates normally switch in the next time the app goes to the background. If the newest screens
+  // finish downloading in the first few seconds after the app opens (a fresh install, or the first
+  // open after an update ships), switch to them right away instead, before anyone is mid-task.
+  const openedAt = Date.now();
   void import('@capgo/capacitor-updater')
-    .then(({ CapacitorUpdater }) => CapacitorUpdater.notifyAppReady())
+    .then(({ CapacitorUpdater }) => {
+      void CapacitorUpdater.notifyAppReady();
+      void CapacitorUpdater.addListener('downloadComplete', ({ bundle }) => {
+        if (Date.now() - openedAt > 15000) return;
+        const typing = document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement;
+        if (typing || !bundle?.id) return;
+        void CapacitorUpdater.set({ id: bundle.id }).catch(() => {});
+      });
+    })
     .catch(() => {});
 }

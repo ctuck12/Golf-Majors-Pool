@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Bell, X } from 'lucide-react';
+import { GmpBadge } from './gmp-badge';
 import { PushNotifications } from '@capacitor/push-notifications';
 import { isNativeApp } from './native-bridge';
 
@@ -147,6 +148,7 @@ export function PushAskSheet({ onOpenTab }: { onOpenTab: (tab: string, open?: st
               <Bell size={21} />
             </div>
             <div style={{ fontSize: 21, fontWeight: 900, lineHeight: 1.2 }}>Stay in the loop</div>
+            <GmpBadge height={36} style={{ marginLeft: 'auto', marginTop: -4, marginBottom: -4 }} />
           </div>
           <div style={{ padding: 16, display: 'grid', gap: 12 }}>
             <div style={{ fontSize: 14.5, color: '#3d4d5b', lineHeight: 1.45 }}>

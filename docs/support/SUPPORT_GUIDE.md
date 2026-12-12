@@ -382,10 +382,13 @@ Golf Majors Pool for every league at once, not by commissioners.
   tips", "No thanks" on the welcome card, and "Turn off app tips" (Details). "Show app tips again"
   brings everything back. If a commissioner says their screen froze or went dark with a tip, they're
   on an old version: fully close and reopen the app.
-- Updates to the app arrive automatically in the background and apply the next time it's opened. If
-  something looks out of date, fully close the app and reopen it.
+- Updates to the app arrive automatically in the background. If the newest version finishes downloading
+  in the first few seconds after the app opens, the app switches to it right away (the screen reloads
+  once); otherwise it applies the next time the app is reopened. A fresh install from the App Store
+  starts on the screens in that App Store version and updates the same way. If something looks out of
+  date, fully close the app and reopen it (once or twice).
 - **Notifications (iPhone):** the first time someone is in the app after confirming their email, a
-  "Stay in the loop" pop-up asks: "Turn on notifications" shows iPhone's Allow prompt, "Not now"
+  "Stay in the loop" pop-up (GMP logo top right) asks: "Turn on notifications" shows iPhone's Allow prompt, "Not now"
   skips it (the welcome pop-up comes after). Anyone who skipped sees a "Turn on notifications" card
   on the main screen ("Turn on"). Apple shows its Allow prompt only once, so if they tapped "Don't
   Allow" or dismissed the card, turn them on in iPhone Settings →

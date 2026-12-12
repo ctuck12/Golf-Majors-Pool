@@ -437,11 +437,12 @@ export const TOURNAMENT_EVENT_LOGO_LAYOUTS: Partial<Record<string, EventLogoLayo
 // Leagues other than the founder league: the tournament's art (as on its pre-tournament card) beside the
 // pick sheet's "<name> / Tournament Field" heading. On a phone it sits centered between the end of the
 // heading's longer line and the box's right edge, drawn over the padding so the header doesn't grow.
-const PICK_ART: Record<string, { h: number; top: number; scale?: number }> = {
-  players: { h: 92, top: -12 },
+// top keeps a gap below the box's top border; dx nudges right so wide art clears the search box.
+const PICK_ART: Record<string, { h: number; top: number; dx?: number; scale?: number }> = {
+  players: { h: 88, top: 2 },
   masters: { h: 70, top: 0 },
-  pga: { h: 86, top: -10 },
-  'us-open': { h: 86, top: -10 },
+  pga: { h: 78, top: 2, dx: 14 },
+  'us-open': { h: 78, top: 2, dx: 24 },
   // The Open's art has a wide transparent margin; enlarge it so the lettering reads at this size.
   open: { h: 70, top: 0, scale: 1.5 },
 };
@@ -455,7 +456,7 @@ export function PickSheetArt({ tid, isLandscapePhone, gap, padRight }: { tid: st
       <img
         src={src}
         alt=""
-        style={{ position: 'absolute', left: '50%', top: a.top * k, height: a.h * k, width: 'auto', maxWidth: 'none', transform: `translateX(-50%)${a.scale ? ` scale(${a.scale})` : ''}`, pointerEvents: 'none' }}
+        style={{ position: 'absolute', left: '50%', top: a.top * k, height: a.h * k, width: 'auto', maxWidth: 'none', transform: `translateX(calc(-50% + ${(a.dx ?? 0) * k}px))${a.scale ? ` scale(${a.scale})` : ''}`, pointerEvents: 'none' }}
       />
     </div>
   );

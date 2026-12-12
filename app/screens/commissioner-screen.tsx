@@ -132,11 +132,11 @@ export function CommissionerScreen({ p }: { p: PoolPage }) {
     setPaywallMode,
   } = p;
   const supportRef = useSupportRef(p.sessionUser?.id);
-  // Contact us / Sign out: Masters green during Masters week (not in the founder league); navy otherwise.
-  const footerGreen = pool?.id !== FOUNDER_POOL_ID && entriesTournamentId === 'masters';
-  const footerInk = footerGreen ? '#2c6449' : '#173b63';
-  const footerChip = footerGreen ? 'linear-gradient(135deg, #2c6449 0%, #1a3d2b 100%)' : 'linear-gradient(135deg, #173b63 0%, #2f5f96 100%)';
-  const footerShadow = footerGreen ? '0 8px 20px rgba(44, 100, 73, 0.16), inset 0 1px 0 #fff' : '0 8px 20px rgba(23, 59, 99, 0.14), inset 0 1px 0 #fff';
+  // Contact us / Sign out: black words, icon in the tournament's header color (founder league keeps navy).
+  const footerFounder = pool?.id === FOUNDER_POOL_ID;
+  const footerInk = footerFounder ? '#173b63' : '#111111';
+  const footerChip = footerFounder ? 'linear-gradient(135deg, #173b63 0%, #2f5f96 100%)' : entriesTournamentBg;
+  const footerShadow = footerFounder ? '0 8px 20px rgba(23, 59, 99, 0.14), inset 0 1px 0 #fff' : '0 8px 20px rgba(15, 23, 42, 0.12), inset 0 1px 0 #fff';
   // Pick Submissions: both columns start collapsed (just the counts); one tap opens both.
   const [submissionsOpen, setSubmissionsOpen] = useState(false);
   const [seasonEventsOpen, setSeasonEventsOpen] = useState(false);

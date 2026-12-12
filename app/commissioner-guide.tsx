@@ -2,10 +2,10 @@
 
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
-import { computePayouts, FOUNDER_PAYOUT_PLAN, type PayoutPlan } from './lib/payout-plan';
+import { computePayouts, FOUNDER_PAYOUT_PLAN } from './lib/payout-plan';
 import { formatMoney } from './lib/venmo';
 import { VenmoMark } from './venmo-mark';
-import { ErrorText, Modal, primaryButton, secondaryButton } from './venmo-ui';
+import { Modal, secondaryButton } from './venmo-ui';
 import type { TournamentId } from './lib/pool-store-shared';
 
 // The Commissioner Guide: how a season runs, in short sections a brand-new commissioner can follow.
@@ -50,8 +50,6 @@ export type GuideStatus = {
 
 export function CommissionerGuide<P>({
   status,
-  tournaments,
-  onPool,
   onClose,
   openEntryFees,
   openPayouts,
@@ -68,31 +66,9 @@ export function CommissionerGuide<P>({
   openSeasonPool: () => void;
 }) {
   const [openSection, setOpenSection] = useState<string | null>('before');
-  const [busy, setBusy] = useState('');
-  const [error, setError] = useState('');
-  const [applied, setApplied] = useState<Record<string, boolean>>({});
   const toggle = (key: string) => setOpenSection((current) => (current === key ? null : key));
   const example = computePayouts(FOUNDER_PAYOUT_PLAN, 20 * SUGGESTED_FEE, SUGGESTED_FEE);
   const venmo = status.venmoEnabled;
-
-  const apply = async (key: string, url: string, body: unknown) => {
-    setBusy(key);
-    setError('');
-    try {
-      const res = await fetch(url, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-      const payload = (await res.json().catch(() => ({}))) as { pool?: P; error?: string };
-      if (!res.ok || !payload.pool) throw new Error(payload.error ?? 'Something went wrong.');
-      onPool(payload.pool);
-      setApplied((a) => ({ ...a, [key]: true }));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong.');
-    } finally {
-      setBusy('');
-    }
-  };
-
-  const applyPlan = (plan: PayoutPlan) => apply('plan', '/api/commissioner/payout-plan', { plan });
-  const applyFees = () => apply('fees', '/api/commissioner/entry-fees', { fees: Object.fromEntries(tournaments.map((t) => [t, SUGGESTED_FEE])) });
 
   const bullets = (items: ReactNode[]) => (
     <ul style={{ margin: '0 0 10px', paddingLeft: 18 }}>
@@ -115,15 +91,7 @@ export function CommissionerGuide<P>({
             <>Not playing all five majors? <b>Tournaments This Season</b> in Admin lets you skip one (and bring it back) until its picks lock. A skipped major has no picks, fees or reminders and doesn&apos;t count toward the season standings. Started mid-season? Majors that teed off before your league began aren&apos;t part of your season.</>,
           ])}
           <h3 style={h3}>Not sure what to pick? Use ours</h3>
-          <p style={p}>{formatMoney(SUGGESTED_FEE)} a tournament, top 3 paid: 3rd doubles their money, 1st gets 67.5% of the rest, 2nd the remainder. With 20 entries that&apos;s 1st {formatMoney(example.first)}, 2nd {formatMoney(example.second)}, 3rd {formatMoney(example.third)}.</p>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 10 }}>
-            <button type="button" disabled={!!busy || applied.fees} onClick={() => void applyFees()} style={{ ...secondaryButton, padding: '10px 8px', fontSize: 13.5 }}>
-              {applied.fees ? 'Fees set ✓' : busy === 'fees' ? 'Saving…' : `${formatMoney(SUGGESTED_FEE)} every event`}
-            </button>
-            <button type="button" disabled={!!busy || applied.plan} onClick={() => void applyPlan(FOUNDER_PAYOUT_PLAN)} style={{ ...primaryButton(busy === 'plan'), padding: '10px 8px', fontSize: 13.5 }}>
-              {applied.plan ? 'Payouts set ✓' : busy === 'plan' ? 'Saving…' : 'Use these payouts'}
-            </button>
-          </div>
+          <p style={p}>In our own league it&apos;s {formatMoney(SUGGESTED_FEE)} a tournament, top 3 paid: 3rd doubles their money, 1st gets 70% of the rest, 2nd the remainder. With 20 entries that&apos;s 1st {formatMoney(example.first)}, 2nd {formatMoney(example.second)}, 3rd {formatMoney(example.third)}. To use it, open <button type="button" onClick={openPayouts} style={{ ...linkButton, fontSize: 14 }}>Payouts</button> and tap <b>Use this plan</b>, then set your fee in <button type="button" onClick={openEntryFees} style={{ ...linkButton, fontSize: 14 }}>Entry Fees</button>.</p>
           <p style={p}>Under 10 people? Top 2 or winner-takes-all keeps prizes worth playing for.</p>
         </Section>
 
@@ -180,7 +148,6 @@ export function CommissionerGuide<P>({
         </Section>
       </div>
 
-      <ErrorText>{error}</ErrorText>
       <button type="button" onClick={onClose} style={secondaryButton}>Close</button>
     </Modal>
   );

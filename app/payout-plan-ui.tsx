@@ -132,6 +132,15 @@ export function PlanEditor({
     setSaved('');
   };
 
+  const recommended = DEFAULT_PLACES[3];
+  const usingRecommended = roundTo === 5 && draft.places.length === 3 && draft.places.every((p, i) => p.mode === recommended[i].mode && (p.mode === 'rest' || p.value === recommended[i].value));
+  const useRecommended = () => {
+    setPlaces(recommended);
+    setValues(recommended.map((p) => (p.mode === 'rest' ? '' : String(p.value))));
+    setRoundTo(5);
+    setSaved('');
+  };
+
   const save = async () => {
     setBusy(true);
     setError('');
@@ -147,11 +156,19 @@ export function PlanEditor({
 
   return (
     <div style={{ display: 'grid', gap: 10 }}>
-        {!initialPlan ? (
-          <div style={{ background: '#f1f7ff', border: '1px solid #cfe3fb', borderRadius: 12, padding: '9px 12px', fontSize: 13, color: '#1d3a5c', lineHeight: 1.45 }}>
-            <b>Recommended to start:</b> 3rd doubles their {feeWord}, then 1st gets 70% of what&apos;s left and 2nd gets the rest. Change anything you like.
+        {/* Our recommended plan (the one the Golf Majors Pool founder league plays): one tap fills it in. */}
+        <div style={{ background: '#f1f7ff', border: '1px solid #cfe3fb', borderRadius: 12, padding: '9px 12px', fontSize: 13, color: '#1d3a5c', lineHeight: 1.45, display: 'grid', gap: 6 }}>
+          <div>
+            <b>{initialPlan ? 'Our recommended plan:' : 'Recommended to start:'}</b> 3rd doubles their {feeWord}, then 1st gets 70% of what&apos;s left and 2nd gets the rest, to the nearest $5. It&apos;s what we play in our own league. Change anything you like.
           </div>
-        ) : null}
+          {usingRecommended ? (
+            <div style={{ fontSize: 12.5, fontWeight: 800, color: '#2c6449' }}>✓ Filled in below</div>
+          ) : (
+            <button type="button" onClick={useRecommended} style={{ justifySelf: 'start', background: '#173b63', color: '#fff', border: 'none', borderRadius: 999, padding: '6px 12px', fontSize: 12.5, fontWeight: 800, cursor: 'pointer' }}>
+              Use this plan
+            </button>
+          )}
+        </div>
         <Segmented
           options={[{ value: 1, label: 'Winner only' }, { value: 2, label: 'Top 2' }, { value: 3, label: 'Top 3' }]}
           value={paidPlaces}

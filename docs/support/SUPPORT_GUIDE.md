@@ -448,6 +448,9 @@ Point commissioners to the "Commissioner Guide" tile at the top of the Commish t
 - "Entry Fee Tracker" — who has paid; "Mark paid" / mark unpaid.
 - "Payouts" — how the pot is split (percentages, "the rest", or fixed amounts); exact amounts for one
   tournament override the plan.
+  A blue "Recommended" box at the top of the plan editor has a "Use this plan" button that fills in our
+  recommended split (the one the founder league plays): 3rd doubles their entry fee, 1st gets 70% of
+  what's left, 2nd the rest, to the nearest $5. The commissioner still taps Save.
   Small pots: 1st is always paid the most. If the plan would pay a lower place more (e.g. 3rd
   "doubles their money" out of a 2-entry pot), the amounts move up so the biggest goes to 1st, and
   money for a place there weren't enough entries to fill goes to 1st. So 1 entry at $30 pays 1st $30;
@@ -458,7 +461,9 @@ Point commissioners to the "Commissioner Guide" tile at the top of the Commish t
 
 Key points:
 - Before the season: the "Get ready" checklist at the top of the Commish tab (season pass, entry fees,
-  payment method, payouts, invites). Suggested setup: $30 per tournament, top 3 paid.
+  payment method, payouts, invites). Suggested setup: $30 per tournament, top 3 paid (3rd doubles their
+  money, 1st 70% of the rest, 2nd the remainder). The Commissioner Guide only describes it; the
+  "Use this plan" button is in the Payouts pop-up, and the fee is set in Entry Fees.
 - Tournament week: "Message Your Pool" on Monday; the Entry Fee Tracker shows who's in and paid;
   late picks via Member Management. Reminder emails (to members without picks, or with picks but
   unpaid) can go out once per kind every 6 hours ("A reminder went out in the last 6 hours. Try

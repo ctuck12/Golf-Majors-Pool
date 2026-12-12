@@ -124,11 +124,11 @@ export function describeRule(rule: PayoutRule, hasFixed: boolean) {
   return hasFixed ? `${trim(rule.value)}% of what's left` : `${trim(rule.value)}% of the pot`;
 }
 
-// The founder pool's plan: 3rd doubles their money, 1st gets 67.5% of what's left (about double
-// 2nd), 2nd gets the rest, to the nearest $5. A $600 pot pays $365 / $175 / $60.
+// The founder pool's plan: 3rd doubles their money, 1st gets 70% of what's left, 2nd gets the
+// rest, to the nearest $5. A $600 pot pays $380 / $160 / $60.
 export const FOUNDER_PAYOUT_PLAN: PayoutPlan = {
   places: [
-    { mode: 'percent', value: 67.5 },
+    { mode: 'percent', value: 70 },
     { mode: 'rest', value: 0 },
     { mode: 'fee', value: 2 },
   ],

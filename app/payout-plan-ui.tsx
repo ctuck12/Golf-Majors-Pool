@@ -4,7 +4,7 @@ import { useState, type CSSProperties } from 'react';
 import { Minus, Plus } from 'lucide-react';
 import { computePayouts, ordinal, planProblem, type PayoutMode, type PayoutPlan, type PayoutRule } from './lib/payout-plan';
 import { formatMoney } from './lib/venmo';
-import { ErrorText, Modal, primaryButton, secondaryButton, sectionLabel } from './venmo-ui';
+import { ErrorText, Modal, primaryButton, secondaryButton, sectionLabel, useModalAccent } from './venmo-ui';
 import type { PassPayback, PayoutInfo, TournamentId } from './lib/pool-store-shared';
 import { PassPaybackNote } from './pass-payback-note';
 
@@ -103,6 +103,7 @@ export function PlanEditor({
   // Comes off the top of each pot to pay the commissioner back for the season pass.
   passShare?: number;
 }) {
+  const accent = useModalAccent();
   const [places, setPlaces] = useState<PayoutRule[]>(initialPlan?.places ?? DEFAULT_PLACES[3]);
   const [roundTo, setRoundTo] = useState<1 | 5 | 10>(initialPlan?.roundTo ?? 5);
   // Value boxes as typed (so "67." can be typed on the way to "67.5").
@@ -236,7 +237,7 @@ export function PlanEditor({
 
         <ErrorText>{problem ?? error}</ErrorText>
         {saved ? <div style={{ fontSize: 13, color: '#1f7a4a', fontWeight: 700 }}>{saved}</div> : null}
-        <button type="button" disabled={busy || !!problem} onClick={() => void save()} style={{ ...primaryButton(busy), padding: '11px 16px', opacity: busy || problem ? 0.55 : 1 }}>
+        <button type="button" disabled={busy || !!problem} onClick={() => void save()} style={{ ...primaryButton(busy, accent), padding: '11px 16px', opacity: busy || problem ? 0.55 : 1 }}>
           {busy ? 'Saving…' : saveLabel}
         </button>
     </div>

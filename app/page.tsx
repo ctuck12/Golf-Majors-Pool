@@ -1155,6 +1155,7 @@ export default function Page() {
         <FinalResultsPopup p={p} />
         <AnnouncementPopup announcement={pool?.announcement} onSeen={() => setPool((current) => (current ? { ...current, announcement: null } : current))} />
         {announcementOpen && pool && pool.role === 'commissioner' ? (
+          <ModalHeaderContext.Provider value={commishBg}>
           <PoolAnnouncementModal
             leagueName={pool.name}
             showLogo={!isFounderPool}
@@ -1162,6 +1163,7 @@ export default function Page() {
             logo={isFounderPool ? <FounderPopupLogo id={entriesTournamentId} isMobile={isMobile} /> : undefined}
             onClose={() => setAnnouncementOpen(false)}
           />
+                  </ModalHeaderContext.Provider>
         ) : null}
 
         {payWinnersOpen && pool ? (
@@ -1258,6 +1260,7 @@ export default function Page() {
         ) : null}
 
         {poolMessageOpen && pool && pool.role === 'commissioner' ? (
+          <ModalHeaderContext.Provider value={commishBg}>
           <PoolMessageModal
             tournament={{
               id: entriesTournamentId,
@@ -1283,6 +1286,7 @@ export default function Page() {
             startOnLastCall={poolMessageLastCall}
             onClose={() => { setPoolMessageOpen(false); setPoolMessageLastCall(false); }}
           />
+                  </ModalHeaderContext.Provider>
         ) : null}
 
         {isAppAdmin ? (

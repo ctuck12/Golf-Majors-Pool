@@ -5,7 +5,7 @@ import { BookUser, Check, CheckCircle2, ChevronDown, Circle, MessageCircle } fro
 import { Capacitor } from '@capacitor/core';
 import { formatPhoneInput, normalizePhone } from './lib/phone';
 import { withUserLine } from './lib/pool-message';
-import { primaryButton, secondaryButton } from './venmo-ui';
+import { primaryButton, secondaryButton, useModalAccent } from './venmo-ui';
 
 // Message Your Pool, the sending part, by text. (Members already get an automatic app notification
 // when picks open; a commissioner's own notification to everyone is Pool Announcement.)
@@ -253,6 +253,7 @@ async function pickFromContacts(): Promise<string | null> {
 
 // Type a missing number, or (iPhone app) pick it from contacts. Saved to the league for next time.
 export function AddNumber<S>({ member, onSession, onSaved, onCancel }: { member: OutreachMember; onSession: (payload: S) => void; onSaved: () => void; onCancel: () => void }) {
+  const accent = useModalAccent();
   const [value, setValue] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -309,7 +310,7 @@ export function AddNumber<S>({ member, onSession, onSaved, onCancel }: { member:
             <BookUser size={17} />
           </button>
         ) : null}
-        <button type="button" disabled={busy || !value.trim()} onClick={() => void save()} style={{ ...smallButton(true), opacity: busy || !value.trim() ? 0.55 : 1 }}>
+        <button type="button" disabled={busy || !value.trim()} onClick={() => void save()} style={{ ...smallButton(true), background: accent, opacity: busy || !value.trim() ? 0.55 : 1 }}>
           {busy ? 'Saving…' : 'Save'}
         </button>
       </div>

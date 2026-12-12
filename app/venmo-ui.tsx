@@ -196,6 +196,10 @@ export function VenmoFallbackNotice({ url, onClose, linkText = 'Pay on venmo.com
 // Header color for the commissioner pop-ups. Outside the founder league the page sets it to the
 // upcoming tournament's color (the same as the main header); a Modal's own headerBg still wins.
 export const ModalHeaderContext = createContext<string | null>(null);
+// The Save buttons in those pop-ups match the header (navy where no tournament color is set).
+export function useModalAccent() {
+  return useContext(ModalHeaderContext) ?? navy;
+}
 
 // `compact`: tighter padding and spacing, for popups that must fit on a phone screen without scrolling.
 export function Modal({
@@ -489,6 +493,7 @@ export function EntryFeesModal<P>({
   // No fees set yet: start every tournament at the recommended $30 (they can change or clear any).
   const firstTime = !tournaments.some((t) => entryFees[t.id]);
   const founderLeague = useContext(FounderLeagueContext);
+  const accent = useModalAccent();
   const [fees, setFees] = useState<Record<string, string>>(() =>
     Object.fromEntries(tournaments.map((t) => [t.id, entryFees[t.id] ? String(entryFees[t.id]) : firstTime ? String(RECOMMENDED_ENTRY_FEE) : ''])),
   );
@@ -670,7 +675,7 @@ export function EntryFeesModal<P>({
       <PassPaybackNote payback={passPayback} leagueName={leagueName} tournaments={tournaments} />
 
       <ErrorText>{error}</ErrorText>
-      <button type="button" onClick={() => void save()} disabled={busy} style={{ ...primaryButton(busy), padding: '11px 16px' }}>
+      <button type="button" onClick={() => void save()} disabled={busy} style={{ ...primaryButton(busy, accent), padding: '11px 16px' }}>
         {busy ? 'Saving…' : saved ? 'Saved ✓' : 'Save'}
       </button>
     </Modal>

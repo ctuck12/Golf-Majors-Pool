@@ -463,7 +463,7 @@ Point commissioners to the "Commissioner Guide" tile at the top of the Commish t
   commissioner sees it).
 - Look of these pop-ups (every league except the founder league): the header takes the upcoming
   tournament's color, the same as the main header (navy for THE PLAYERS and The Open, green for the
-  Masters, gold for the PGA, red for the U.S. Open). A tournament name in a pop-up header (e.g. the
+  Masters, gold for the PGA, red for the U.S. Open), and their Save buttons match it. A tournament name in a pop-up header (e.g. the
   Entry Fee Tracker's "THE PLAYERS · $30 entry") is in that tournament's tab lettering, in white. The
   Entry Fees pop-up lists each tournament in its tab lettering and color. Pay Winners no longer names
   the tournament in its header; each winner's "For:" line shows it in tab lettering (the Venmo note
